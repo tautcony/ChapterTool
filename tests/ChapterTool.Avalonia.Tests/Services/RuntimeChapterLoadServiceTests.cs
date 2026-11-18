@@ -316,14 +316,7 @@ public sealed class RuntimeChapterLoadServiceTests
         public IChapterImporter Resolve(string path) => primary;
 
         public IChapterImporter? ResolveFallback(string path, IChapterImporter primaryImporter, ChapterImportResult primaryResult) =>
-            primaryResult.Diagnostics.Any(static diagnostic =>
-                diagnostic.Code == ChapterDiagnosticCode.FfprobeMissingDependency ||
-                diagnostic.Code == ChapterDiagnosticCode.FfprobeCannotStart ||
-                diagnostic.Code == ChapterDiagnosticCode.MatroskaMissingDependency ||
-                diagnostic.Code == ChapterDiagnosticCode.MatroskaCannotStart ||
-                diagnostic.Code == ChapterDiagnosticCode.FlacEmbeddedCueNotFound)
-                ? fallback
-                : null;
+            primaryResult.Diagnostics.Any(static diagnostic => diagnostic.Code == ChapterDiagnosticCode.FfprobeMissingDependency || diagnostic.Code == ChapterDiagnosticCode.FfprobeCannotStart || diagnostic.Code == ChapterDiagnosticCode.MatroskaMissingDependency || diagnostic.Code == ChapterDiagnosticCode.MatroskaCannotStart || diagnostic.Code == ChapterDiagnosticCode.FlacEmbeddedCueNotFound) ? fallback : null;
     }
 
     private sealed class StubImporter(string id, ChapterImportResult result) : IChapterImporter

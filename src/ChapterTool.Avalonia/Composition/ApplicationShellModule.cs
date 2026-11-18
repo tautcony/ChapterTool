@@ -19,7 +19,7 @@ internal sealed class ApplicationShellModule(AppCompositionOptions options) : Mo
     protected override void Load(ContainerBuilder builder)
     {
         builder.Register(context => new WorkspaceHostServices(
-                context.Resolve<IChapterLoadService>(),
+                context.Resolve<IChapterSourceLoader>(),
                 context.Resolve<IChapterSaveService>(),
                 context.Resolve<IChapterEditingService>(),
                 context.Resolve<ChapterSegmentService>(),

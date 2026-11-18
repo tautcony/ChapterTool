@@ -60,8 +60,10 @@ public sealed class SessionHistoryInspectionTests
         var session = new SessionState(before);
         var outcome = await CommitAsync(session, current => new EditableChapterDocument(current.Id, current.Title, current.SourceName,
             current.ImportFormat, current.Duration,
-            [new EditableChapterTrack(sourceTrackId, "Source", [retained]),
-             new EditableChapterTrack(destinationTrackId, "Destination", [added with { DisplayNumber = 9 }, moved])]));
+            [
+                new EditableChapterTrack(sourceTrackId, "Source", [retained]),
+                new EditableChapterTrack(destinationTrackId, "Destination", [added with { DisplayNumber = 9 }, moved])
+            ]));
         Assert.Equal(TransactionOutcomeKind.Committed, outcome.Kind);
 
         var detailsOutcome = await session.InspectHistoryNodeAsync(session.GetHistorySnapshot().CursorId);
@@ -93,8 +95,9 @@ public sealed class SessionHistoryInspectionTests
         var session = new SessionState(original);
         var commit = await CommitAsync(session, current => new EditableChapterDocument(current.Id, current.Title,
             current.SourceName, current.ImportFormat, current.Duration,
-            [new EditableChapterTrack(trackId, "Track",
-                [current.Tracks[0].Chapters[0] with { StartTicks = 2_345 }], frameRate: FrameRateValue.Rational(25, 1))]));
+            [
+                new EditableChapterTrack(trackId, "Track", [current.Tracks[0].Chapters[0] with { StartTicks = 2_345 }], frameRate: FrameRateValue.Rational(25, 1))
+            ]));
         Assert.Equal(TransactionOutcomeKind.Committed, commit.Kind);
 
         var details = (await session.InspectHistoryNodeAsync(session.GetHistorySnapshot().CursorId)).Details!;
@@ -155,8 +158,10 @@ public sealed class SessionHistoryInspectionTests
         var session = new SessionState(document);
         var outcome = await CommitAsync(session, current => new EditableChapterDocument(current.Id, current.Title,
             current.SourceName, current.ImportFormat, current.Duration,
-            [new EditableChapterTrack(sourceId, "Same name", []),
-             new EditableChapterTrack(destinationId, "Same name", [chapter])]));
+            [
+                new EditableChapterTrack(sourceId, "Same name", []),
+                new EditableChapterTrack(destinationId, "Same name", [chapter])
+            ]));
         Assert.Equal(TransactionOutcomeKind.Committed, outcome.Kind);
 
         var details = (await session.InspectHistoryNodeAsync(session.GetHistorySnapshot().CursorId)).Details!;
@@ -198,8 +203,10 @@ public sealed class SessionHistoryInspectionTests
 
         var moved = await CommitAsync(session, current => new EditableChapterDocument(current.Id, current.Title,
             current.SourceName, current.ImportFormat, current.Duration,
-            [new EditableChapterTrack(sourceId, "Same name", [], []),
-             new EditableChapterTrack(destinationId, "Same name", [], [current.Tracks[0].Segments[0]])]));
+            [
+                new EditableChapterTrack(sourceId, "Same name", [], []),
+                new EditableChapterTrack(destinationId, "Same name", [], [current.Tracks[0].Segments[0]])
+            ]));
         Assert.Equal(TransactionOutcomeKind.Committed, moved.Kind);
         var moveDetails = (await session.InspectHistoryNodeAsync(session.GetHistorySnapshot().CursorId)).Details!;
         var membership = Assert.Single(moveDetails.Changes.Where(change => change.Group == "Segment" &&
@@ -220,8 +227,13 @@ public sealed class SessionHistoryInspectionTests
         var session = new SessionState(original);
         var committed = await CommitAsync(session, current => new EditableChapterDocument(current.Id, "Renamed", string.Empty,
             current.ImportFormat, current.Duration,
-            [new EditableChapterTrack(trackId, "Renamed track", current.Tracks[0].Chapters,
-                [current.Tracks[0].Segments[0] with { SourceName = string.Empty, Name = "Renamed clip" }])]));
+            [
+                new EditableChapterTrack(
+                    trackId,
+                    "Renamed track",
+                    current.Tracks[0].Chapters,
+                    [current.Tracks[0].Segments[0] with { SourceName = string.Empty, Name = "Renamed clip" }])
+            ]));
 
         var inspected = await session.InspectHistoryNodeAsync(session.GetHistorySnapshot().CursorId);
         Assert.Equal(HistoryInspectionOutcomeKind.Available, inspected.Kind);

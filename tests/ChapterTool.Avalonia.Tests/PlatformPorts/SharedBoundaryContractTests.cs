@@ -1,5 +1,6 @@
 ﻿using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Contracts.Configuration;
+using ChapterTool.Contracts.Shortcuts;
 using ChapterTool.Core.Diagnostics;
 using ChapterTool.Core.Session;
 
@@ -145,6 +146,29 @@ public sealed class SharedBoundaryContractTests
         Assert.Contains("\"showRepeatingFrameDecimals\":false", json, StringComparison.Ordinal);
         Assert.True(BrowserSettingsCodec.TryDeserialize(json, out var loaded));
         Assert.False(loaded.Application.ShowRepeatingFrameDecimals);
+    }
+
+    [Fact]
+    public void BrowserSettingsCodecReadsVersionOneDocumentsWithAndWithoutShortcuts()
+    {
+        const string withoutShortcuts = "{\"schemaVersion\":1,\"application\":{\"language\":\"en-US\"},\"theme\":{\"presetId\":\"ayu-light\"},\"font\":{\"uiFontFamily\":\"Inter\",\"monospaceFontFamily\":\"Mono\"}}";
+        Assert.True(BrowserSettingsCodec.TryDeserialize(withoutShortcuts, out var oldSettings));
+        Assert.Equal(1, oldSettings.SchemaVersion);
+        Assert.Equal(ShortcutSettings.Default, oldSettings.Shortcuts);
+        Assert.Equal("Inter", oldSettings.Font.UiFontFamily);
+
+        var actionId = ShortcutCatalog.EditableActions[0].Id;
+        var shortcutSettings = new ShortcutSettings(ShortcutSettings.Default);
+        shortcutSettings[actionId] = "Ctrl+Alt+Q";
+        var withShortcuts = BrowserSettingsCodec.Serialize(new ChapterToolSettings
+        {
+            Application = new AppSettings(Language: "en-US"),
+            Shortcuts = shortcutSettings
+        });
+
+        Assert.True(BrowserSettingsCodec.TryDeserialize(withShortcuts, out var newSettings));
+        Assert.Equal(1, newSettings.SchemaVersion);
+        Assert.Equal("Ctrl+Alt+Q", newSettings.Shortcuts[actionId]);
     }
 
     private sealed class FakeBrowserFileAccess : IBrowserFileAccess

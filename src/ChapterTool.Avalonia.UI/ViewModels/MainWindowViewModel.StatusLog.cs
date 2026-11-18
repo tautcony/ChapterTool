@@ -1,3 +1,4 @@
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.Workflows;
 using ChapterTool.Core.Diagnostics;
 using ChapterTool.Core.Importing;
@@ -96,6 +97,17 @@ public sealed partial class MainWindowViewModel
 
     public ValueTask ReportUnexpectedUiException(Exception exception)
     {
+        if (exception is LocalizedHostEffectException hostEffectFailure)
+        {
+            SetStatus(hostEffectFailure.ResourceKey);
+            statusDiagnosticsPresenter.Log(
+                LogLevel.Warning,
+                Localizer.GetString(hostEffectFailure.ResourceKey),
+                technicalDetail: exception.ToString(),
+                exception: exception);
+            return ValueTask.CompletedTask;
+        }
+
         SetStatus("Status.UnexpectedError");
         statusDiagnosticsPresenter.Log(
             LogLevel.Error,
@@ -103,6 +115,20 @@ public sealed partial class MainWindowViewModel
             technicalDetail: exception.ToString(),
             exception: exception);
         return ValueTask.CompletedTask;
+    }
+
+    public void ReportSourceReadFailure(string operation, IReadOnlyList<ChapterDiagnostic> diagnostics)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(diagnostics);
+        var failure = diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Error);
+        if (failure is null)
+        {
+            return;
+        }
+
+        SetStatus(null, failure);
+        LogDiagnostics(operation, diagnostics);
     }
 
     internal static LogLevel LogLevelFor(DiagnosticSeverity severity) => StatusDiagnosticsPresenter.LogLevelFor(severity);

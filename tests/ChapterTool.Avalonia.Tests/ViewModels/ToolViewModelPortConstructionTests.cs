@@ -1,4 +1,5 @@
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.PlatformPorts.SessionPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.ViewModels.Tools;
@@ -73,7 +74,7 @@ public sealed class ToolViewModelPortConstructionTests
 
         public string ExpressionSourceName => string.Empty;
 
-        public ValueTask<ChapterDiagnostic?> LoadScriptAsync(string path, CancellationToken cancellationToken) => ValueTask.FromResult<ChapterDiagnostic?>(null);
+        public ValueTask<ChapterDiagnostic?> LoadScriptAsync(ChapterTextDocument document, CancellationToken cancellationToken) => ValueTask.FromResult<ChapterDiagnostic?>(null);
 
         public void SaveAppliedExpressionPreview(string expression, string expressionPresetId, string expressionSourceName, ExpressionPreviewProjection projection)
         {

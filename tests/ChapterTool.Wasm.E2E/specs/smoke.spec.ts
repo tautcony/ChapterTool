@@ -1,41 +1,86 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '../support/fixtures';
-import { chapterName, chapters, commit, downloadText, loadFixture } from '../support/chapter-workspace';
+import { clickCanvasControl, readCanvasLayout } from '../support/layout-observer';
 
-test('B01 @smoke cold starts at the Pages subpath and loads the sample', async ({ readyPage: page }) => {
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Load OGM sample', exact: true }).click();
-  await expect(chapters(page).locator('tbody tr')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+async function load(page: import('@playwright/test').Page, fixture: string): Promise<void> {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  const chooser = await chooserPromise;
+  await chooser.setFiles(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+}
+
+async function cellId(page: import('@playwright/test').Page, column: 'Name' | 'Time' | 'Frames', row = 0): Promise<string> {
+  const layout = await readCanvasLayout(page);
+  const cells = layout.controls.filter(control => control.id.startsWith(`ChapterCell.${column}.`) && control.visible);
+  const target = cells[row];
+  if (!target) throw new Error(`Could not find visible ${column} cell ${row + 1}.`);
+  return target.id;
+}
+
+async function cellName(page: import('@playwright/test').Page, column: 'Name' | 'Time' | 'Frames', row = 0): Promise<string | null> {
+  const id = await cellId(page, column, row);
+  return (await readCanvasLayout(page)).controls.find(control => control.id === id)?.name ?? null;
+}
+
+async function save(page: import('@playwright/test').Page, testInfo: import('@playwright/test').TestInfo) {
+  const downloadPromise = page.waitForEvent('download');
+  await clickCanvasControl(page, 'SaveButton');
+  const download = await downloadPromise;
+  expect(await download.failure()).toBeNull();
+  const path = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(path);
+  const { readFile: read } = await import('node:fs/promises');
+  return { filename: download.suggestedFilename(), content: await read(path) };
+}
+
+test('B01 @smoke cold starts at the Pages subpath and loads a local OGM file', async ({ readyPage: page }) => {
+  const before = await readCanvasLayout(page);
+  expect(before.controls.find(control => control.id === 'SaveButton')?.enabled).toBe(false);
+
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: 'sample.ogm.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('CHAPTER01=00:00:00.000\nCHAPTER01NAME=Opening\nCHAPTER02=00:00:12.500\nCHAPTER02NAME=第二章\nCHAPTER03=00:00:27.000\nCHAPTER03NAME=Closing\n'),
+  });
+
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.find(control => control.id === 'SaveButton')?.enabled).toBe(true);
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.filter(control => control.id.startsWith('ChapterCell.Name.')).length).toBe(3);
 });
 
 test('B02–B04 @smoke imports, edits, undoes, redoes, previews, and downloads a fixed result', async ({ readyPage: page }, testInfo) => {
-  await loadFixture(page, 'minimal-ogm.txt');
-  const grid = chapters(page);
-  await expect(grid.locator('tbody tr')).toHaveCount(2);
-  await expect(await chapterName(page, 1)).toHaveValue('Opening');
-  await expect(await chapterName(page, 2)).toHaveValue('第二章');
+  await load(page, 'minimal-ogm.txt');
+  await expect.poll(() => cellName(page, 'Name', 0)).toBe('Opening');
+  await expect.poll(() => cellName(page, 'Name', 1)).toBe('第二章');
 
-  const name = await chapterName(page, 1);
-  await commit(name, 'Revised opening');
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  const history = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  await expect(history.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
-  await expect(history.getByRole('button', { name: 'Redo', exact: true })).toBeDisabled();
-  await history.locator('.modal-close').click();
-  await page.locator('#chaptertool-shell').focus();
+  const nameId = await cellId(page, 'Name', 0);
+  await clickCanvasControl(page, nameId, { clickCount: 2 });
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('Revised opening');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => cellName(page, 'Name', 0)).toBe('Revised opening');
+
+  await clickCanvasControl(page, 'HistoryButton');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'HistoryEntries' && control.visible)).toBe(true);
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Control+z');
-  await expect(name).toHaveValue('Opening');
+  await expect.poll(() => cellName(page, 'Name', 0)).toBe('Opening');
   await page.keyboard.press('Control+y');
-  await expect(name).toHaveValue('Revised opening');
+  await expect.poll(() => cellName(page, 'Name', 0)).toBe('Revised opening');
 
-  await page.getByRole('button', { name: 'View export text', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'View export text', exact: true });
-  await expect(dialog.getByText('Revised opening')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await clickCanvasControl(page, 'PreviewWindow');
+  await expect.poll(async () => {
+    const layout = await readCanvasLayout(page);
+    return layout.controls.some(control => control.name?.includes('Revised opening') === true);
+  }).toBe(true);
+  await page.keyboard.press('Escape');
 
-  const downloaded = await downloadText(page, testInfo);
+  const downloaded = await save(page, testInfo);
   expect(downloaded.filename).toMatch(/\.txt$/i);
   const expected = await readFile(new URL('../fixtures/expected/edited-ogm.txt', import.meta.url));
-  expect(downloaded.content.toString('utf8').replace(/\r\n/g, '\n')).toBe(expected.toString('utf8').replace(/\r\n/g, '\n'));
+  expect(downloaded.content.toString('utf8').replace(/\r\n/g, '\n'))
+    .toBe(expected.toString('utf8').replace(/\r\n/g, '\n'));
 });

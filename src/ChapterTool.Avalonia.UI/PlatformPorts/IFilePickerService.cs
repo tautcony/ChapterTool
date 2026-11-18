@@ -8,9 +8,9 @@ public interface IFilePickerService
 
     ValueTask<string?> PickMplsAsync(CancellationToken cancellationToken);
 
-    ValueTask<string?> PickChapterNameTemplateAsync(CancellationToken cancellationToken);
+    ValueTask<ChapterTextDocument?> PickChapterNameTemplateAsync(CancellationToken cancellationToken);
 
-    ValueTask<string?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken);
+    ValueTask<ChapterTextDocument?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken);
 
     async ValueTask<ChapterSourceDocument?> PickSourceDocumentAsync(CancellationToken cancellationToken)
     {

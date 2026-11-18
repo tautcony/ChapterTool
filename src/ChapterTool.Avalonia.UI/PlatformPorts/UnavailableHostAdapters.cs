@@ -27,11 +27,11 @@ public sealed class UnavailableFilePickerService : IFilePickerService
     public ValueTask<string?> PickMplsAsync(CancellationToken cancellationToken) =>
         ValueTask.FromResult<string?>(null);
 
-    public ValueTask<string?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<string?>(null);
+    public ValueTask<ChapterTextDocument?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ChapterTextDocument?>(null);
 
-    public ValueTask<string?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<string?>(null);
+    public ValueTask<ChapterTextDocument?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ChapterTextDocument?>(null);
 }
 
 public sealed class UnavailableShellService : IShellService

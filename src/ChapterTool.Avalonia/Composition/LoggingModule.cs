@@ -1,4 +1,5 @@
 using Autofac;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Contracts.PlatformPorts;
 using ChapterTool.Infrastructure.Platform;
 using Microsoft.Extensions.Logging;

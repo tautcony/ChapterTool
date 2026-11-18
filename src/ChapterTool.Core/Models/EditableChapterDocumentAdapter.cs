@@ -10,9 +10,7 @@ public static class EditableChapterDocumentAdapter
     public static ChapterDuration TrackDuration(EditableChapterDocument source, int trackIndex)
     {
         var segments = source.Tracks[trackIndex].Segments;
-        return segments.IsEmpty ? source.Duration : segments.Any(static segment => !segment.Duration.IsKnown)
-            ? ChapterDuration.Unknown
-            : ChapterDuration.FromTicks(segments.Max(static segment => checked(segment.StartTicks + segment.Duration.Ticks)));
+        return segments.IsEmpty ? source.Duration : segments.Any(static segment => !segment.Duration.IsKnown) ? ChapterDuration.Unknown : ChapterDuration.FromTicks(segments.Max(static segment => checked(segment.StartTicks + segment.Duration.Ticks)));
     }
 
     /// <summary>Gets duration after a selected-track timeline change.</summary>
@@ -24,8 +22,7 @@ public static class EditableChapterDocumentAdapter
         }
 
         var durations = source.Tracks.Select((_, index) => index == trackIndex ? focused.Duration : TrackDuration(source, index)).ToArray();
-        return durations.All(static duration => duration.IsKnown)
-            ? ChapterDuration.FromTicks(durations.Max(static duration => duration.Ticks)) : ChapterDuration.Unknown;
+        return durations.All(static duration => duration.IsKnown) ? ChapterDuration.FromTicks(durations.Max(static duration => duration.Ticks)) : ChapterDuration.Unknown;
     }
 
     /// <summary>Creates one track for each imported source entry.</summary>
@@ -50,13 +47,7 @@ public static class EditableChapterDocumentAdapter
                 entry.ReferencedMediaFiles, entry.MediaTracks,
                 entry.ChapterCount ?? entry.ChapterSet.Chapters.Count, entry.ImportDisplayName, entry.DiscTitleNumber,
                 sourceChapterCount: entry.SourceChapterCount ?? entry.ChapterCount ?? entry.ChapterSet.Chapters.Count);
-            var segments = entry.Segments.IsEmpty ? [segment] : entry.Segments.Select(item =>
-                EditableChapterSegment.Create(ChapterTrackId.New(), $"{entry.Id}/{item.Id}", item.Name, item.StartTicks,
-                    item.Duration, item.FrameRate, entry.ChapterSet.ImportFormat, item.Name,
-                    item.ReferencedMediaFiles, entry.MediaTracks,
-                    track.Chapters.Count(chapter => chapter.StartTicks >= item.StartTicks
-                        && (!item.Duration.IsKnown || chapter.StartTicks < checked(item.StartTicks + item.Duration.Ticks))),
-                    entry.ImportDisplayName, entry.DiscTitleNumber)).ToImmutableArray();
+            var segments = entry.Segments.IsEmpty ? [segment] : entry.Segments.Select(item => EditableChapterSegment.Create(ChapterTrackId.New(), $"{entry.Id}/{item.Id}", item.Name, item.StartTicks, item.Duration, item.FrameRate, entry.ChapterSet.ImportFormat, item.Name, item.ReferencedMediaFiles, entry.MediaTracks, track.Chapters.Count(chapter => chapter.StartTicks >= item.StartTicks && (!item.Duration.IsKnown || chapter.StartTicks < checked(item.StartTicks + item.Duration.Ticks))), entry.ImportDisplayName, entry.DiscTitleNumber)).ToImmutableArray();
             tracks.Add(new EditableChapterTrack(track.Id, entry.DisplayName, track.Chapters, segments));
         }
 

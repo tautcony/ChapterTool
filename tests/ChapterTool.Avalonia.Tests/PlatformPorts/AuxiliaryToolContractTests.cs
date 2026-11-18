@@ -1,5 +1,11 @@
 using Avalonia.Controls;
+using ChapterTool.Avalonia.UI.Localization;
 using ChapterTool.Avalonia.UI.PlatformPorts;
+using ChapterTool.Avalonia.UI.PlatformPorts.SessionPorts;
+using ChapterTool.Avalonia.UI.ViewModels;
+using ChapterTool.Contracts.Configuration;
+using ChapterTool.Contracts.PlatformPorts;
+using ChapterTool.Core.Exporting;
 
 namespace ChapterTool.Avalonia.Tests.PlatformPorts;
 
@@ -108,6 +114,139 @@ public sealed class AuxiliaryToolContractTests
     }
 
     [Fact]
+    public async Task Embedded_settings_close_keeps_the_surface_open_when_save_fails()
+    {
+        var localizer = new AppLocalizationManager("en-US");
+        var store = new FailingSettingsStore();
+        var settings = new SettingsToolViewModel(new FakePreferenceSink(localizer), store, localizer, autoLoad: false);
+        settings.SaveDirectory = "unsaved";
+        var presenter = new EmbeddedToolPresenter();
+        var confirmation = new SaveSettingsConfirmation();
+        var descriptor = new ToolDescriptor(
+            ToolIds.Settings,
+            "Tool.Settings.Title",
+            new ToolSizeConstraints(),
+            ToolRefreshPolicy.Reuse,
+            _ => new Border { DataContext = settings },
+            RequiresCloseConfirmation: true);
+        var otherToolCreated = 0;
+        var otherDescriptor = new ToolDescriptor(
+            new ToolId("other-tool"),
+            "Tool.Other.Title",
+            new ToolSizeConstraints(),
+            ToolRefreshPolicy.Reuse,
+            _ =>
+            {
+                otherToolCreated++;
+                return new Border();
+            });
+        using var host = new EmbeddedAuxiliaryToolHost(
+            new ToolCatalog([descriptor, otherDescriptor]),
+            presenter,
+            _ => null!,
+            confirmation);
+        var request = new AuxiliaryToolRequest(null!, localizer, new RuntimeCapabilities(
+            RuntimeSourceMode.LocalPath,
+            RuntimeOutputMode.Directory,
+            RuntimeSecondarySurfaceMode.InView,
+            CanReadClipboard: false,
+            CanWriteClipboard: false,
+            CanConfigureExternalTools: false,
+            CanRunExternalProcesses: false,
+            CanOpenLocalPaths: false));
+        await host.OpenAsync(ToolIds.Settings, request, CancellationToken.None);
+
+        AuxiliaryToolResult? switchResult = null;
+        var exception = await Record.ExceptionAsync(async () =>
+            switchResult = await host.OpenAsync("other-tool", request, CancellationToken.None));
+
+        Assert.Null(exception);
+        Assert.Equal(AuxiliaryToolResultKind.Activated, switchResult!.Kind);
+        Assert.Equal(ToolIds.Settings, presenter.ToolId);
+        Assert.Same(settings, presenter.Content!.DataContext);
+        Assert.True(settings.HasUnsavedChanges);
+        Assert.NotNull(settings.SaveCommand.ExecutionError);
+        Assert.Equal(0, otherToolCreated);
+    }
+
+    [Theory]
+    [InlineData(SettingsCloseAction.Save, AuxiliaryToolResultKind.Opened, 1)]
+    [InlineData(SettingsCloseAction.Discard, AuxiliaryToolResultKind.Opened, 0)]
+    [InlineData(SettingsCloseAction.Cancel, AuxiliaryToolResultKind.Activated, 0)]
+    public async Task Embedded_tool_switch_uses_typed_settings_close_decision(
+        SettingsCloseAction action,
+        AuxiliaryToolResultKind expectedResult,
+        int expectedSaveCount)
+    {
+        var localizer = new AppLocalizationManager("en-US");
+        var store = new SuccessfulSettingsStore();
+        var settings = new SettingsToolViewModel(new FakePreferenceSink(localizer), store, localizer, autoLoad: false)
+        {
+            SaveDirectory = "draft-output"
+        };
+        var draftSaveDirectory = settings.SaveDirectory;
+        Assert.Equal(Path.GetFullPath("draft-output"), draftSaveDirectory);
+        var presenter = new EmbeddedToolPresenter();
+        var confirmation = new FixedSettingsCloseConfirmation(action);
+        var settingsDescriptor = new ToolDescriptor(
+            ToolIds.Settings,
+            "Tool.Settings.Title",
+            new ToolSizeConstraints(),
+            ToolRefreshPolicy.Reuse,
+            _ => new Border { DataContext = settings },
+            RequiresCloseConfirmation: true);
+        var otherToolCreated = 0;
+        var otherDescriptor = new ToolDescriptor(
+            new ToolId("other-tool"),
+            "Tool.Other.Title",
+            new ToolSizeConstraints(),
+            ToolRefreshPolicy.Reuse,
+            _ =>
+            {
+                otherToolCreated++;
+                return new Border();
+            });
+        using var host = new EmbeddedAuxiliaryToolHost(
+            new ToolCatalog([settingsDescriptor, otherDescriptor]),
+            presenter,
+            _ => null!,
+            confirmation);
+        var request = new AuxiliaryToolRequest(null!, localizer, new RuntimeCapabilities(
+            RuntimeSourceMode.LocalPath,
+            RuntimeOutputMode.Directory,
+            RuntimeSecondarySurfaceMode.InView,
+            CanReadClipboard: false,
+            CanWriteClipboard: false,
+            CanConfigureExternalTools: false,
+            CanRunExternalProcesses: false,
+            CanOpenLocalPaths: false));
+
+        await host.OpenAsync(ToolIds.Settings, request, CancellationToken.None);
+        var originalSurface = presenter.Content;
+        var result = await host.OpenAsync("other-tool", request, CancellationToken.None);
+
+        Assert.Equal(expectedResult, result.Kind);
+        Assert.Equal(1, confirmation.Calls);
+        Assert.Equal(ToolIds.Settings, confirmation.LastRequest!.ToolId);
+        Assert.Equal(expectedSaveCount, store.Saves);
+        if (action == SettingsCloseAction.Cancel)
+        {
+            Assert.Equal(ToolIds.Settings, presenter.ToolId);
+            Assert.Same(originalSurface, presenter.Content);
+            Assert.Equal(draftSaveDirectory, settings.SaveDirectory);
+            Assert.True(settings.HasUnsavedChanges);
+            Assert.Equal(0, otherToolCreated);
+        }
+        else
+        {
+            Assert.Equal(new ToolId("other-tool"), presenter.ToolId);
+            Assert.NotSame(originalSurface, presenter.Content);
+            Assert.Equal(1, otherToolCreated);
+            Assert.False(settings.HasUnsavedChanges);
+        }
+    }
+
+    [Fact]
     public async Task Unavailable_capability_adapters_are_safe_no_ops()
     {
         var clipboard = new UnavailableClipboardService();
@@ -135,5 +274,87 @@ public sealed class AuxiliaryToolContractTests
         public bool IsDisposed { get; private set; }
 
         public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class SaveSettingsConfirmation : ISettingsCloseConfirmationPort
+    {
+        public ValueTask<SettingsCloseResult> ConfirmCloseAsync(SettingsCloseRequest request, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new SettingsCloseResult(SettingsCloseAction.Save));
+    }
+
+    private sealed class FixedSettingsCloseConfirmation(SettingsCloseAction action) : ISettingsCloseConfirmationPort
+    {
+        public int Calls { get; private set; }
+
+        public SettingsCloseRequest? LastRequest { get; private set; }
+
+        public ValueTask<SettingsCloseResult> ConfirmCloseAsync(SettingsCloseRequest request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            LastRequest = request;
+            return ValueTask.FromResult(new SettingsCloseResult(action));
+        }
+    }
+
+    private sealed class FailingSettingsStore : ISettingsStore<ChapterToolSettings>
+    {
+        public ValueTask<ChapterToolSettings> LoadAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ChapterToolSettings.Default);
+
+        public ValueTask SaveAsync(ChapterToolSettings settings, CancellationToken cancellationToken) =>
+            ValueTask.FromException(new IOException("settings save failed"));
+
+        public ValueTask UpdateAsync(
+            Func<ChapterToolSettings, ChapterToolSettings> update,
+            CancellationToken cancellationToken) =>
+            ValueTask.FromException(new IOException("settings save failed"));
+    }
+
+    private sealed class SuccessfulSettingsStore : ISettingsStore<ChapterToolSettings>
+    {
+        public int Saves { get; private set; }
+
+        public ChapterToolSettings Current { get; private set; } = ChapterToolSettings.Default;
+
+        public ValueTask<ChapterToolSettings> LoadAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Current);
+
+        public ValueTask SaveAsync(ChapterToolSettings settings, CancellationToken cancellationToken)
+        {
+            Saves++;
+            Current = settings;
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask UpdateAsync(Func<ChapterToolSettings, ChapterToolSettings> update, CancellationToken cancellationToken)
+        {
+            Current = update(Current);
+            Saves++;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FakePreferenceSink(IAppLocalizer localizer) : IPreferenceSink
+    {
+        public IAppLocalizer Localizer => localizer;
+
+        public string UiLanguage => "en-US";
+
+        public int SaveFormatIndex => 0;
+
+        public string XmlLanguage => "und";
+
+        public OutputTextEncoding OutputTextEncoding => OutputTextEncoding.Utf8;
+
+        public decimal FrameAccuracyTolerance => 0.1m;
+
+        public void ApplyLoadedSettings(AppSettings settings)
+        {
+        }
+
+        public void ApplyLivePreferences(AppSettings settings)
+        {
+        }
+
+        public ValueTask SaveUiLanguageAsync(string language, CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 }

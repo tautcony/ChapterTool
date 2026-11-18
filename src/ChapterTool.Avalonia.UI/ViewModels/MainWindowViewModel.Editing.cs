@@ -171,6 +171,30 @@ public sealed partial class MainWindowViewModel
                 new HistoryOperationParameter("displayFps", DisplayFrameRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "decimal")
             ]));
 
+    private ChapterContentPreview PrepareMainExpressionOperation(string expression) =>
+        ClipEditingCoordinator.PrepareCandidate("Apply expression", document =>
+            ClipEditingCoordinator.CandidateBuilder.ApplyOutputOptions(
+                document,
+                Workspace.OperationDrafts.AutoGenerateNames,
+                Workspace.OperationDrafts.UseTemplateNames,
+                Workspace.OperationDrafts.ChapterNameTemplateText,
+                Workspace.OperationDrafts.OrderShift,
+                applyExpression: true,
+                expression),
+            new HistoryOperationDescriptor("expression.apply",
+            [
+                new HistoryOperationParameter("script", string.IsNullOrWhiteSpace(expression) ? "t" : expression),
+                new HistoryOperationParameter("targetScope", "track"),
+                new HistoryOperationParameter("trackId", Workspace.ContentSession?.Snapshot.Document.Tracks.ElementAtOrDefault(Workspace.CurrentTrackIndex)?.Id.ToString()),
+                new HistoryOperationParameter("trackName", Workspace.ContentSession?.Snapshot.Document.Tracks.ElementAtOrDefault(Workspace.CurrentTrackIndex)?.Name),
+                new HistoryOperationParameter("targetChapterIds", CaptureCurrentTrackChapterIds()),
+                new HistoryOperationParameter("displayFps", DisplayFrameRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "decimal"),
+                new HistoryOperationParameter("autoGenerateNames", Workspace.OperationDrafts.AutoGenerateNames.ToString(), "boolean"),
+                new HistoryOperationParameter("useTemplateNames", Workspace.OperationDrafts.UseTemplateNames.ToString(), "boolean"),
+                new HistoryOperationParameter("template", Workspace.OperationDrafts.ChapterNameTemplateText),
+                new HistoryOperationParameter("orderShift", Workspace.OperationDrafts.OrderShift.ToString(System.Globalization.CultureInfo.InvariantCulture), "integer")
+            ]));
+
     internal ChapterContentPreview PrepareTemplateNamesOperation(bool autoGenerateNames, bool useTemplateNames) =>
         ClipEditingCoordinator.PrepareCandidate("Apply template names", document =>
             ClipEditingCoordinator.CandidateBuilder.ApplyOutputOptions(
@@ -380,7 +404,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        pendingContentPreview = PrepareExpressionOperation(Expression);
+        pendingContentPreview = PrepareMainExpressionOperation(Expression);
         OnPropertyChanged(nameof(IsContentPreviewPending));
         OnPropertyChanged(nameof(CanPreviewContentOptions));
         OnPropertyChanged(nameof(CanApplyContentPreview));
@@ -478,8 +502,7 @@ public sealed partial class MainWindowViewModel
 
     private FrameRateValue ResolveSourceFrameRate() => CurrentInfo?.FrameRate ?? FrameRateValue.Unknown;
 
-    internal FrameRateValue ComputationFrameRate => SelectedFrameRateOption.IsValid
-        ? SelectedFrameRateOption.Rate : CurrentInfo?.FrameRate ?? FrameRateValue.Unknown;
+    internal FrameRateValue ComputationFrameRate => SelectedFrameRateOption.IsValid ? SelectedFrameRateOption.Rate : CurrentInfo?.FrameRate ?? FrameRateValue.Unknown;
 
     /// <summary>
     /// Rebuilds bindable clip options / selection after the workspace session was already updated.

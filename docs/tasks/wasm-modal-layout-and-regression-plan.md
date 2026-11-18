@@ -1,6 +1,8 @@
-# 网页弹窗布局调整与回归测试方案
+# 网页弹窗布局调整与回归测试历史方案
 
-实施 change：[`fix-wasm-modal-layout`](../../openspec/changes/fix-wasm-modal-layout/proposal.md)。本文保留变更前的分析基线。当前实现和验证结果见[弹窗布局验收记录](../testing/wasm-modal-layout-acceptance.md)。
+历史实施 change：[`fix-wasm-modal-layout`](../../openspec/changes/archive/2026-10-09-fix-wasm-modal-layout/proposal.md)。本文保留变更前的分析基线。本文不代表当前浏览器实现。
+
+本文分析的是已替换的 Blazor 页面。当前浏览器使用共享 Avalonia UI。请使用 `tests/ChapterTool.Wasm.E2E/README.md` 和当前 E2E 测试验证布局。
 
 ## 1. 结论和范围
 

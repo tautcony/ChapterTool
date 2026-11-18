@@ -101,7 +101,11 @@ public sealed class LogToolViewModel : ObservableViewModel, IDisposable
 
     public LogFilterOption SelectedFilter
     {
-        get => selectedFilter;
+        get
+        {
+            return selectedFilter;
+        }
+
         set
         {
             if (value is not null && SetProperty(ref selectedFilter, value))
@@ -481,7 +485,16 @@ public sealed class LogToolViewModel : ObservableViewModel, IDisposable
     {
         if (clipboardService is not null && !string.IsNullOrWhiteSpace(text))
         {
-            await clipboardService.SetTextAsync(text, cancellationToken);
+            try
+            {
+                await clipboardService.SetTextAsync(text, cancellationToken);
+            }
+            catch (LocalizedHostEffectException exception)
+            {
+                statusResourceKey = exception.ResourceKey;
+                statusArgument = string.Empty;
+                StatusText = localizer.GetString(statusResourceKey);
+            }
         }
     }
 

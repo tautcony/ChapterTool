@@ -1,132 +1,153 @@
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '../support/fixtures';
-import { loadBytes, loadFixture } from '../support/chapter-workspace';
+import type { Page, TestInfo } from '@playwright/test';
+import { chooseCanvasControlOption, clickCanvasControl, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
 
-declare global {
-  interface Window {
-    chapterToolWasm: {
-      setLocalStorage: (key: string, value: string) => void;
-      copyText: (text: string) => void;
-      downloadText: (name: string, content: string, encoding: string, bom: boolean) => void;
-      applyAppearance: (theme: string, language: string, font: string, monospace: string) => void;
-    };
-  }
+async function controls(page: Page) {
+  return (await readCanvasLayout(page)).controls.filter(control => control.visible);
 }
 
-test('portable export options validate drafts, cancel cleanly, and retain a failed apply', async ({ readyPage: page }) => {
+async function loadFixture(page: Page, fixture: string) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+}
+
+async function loadBytes(page: Page, name: string, buffer: Buffer) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles({ name, mimeType: 'application/octet-stream', buffer });
+}
+
+async function download(page: Page, testInfo: TestInfo, controlId: string) {
+  const pending = page.waitForEvent('download', { timeout: 10_000 });
+  await clickCanvasControl(page, controlId);
+  const item = await pending;
+  expect(await item.failure()).toBeNull();
+  const path = testInfo.outputPath(item.suggestedFilename());
+  await item.saveAs(path);
+  return { filename: item.suggestedFilename(), content: await readFile(path) };
+}
+
+async function resetSettingsClose(page: Page) {
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.CloseConfirmation.Discard')).toBe(true);
+  await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
+}
+
+test('portable output settings validate drafts, cancel cleanly, and retain a failed apply', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const format = page.locator('#saveFormat');
-  const xmlOption = format.locator('option').filter({ hasText: /^XML$/ }).first();
-  await format.selectOption(await xmlOption.getAttribute('value') ?? '');
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  const language = (await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')!;
+  const encoding = (await controls(page)).find(item => item.id === 'Settings.OutputEncoding')!;
+  const bom = (await controls(page)).find(item => item.id === 'Settings.EmitBom')!;
+  const originalStatus = (await controls(page)).find(item => item.id === 'Settings.Status')?.name;
+  const original = { language: language.value, encoding: encoding.value, bom: bom.checked };
+  await chooseCanvasControlOption(page, 'Settings.DefaultXmlLanguage', 1);
+  await chooseCanvasControlOption(page, 'Settings.OutputEncoding', 1);
+  await clickCanvasControl(page, 'Settings.EmitBom');
+  await resetSettingsClose(page);
 
-  const open = async () => {
-    await page.getByRole('button', { name: 'Advanced export options', exact: true }).click();
-    return page.getByRole('dialog', { name: 'Advanced export options', exact: true });
-  };
-  const dialog = await open();
-  const language = dialog.locator('#xmlLang');
-  const encoding = dialog.locator('#export-encoding');
-  const bom = dialog.locator('#export-bom');
-  const original = { language: await language.inputValue(), encoding: await encoding.inputValue(), bom: await bom.isChecked() };
-  const alternateLanguage = await language.locator('option').nth(1).getAttribute('value');
-  await language.selectOption(alternateLanguage ?? '');
-  await encoding.selectOption('1');
-  await bom.setChecked(!original.bom);
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  expect((await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')?.value).toBe(original.language);
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(original.encoding);
+  expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(original.bom);
 
-  const reopened = await open();
-  await expect(reopened.locator('#xmlLang')).toHaveValue(original.language);
-  await expect(reopened.locator('#export-encoding')).toHaveValue(original.encoding);
-  await expect(reopened.locator('#export-bom')).toHaveJSProperty('checked', original.bom);
-
-  await reopened.locator('#xmlLang').selectOption(alternateLanguage ?? '');
-  await reopened.locator('#export-encoding').selectOption('1');
-  await reopened.locator('#export-bom').setChecked(!original.bom);
+  await chooseCanvasControlOption(page, 'Settings.DefaultXmlLanguage', 1);
+  await chooseCanvasControlOption(page, 'Settings.OutputEncoding', 1);
+  await clickCanvasControl(page, 'Settings.EmitBom');
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
   });
-  await reopened.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(reopened.getByRole('alert')).toBeVisible();
-  await expect(reopened.locator('#xmlLang')).toHaveValue(alternateLanguage ?? '');
-  await expect(reopened.locator('#export-encoding')).toHaveValue('1');
-  await expect(reopened.locator('#export-bom')).toHaveJSProperty('checked', !original.bom);
-
-  await reopened.getByRole('button', { name: 'Cancel', exact: true }).click();
-  const afterFailure = await open();
-  await expect(afterFailure.locator('#xmlLang')).toHaveValue(original.language);
-  await expect(afterFailure.locator('#export-encoding')).toHaveValue(original.encoding);
-  await expect(afterFailure.locator('#export-bom')).toHaveJSProperty('checked', original.bom);
+  await clickCanvasControl(page, 'Settings.Save');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'SettingsTool')).toBe(true);
+  const failedStatus = (await controls(page)).find(item => item.id === 'Settings.Status')?.name;
+  expect(failedStatus).toBeTruthy();
+  expect(failedStatus).not.toBe(originalStatus);
+  expect((await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')?.value).not.toBe(original.language);
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).not.toBe(original.encoding);
+  expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(!original.bom);
+  await resetSettingsClose(page);
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  expect((await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')?.value).toBe(original.language);
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(original.encoding);
+  expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(original.bom);
 });
 
-test('content operation review shows typed candidate values and cancel preserves content', async ({ readyPage: page }) => {
-  const { readFile } = await import('node:fs/promises');
+test('frame-rate conversion reviews typed candidate values, then undo and redo the atomic apply', async ({ readyPage: page }) => {
   const bytes = await readFile(new URL('../../ChapterTool.Core.Tests/Fixtures/Importing/Disc/Mpls/00001_Hidan_no_Aria_AA.mpls', import.meta.url));
   await loadBytes(page, '00001_Hidan_no_Aria_AA.mpls', bytes);
-  await expect(page.locator('.chapter-grid tbody tr')).toHaveCount(6);
-  const time = page.getByLabel('Time 2', { exact: true });
-  const originalTime = await time.inputValue();
-  await page.locator('.fps-box').selectOption('3');
+  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('ChapterCell.Number.')).length).toBe(6);
+  const timeCells = (await controls(page)).filter(item => item.id.startsWith('ChapterCell.Time.'));
+  const secondTimeId = timeCells[1].id;
+  const originalTime = timeCells[1].name;
+  await chooseCanvasControlOption(page, 'FrameRateBox', 3);
+  expect((await controls(page)).find(item => item.id === 'FrameRateBox')?.value).toContain('25');
+  await clickCanvasControl(page, 'ChangeFpsButton');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ApplyContentPreview')).toBe(true);
+  const reviewTooltip = (await controls(page)).find(item => item.id === 'ChangeFpsButton')?.toolTip;
+  expect(reviewTooltip).toContain('24000/1001');
+  expect(reviewTooltip).toContain('25');
+  const candidate = (await controls(page)).find(item => item.id === secondTimeId);
+  expect(candidate).toBeDefined();
+  expect(candidate!.name).not.toBe(originalTime);
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Frames.'))).toBe(true);
+  await clickCanvasControl(page, 'CancelContentPreview');
+  expect((await controls(page)).find(item => item.id === secondTimeId)?.name).toBe(originalTime);
 
-  const open = async () => {
-    await page.locator('.fps-box').dispatchEvent('contextmenu', { button: 2 });
-    await page.locator('.context-menu').getByRole('button', { name: 'Convert chapter FPS', exact: true }).click();
-    return page.getByRole('dialog', { name: 'Convert chapter FPS', exact: true });
-  };
-  const dialog = await open();
-  const source = (await dialog.getByTestId('fps-source').innerText()).match(/^(\d+)\/(\d+) fps$/);
-  const target = (await dialog.getByTestId('fps-target').innerText()).match(/^(\d+)\/(\d+) fps$/);
-  expect(source).not.toBeNull();
-  expect(target).not.toBeNull();
-  expect(Number(source![1]) / Number(source![2])).toBeCloseTo(24000 / 1001, 4);
-  expect(Number(target![1]) / Number(target![2])).toBe(25);
-  await expect(dialog.locator('.content-review-row').first().getByTestId('review-before-time')).not.toBeEmpty();
-  await expect(dialog.locator('.content-review-row').first().getByTestId('review-candidate-time')).not.toBeEmpty();
-  await expect(dialog.locator('.content-review-row').first().getByTestId('review-before-frames')).not.toBeEmpty();
-  await expect(dialog.locator('.content-review-row').first().getByTestId('review-candidate-frames')).not.toBeEmpty();
-  await expect(time).toHaveValue(originalTime);
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(time).toHaveValue(originalTime);
-
-  const applyDialog = await open();
-  await applyDialog.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(time).not.toHaveValue(originalTime);
-  const changedTime = await time.inputValue();
-  await page.locator('#chaptertool-shell').focus();
-  await page.keyboard.press('Control+z');
-  await expect(time).toHaveValue(originalTime);
-  await page.keyboard.press('Control+Shift+z');
-  await expect(time).toHaveValue(changedTime);
+  await clickCanvasControl(page, 'ChangeFpsButton');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ApplyContentPreview')).toBe(true);
+  const appliedCandidate = (await controls(page)).find(item => item.id === secondTimeId)!.name;
+  await clickCanvasControl(page, 'ApplyContentPreview');
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name === appliedCandidate)).toBe(true);
+  await clickCanvasControl(page, 'HistoryButton');
+  await clickCanvasControl(page, 'History.Undo');
+  expect((await controls(page)).find(item => item.id === secondTimeId)?.name).toBe(originalTime);
+  await clickCanvasControl(page, 'History.Redo');
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name === appliedCandidate)).toBe(true);
 });
 
-test('portable log inspector keeps the selected browser record through filtering', async ({ readyPage: page }, testInfo) => {
+test('portable log inspector retains the selected browser record through filtering and exports exact visible records', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  await page.getByRole('button', { name: 'Log', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Activity log', exact: true });
-  const first = dialog.locator('.log-entry').first();
-  const select = first.locator('.log-select');
-  await select.click();
-  await expect(select).toHaveAttribute('aria-pressed', 'true');
-  await first.getByRole('button', { name: 'Details', exact: true }).click();
-  const inspector = dialog.locator('.log-inspector');
-  await expect(inspector).toBeVisible();
-  const message = await inspector.locator('p').nth(1).innerText();
+  await clickCanvasControl(page, 'LogWindow');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'LogsTool')).toBe(true);
+  let entries = (await controls(page)).filter(item => item.id.startsWith('Log.Entry.'));
+  expect(entries.length).toBeGreaterThan(0);
+  const selected = entries[0];
+  const detailsButton = (await controls(page)).find(item => item.id === `Log.Details.${selected.id.slice('Log.Entry.'.length)}`);
+  expect(detailsButton).toBeDefined();
+  await clickCanvasControl(page, detailsButton!.id);
+  let detailPanel = (await controls(page)).find(item => item.id === 'Log.DetailsPanel');
+  expect(detailPanel).toBeDefined();
+  const retainedDetails = detailPanel!.name;
+  expect(retainedDetails).toBe(selected.name);
+  expect((await controls(page)).find(item => item.id === selected.id)?.selected).toBe(true);
 
-  await dialog.getByLabel('Search logs', { exact: true }).fill('no-browser-log-matches-this');
-  await expect(dialog.locator('.log-entry')).toHaveCount(0);
-  await expect(inspector).toContainText(message);
-  await dialog.getByRole('button', { name: 'Reset filters', exact: true }).click();
-  await expect(dialog.locator('.log-entry')).not.toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Back to logs', exact: true }).click();
+  await typeIntoCanvasControl(page, 'Log.Search', 'no-browser-log-matches-this');
+  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBe(0);
+  expect((await controls(page)).find(item => item.id === 'Log.EntryCount')?.text).toContain('0');
+  detailPanel = (await controls(page)).find(item => item.id === 'Log.DetailsPanel');
+  expect(detailPanel?.name).toBe(retainedDetails);
+  const reset = await findCanvasControlByName(page, 'Reset filters');
+  await clickCanvasControl(page, reset.id);
+  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBeGreaterThan(0);
+  await clickCanvasControl(page, 'Log.Details.Close');
 
-  const search = dialog.getByLabel('Search logs', { exact: true });
-  await search.fill((await dialog.locator('.log-entry').first().locator('time').innerText()).slice(0, 5));
-  const visibleCount = await dialog.locator('.log-entry').count();
-  const downloaded = page.waitForEvent('download');
-  await dialog.getByText('Export logs', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'JSON', exact: true }).click();
-  const download = await downloaded;
-  const path = testInfo.outputPath('filtered-browser-logs.json');
-  await download.saveAs(path);
-  const records = JSON.parse(await (await import('node:fs/promises')).readFile(path, 'utf8')) as unknown[];
+  entries = (await controls(page)).filter(item => item.id.startsWith('Log.Entry.'));
+  const search = entries[0].name?.slice(0, 5) ?? '';
+  await typeIntoCanvasControl(page, 'Log.Search', search);
+  expect((await controls(page)).find(item => item.id === selected.id)?.selected).toBe(true);
+  const countText = (await controls(page)).find(item => item.id === 'Log.EntryCount')?.text ?? '';
+  const visibleCount = Number(countText.match(/\d+/)?.[0]);
+  expect(visibleCount).toBeGreaterThan(0);
+  await clickCanvasControl(page, 'Log.MoreActions');
+  await chooseCanvasControlOption(page, 'Log.ExportFormat', 0);
+  const exported = await download(page, testInfo, 'Log.Export');
+  const records = JSON.parse(exported.content.toString('utf8')) as unknown[];
   expect(records).toHaveLength(visibleCount);
-  await expect(dialog.locator('.log-entry')).toHaveCount(visibleCount);
+  expect((await controls(page)).find(item => item.id === 'Log.EntryCount')?.text).toContain(String(visibleCount));
 });

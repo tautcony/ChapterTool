@@ -91,8 +91,7 @@ public sealed class ChapterExpressionService
 
         try
         {
-            var ticks = evaluated.TimeUnchanged || evaluated.Value == originalSeconds
-                ? chapter.StartTime.Ticks : ChapterRounding.RoundToInt64(evaluated.Value * TimeSpan.TicksPerSecond);
+            var ticks = evaluated.TimeUnchanged || evaluated.Value == originalSeconds ? chapter.StartTime.Ticks : ChapterRounding.RoundToInt64(evaluated.Value * TimeSpan.TicksPerSecond);
             if (ticks < 0)
             {
                 diagnostics.Add(InvalidTime("Expression result cannot be negative."));

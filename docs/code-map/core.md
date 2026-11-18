@@ -204,21 +204,12 @@ WASM integration rules:
 - Export is already content-based (`ChapterExportResult.Content`); no disk writes are required.
 - Expression evaluation uses managed Lua (`LuaCSharp`) and does not require native runtimes.
 
-Browser host:
-
-- `src/ChapterTool.Wasm` is the Blazor WebAssembly browser app. It uses `Microsoft.NET.Sdk.BlazorWebAssembly`.
-- `src/ChapterTool.Wasm/Pages/Home.razor` is the browser workspace page.
-- `src/ChapterTool.Wasm/Services/WasmWorkspace.cs` owns buffered load, reload, append, selection, candidate commits, export orchestration, history commands, diagnostics, activity logs, and localized status strings. It navigates the shared Core `ChapterWorkspace.ContentSession`.
-- `Services/WasmWorkspace.MainOptions.cs` prepares one Core candidate for main-window naming, numbering, and Lua drafts. `Home.razor` renders its before and candidate values in the chapter grid.
-- Main-window options derive applied expression state from typed operations on the current history branch and track. Naming and numbering do not replay an applied expression.
-- `Services/WasmWorkspace.History.cs` owns deferred redo choices. `Services/WasmHistoryProjection.cs` formats history operations and field details. `Components/HistoryDialog.razor` owns read-only inspection and explicit restoration.
-- `src/ChapterTool.Wasm/Services/WasmBrowserShortcutGuard.cs` blocks browser shortcut keys during text editing.
-- `WasmWorkspace` uses Core session and service types such as `ChapterWorkspace`, editing, segment, and export services. `WasmWorkspaceProjection` maps content and diagnostics to browser view models.
-- Browser localization uses embedded JSON resources under `src/ChapterTool.Wasm/Resources/Locales/` through `WasmLocalizer`.
-- The JSON resources are generated from the Avalonia AXAML locales by `scripts/localization/axaml-to-json.py`. Use its `--check` mode to detect drift.
-- Browser settings use the `WasmSettings` document with `schemaVersion`/`application`/`theme`/`font` fields. `WasmApplicationSettings` mirrors the Contracts `AppSettings` fields, including the delete-rows timing and frame display preferences. The host stores settings in browser storage through the workspace path.
-- `Home.razor` applies valid settings drafts to runtime preferences. Save persists one aggregate. Discard restores the runtime snapshot captured when the dialog opened. Saved output defaults do not replace active session output choices.
-- `tests/ChapterTool.Wasm.Tests/WasmWorkspaceTests.cs` covers workspace load, clip session, template, export, independent tab sessions, and history navigation. `tests/ChapterTool.Wasm.Tests/WasmBrowserShortcutGuardTests.cs` covers the shortcut guard.
+- `src/ChapterTool.Wasm` is the Avalonia Browser WebAssembly host. `Program.cs` starts `App.axaml` through `Avalonia.Browser`.
+- `src/ChapterTool.Avalonia.UI/Views/MainView.axaml` and its ViewModels own browser and desktop workflows. `ChapterTool.Wasm/App.axaml.cs` supplies browser-specific composition and ports.
+- `BrowserFilePickerService`, `BrowserChapterSourceLoader`, `BrowserSettingsStore`, `BrowserFontLoadCoordinator`, and the browser JavaScript modules implement browser boundaries. Their shared contracts live in `ChapterTool.Contracts` and `ChapterTool.Avalonia.UI`.
+- The browser interface is English-only. It uses shared Avalonia views and resources; it has no browser locale copies or locale generator.
+- `BrowserSettingsCodec` keeps the version-one persisted settings schema compatible. `BrowserSettingsStore` reads and writes the existing browser storage key.
+- `tests/ChapterTool.Wasm.Tests` covers browser adapters and startup. `tests/ChapterTool.Wasm.E2E` covers the rendered browser workflows and browser APIs.
 - GitHub Pages deploys the app through `.github/workflows/github-pages.yml` (`https://tautcony.github.io/ChapterTool/`).
 
 ## Feature Lookup

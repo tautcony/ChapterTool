@@ -49,4 +49,69 @@ public sealed class LogRawValueFormatterTests
         Assert.Equal(7, document.RootElement.GetProperty("eventId").GetInt32());
         Assert.Equal("detail", document.RootElement.GetProperty("technicalDetail").GetString());
     }
+
+    [Fact]
+    public void Writes_indented_nested_values_and_preserves_explicit_nulls()
+    {
+        var entry = new ApplicationLogEntry(
+            DateTimeOffset.UnixEpoch,
+            LogLevel.Information,
+            "message",
+            StructuredState: new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["explicitNull"] = null,
+                ["flag"] = true,
+                ["integer"] = 17,
+                ["decimal"] = 2.5m,
+                ["items"] = new object?[] { "章节", null, 3 }
+            });
+
+        var raw = LogRawValueFormatter.Format(entry, "message");
+
+        Assert.Contains("\n  \"timestamp\"", raw, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(raw);
+        var root = document.RootElement;
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("operation").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("category").ValueKind);
+        var structuredState = root.GetProperty("structuredState");
+        Assert.Equal(JsonValueKind.Null, structuredState.GetProperty("explicitNull").ValueKind);
+        Assert.True(structuredState.GetProperty("flag").GetBoolean());
+        Assert.Equal(17, structuredState.GetProperty("integer").GetInt32());
+        Assert.Equal(2.5m, structuredState.GetProperty("decimal").GetDecimal());
+        var items = structuredState.GetProperty("items");
+        Assert.Equal("章节", items[0].GetString());
+        Assert.Equal(JsonValueKind.Null, items[1].ValueKind);
+        Assert.Equal(3, items[2].GetInt32());
+    }
+
+    [Fact]
+    public void Replaces_values_beyond_the_depth_limit_with_a_marker()
+    {
+        object? nested = "terminal";
+        for (var index = 0; index < 40; index++)
+        {
+            nested = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["next"] = nested
+            };
+        }
+
+        var entry = new ApplicationLogEntry(
+            DateTimeOffset.UnixEpoch,
+            LogLevel.Information,
+            "message",
+            StructuredState: new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["deep"] = nested
+            });
+
+        using var document = JsonDocument.Parse(LogRawValueFormatter.Format(entry, "message"));
+        var value = document.RootElement.GetProperty("structuredState").GetProperty("deep");
+        while (value.ValueKind == JsonValueKind.Object)
+        {
+            value = value.GetProperty("next");
+        }
+
+        Assert.Equal("[depth limit]", value.GetString());
+    }
 }

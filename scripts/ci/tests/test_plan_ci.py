@@ -62,12 +62,25 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(set(), labels)
         self.assertEqual(["wasm-browser-e2e"], plan["required"])
 
-    def test_locales_select_shared_ui_resources_and_browser(self):
-        labels, plan = self.labels([planner.LOCALES + "en-US.axaml"])
-        self.assertEqual({"Avalonia", "Avalonia.Headless"}, labels)
+    def test_non_english_locale_changes_skip_browser_acceptance(self):
+        labels, plan = self.labels([planner.LOCALES + "ja-JP.axaml"])
+        self.assertEqual({"Avalonia", "Avalonia.Headless", "Wasm"}, labels)
         self.assertTrue(plan["jobs"]["resources"])
-        self.assertTrue(plan["jobs"]["wasm-browser-e2e"])
+        self.assertFalse(plan["jobs"]["wasm-browser-e2e"])
         self.assertFalse(plan["jobs"]["pack-nodejs"])
+
+    def test_english_locale_changes_select_browser_acceptance(self):
+        _, plan = self.labels([planner.LOCALES + "en-US.axaml"])
+        self.assertTrue(plan["jobs"]["wasm-browser-e2e"])
+
+    def test_shared_ui_and_browser_font_changes_select_browser_acceptance(self):
+        for path in (
+            "src/ChapterTool.Avalonia.UI/Views/MainView.axaml",
+            "src/ChapterTool.Wasm/Assets/Fonts/Approved/NotoSans-Regular.ttf",
+        ):
+            with self.subTest(path=path):
+                _, plan = self.labels([path])
+                self.assertTrue(plan["jobs"]["wasm-browser-e2e"])
 
     def test_desktop_dependency_project_changes_verify_runtime_packaging(self):
         _, plan = self.labels(["src/ChapterTool.Avalonia.UI/ChapterTool.Avalonia.UI.csproj"])

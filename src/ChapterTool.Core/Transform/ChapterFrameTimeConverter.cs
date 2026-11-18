@@ -11,8 +11,7 @@ public static class ChapterFrameTimeConverter
 {
     /// <summary>Converts a signed frame count to ticks with midpoint-away-from-zero rounding.</summary>
     public static ChapterFrameConversionResult FramesToTicks(long frames, ChapterFrameRate frameRate) =>
-        FrameRateValue.TryRational(frameRate, out var rate, out var diagnostic)
-            ? FramesToTicks(frames, rate) : new(false, 0, diagnostic);
+        FrameRateValue.TryRational(frameRate, out var rate, out var diagnostic) ? FramesToTicks(frames, rate) : new(false, 0, diagnostic);
 
     /// <summary>Converts a signed integer frame count with any canonical rate kind.</summary>
     public static ChapterFrameConversionResult FramesToTicks(long frames, FrameRateValue frameRate) =>
@@ -20,8 +19,7 @@ public static class ChapterFrameTimeConverter
 
     /// <summary>Converts signed ticks to a frame count with midpoint-away-from-zero rounding.</summary>
     public static ChapterFrameConversionResult TicksToFrames(long ticks, ChapterFrameRate frameRate) =>
-        FrameRateValue.TryRational(frameRate, out var rate, out var diagnostic)
-            ? TicksToFrames(ticks, rate) : new(false, 0, diagnostic);
+        FrameRateValue.TryRational(frameRate, out var rate, out var diagnostic) ? TicksToFrames(ticks, rate) : new(false, 0, diagnostic);
 
     /// <summary>Converts a finite decimal frame count without changing rate authority.</summary>
     public static ChapterFrameConversionResult FramesToTicks(decimal frames, FrameRateValue frameRate) =>

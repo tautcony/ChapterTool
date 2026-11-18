@@ -89,15 +89,9 @@
 
 ### 6. 资源和本地化检查
 
-修改共享 Avalonia 本地化资源后，运行：
+共享 Avalonia 桌面资源位于 `src/ChapterTool.Avalonia.UI/Localization/Resources/Locales/*.axaml`。检查桌面支持的语言是否具有相同的资源键，并确认长文本不会破坏按钮、标题和窄窗口布局。
 
-```bash
-uv sync --project scripts
-uv run --project scripts scripts/localization/axaml-to-json.py
-uv run --project scripts scripts/localization/axaml-to-json.py --check
-```
-
-不要手工编辑生成的 Wasm JSON 文件。检查所有支持的语言是否具有相同的资源键，并确认长文本不会破坏按钮、标题和窄窗口布局。
+浏览器界面目前只支持英文。浏览器不生成独立的本地化资源副本。
 
 ## 问题记录模板
 

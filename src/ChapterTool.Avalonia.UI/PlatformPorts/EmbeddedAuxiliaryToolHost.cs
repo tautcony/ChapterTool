@@ -9,14 +9,31 @@ public sealed class EmbeddedToolPresenter : IEmbeddedToolPresenter
 
     public ToolId? ToolId { get; private set; }
 
+    public string? TitleResourceKey { get; private set; }
+
+    public bool IsModal { get; private set; }
+
+    private Func<CancellationToken, ValueTask>? closeCurrent;
+
     public event EventHandler? ContentChanged;
 
-    public void SetContent(ToolId? toolId, Control? content)
+    public void SetContent(
+        ToolId? toolId,
+        Control? content,
+        string? titleResourceKey = null,
+        bool isModal = false,
+        Func<CancellationToken, ValueTask>? closeCurrent = null)
     {
         this.ToolId = toolId;
         this.Content = content;
+        this.TitleResourceKey = titleResourceKey;
+        this.IsModal = isModal;
+        this.closeCurrent = closeCurrent;
         ContentChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public ValueTask CloseCurrentAsync(CancellationToken cancellationToken) =>
+        closeCurrent?.Invoke(cancellationToken) ?? ValueTask.CompletedTask;
 }
 
 /// <summary>Hosts catalog content in a single embedded presenter.</summary>
@@ -41,7 +58,7 @@ public sealed class EmbeddedAuxiliaryToolHost : IAuxiliaryToolHost
         this.closeConfirmation = closeConfirmation ?? new UnavailableSettingsCloseConfirmationPort();
     }
 
-    public ValueTask<AuxiliaryToolResult> OpenAsync(
+    public async ValueTask<AuxiliaryToolResult> OpenAsync(
         ToolId toolId,
         AuxiliaryToolRequest request,
         CancellationToken cancellationToken)
@@ -51,7 +68,18 @@ public sealed class EmbeddedAuxiliaryToolHost : IAuxiliaryToolHost
         cancellationToken.ThrowIfCancellationRequested();
         if (!catalog.TryGet(toolId, out var descriptor))
         {
-            return ValueTask.FromResult(AuxiliaryToolResult.Unknown(toolId));
+            return AuxiliaryToolResult.Unknown(toolId);
+        }
+
+        if (presenter.ToolId is { } activeToolId
+            && activeToolId != toolId
+            && contentById.ContainsKey(activeToolId))
+        {
+            var closeResult = await CloseAsync(activeToolId, cancellationToken);
+            if (closeResult.Kind != AuxiliaryToolResultKind.Closed)
+            {
+                return closeResult;
+            }
         }
 
         if (contentById.TryGetValue(toolId, out var existing))
@@ -63,14 +91,20 @@ public sealed class EmbeddedAuxiliaryToolHost : IAuxiliaryToolHost
                 contentById[toolId] = existing;
             }
 
-            presenter.SetContent(toolId, existing);
-            return ValueTask.FromResult(new AuxiliaryToolResult(AuxiliaryToolResultKind.Activated, toolId));
+            presenter.SetContent(toolId, existing, descriptor.TitleResourceKey, descriptor.IsModal, async token =>
+            {
+                _ = await CloseAsync(toolId, token);
+            });
+            return new AuxiliaryToolResult(AuxiliaryToolResultKind.Activated, toolId);
         }
 
         var content = descriptor.CreateContent(contextFactory(CreateToolRequest(toolId, request)));
         contentById.Add(toolId, content);
-        presenter.SetContent(toolId, content);
-        return ValueTask.FromResult(new AuxiliaryToolResult(AuxiliaryToolResultKind.Opened, toolId));
+        presenter.SetContent(toolId, content, descriptor.TitleResourceKey, descriptor.IsModal, async token =>
+        {
+            _ = await CloseAsync(toolId, token);
+        });
+        return new AuxiliaryToolResult(AuxiliaryToolResultKind.Opened, toolId);
     }
 
     public async ValueTask<AuxiliaryToolResult> CloseAsync(ToolId toolId, CancellationToken cancellationToken)
@@ -82,15 +116,29 @@ public sealed class EmbeddedAuxiliaryToolHost : IAuxiliaryToolHost
             return AuxiliaryToolResult.Unknown(toolId);
         }
 
-        if (content.DataContext is SettingsToolViewModel { HasUnsavedChanges: true } settings)
+        if (catalog.TryGet(toolId, out var descriptor)
+            && descriptor.RequiresCloseConfirmation
+            && content.DataContext is SettingsToolViewModel { HasUnsavedChanges: true } settings)
         {
-            var action = await closeConfirmation.ConfirmCloseAsync(toolId, cancellationToken);
-            switch (action)
+            var result = await closeConfirmation.ConfirmCloseAsync(new SettingsCloseRequest(toolId), cancellationToken);
+            switch (result.Action)
             {
                 case SettingsCloseAction.Cancel:
                     return new AuxiliaryToolResult(AuxiliaryToolResultKind.Activated, toolId);
                 case SettingsCloseAction.Save:
-                    await settings.SaveCommand.ExecuteAsync(cancellationToken: cancellationToken);
+                    try
+                    {
+                        await settings.SaveCommand.ExecuteAsync(cancellationToken: cancellationToken);
+                    }
+                    catch (Exception exception) when (exception is not OperationCanceledException)
+                    {
+                        return new AuxiliaryToolResult(AuxiliaryToolResultKind.Activated, toolId);
+                    }
+
+                    if (settings.HasUnsavedChanges || settings.SaveCommand.ExecutionError is not null)
+                    {
+                        return new AuxiliaryToolResult(AuxiliaryToolResultKind.Activated, toolId);
+                    }
                     break;
                 case SettingsCloseAction.Discard:
                     settings.DiscardUnsavedChanges();

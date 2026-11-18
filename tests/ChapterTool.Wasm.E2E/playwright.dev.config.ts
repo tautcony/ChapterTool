@@ -3,7 +3,9 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const suiteDir = dirname(fileURLToPath(import.meta.url));
-const baseURL = 'http://127.0.0.1:5261/';
+const baseURL = process.env.CHAPTERTOOL_E2E_BASE_URL ?? 'http://127.0.0.1:5261/';
+process.env.CHAPTERTOOL_E2E_BASE_URL = baseURL;
+process.env.CHAPTERTOOL_E2E_PAGES_ARTIFACT = 'false';
 
 export default defineConfig({
   testDir: './specs',
@@ -25,14 +27,14 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   webServer: {
-    command: 'dotnet run --project ../../src/ChapterTool.Wasm/ChapterTool.Wasm.csproj --no-launch-profile --no-restore --urls http://127.0.0.1:5261',
+    command: 'node scripts/serve-development.mjs --port 5261',
     cwd: suiteDir,
     url: baseURL,
     reuseExistingServer: false,
-    timeout: 60_000,
+    timeout: 180_000,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+    env: { ...process.env, CHAPTERTOOL_E2E_BASE_URL: baseURL },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

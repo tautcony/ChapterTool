@@ -78,14 +78,7 @@ public sealed class ChapterOutputProjectionService
     private static List<string> TemplateNames(string? templateText) =>
         string.IsNullOrWhiteSpace(templateText)
             ? []
-            :
-            [
-                .. templateText
-                    .Trim(' ', '\r', '\n')
-                    .Split('\n')
-                    .Select(static line => line.TrimEnd('\r'))
-                    .Where(static line => line.Length > 0)
-            ];
+            : [.. templateText.Trim(' ', '\r', '\n').Split('\n').Select(static line => line.TrimEnd('\r')).Where(static line => line.Length > 0)];
 
     private static string OutputName(
         string originalName,

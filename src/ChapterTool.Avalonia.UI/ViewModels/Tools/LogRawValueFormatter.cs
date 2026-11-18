@@ -1,8 +1,9 @@
+using System.Buffers;
 using System.Collections;
 using System.Globalization;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using ChapterTool.Contracts.PlatformPorts;
 
@@ -10,12 +11,7 @@ namespace ChapterTool.Avalonia.UI.ViewModels.Tools;
 
 internal static class LogRawValueFormatter
 {
-    private static readonly JsonSerializerOptions RawJsonOptions = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
-    };
+    private static readonly JavaScriptEncoder RawJsonEncoder = JavaScriptEncoder.Create(UnicodeRanges.All);
 
     public static string Format(ApplicationLogEntry entry, string summary)
     {
@@ -32,7 +28,93 @@ internal static class LogRawValueFormatter
             ["exception"] = NullIfEmpty(entry.ExceptionText),
             ["structuredState"] = NormalizeRawValue(entry.StructuredState, 0, new HashSet<object>(ReferenceEqualityComparer.Instance))
         };
-        return JsonSerializer.Serialize(raw, RawJsonOptions);
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
+        {
+            Encoder = RawJsonEncoder,
+            Indented = true
+        }))
+        {
+            WriteObject(writer, raw);
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static void WriteObject(Utf8JsonWriter writer, IReadOnlyDictionary<string, object?> values)
+    {
+        writer.WriteStartObject();
+        foreach (var (key, value) in values)
+        {
+            writer.WritePropertyName(key);
+            WriteValue(writer, value);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteValue(Utf8JsonWriter writer, object? value)
+    {
+        switch (value)
+        {
+            case null:
+                writer.WriteNullValue();
+                break;
+            case string text:
+                writer.WriteStringValue(text);
+                break;
+            case bool boolean:
+                writer.WriteBooleanValue(boolean);
+                break;
+            case byte number:
+                writer.WriteNumberValue((int)number);
+                break;
+            case sbyte number:
+                writer.WriteNumberValue((int)number);
+                break;
+            case short number:
+                writer.WriteNumberValue((int)number);
+                break;
+            case ushort number:
+                writer.WriteNumberValue((int)number);
+                break;
+            case int number:
+                writer.WriteNumberValue(number);
+                break;
+            case uint number:
+                writer.WriteNumberValue(number);
+                break;
+            case long number:
+                writer.WriteNumberValue(number);
+                break;
+            case ulong number:
+                writer.WriteNumberValue(number);
+                break;
+            case float number:
+                writer.WriteNumberValue(number);
+                break;
+            case double number:
+                writer.WriteNumberValue(number);
+                break;
+            case decimal number:
+                writer.WriteNumberValue(number);
+                break;
+            case IReadOnlyDictionary<string, object?> dictionary:
+                WriteObject(writer, dictionary);
+                break;
+            case IEnumerable<object?> sequence:
+                writer.WriteStartArray();
+                foreach (var item in sequence)
+                {
+                    WriteValue(writer, item);
+                }
+
+                writer.WriteEndArray();
+                break;
+            default:
+                writer.WriteStringValue(value.ToString());
+                break;
+        }
     }
 
     private static object? NormalizeRawValue(object? value, int depth, HashSet<object> path)

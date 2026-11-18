@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using ChapterTool.Avalonia.UI.Localization;
 using ChapterTool.Contracts.PlatformPorts;
@@ -26,6 +27,8 @@ public sealed class LogEntryViewModel(
     private string? compactSummary;
 
     public ApplicationLogEntry Entry => entry;
+
+    public string AutomationIdentity => $"{entry.Timestamp.UtcTicks:x}-{RuntimeHelpers.GetHashCode(entry):x}";
 
     public string Time => entry.Timestamp.ToLocalTime().ToString("HH:mm:ss.fff");
 
@@ -482,10 +485,7 @@ public sealed class LogEntryViewModel(
 
     private bool TryGetImportOverview(out string value)
     {
-        value = entry.StructuredState is not null
-            && entry.StructuredState.TryGetValue("importOverview", out var overview)
-            ? overview?.ToString() ?? string.Empty
-            : string.Empty;
+        value = entry.StructuredState is not null && entry.StructuredState.TryGetValue("importOverview", out var overview) ? overview?.ToString() ?? string.Empty : string.Empty;
         return !string.IsNullOrWhiteSpace(value);
     }
 
@@ -544,7 +544,7 @@ public sealed class LogEntryViewModel(
         string.Equals(key, "details", StringComparison.Ordinal);
 
     private static bool IsContainer(object? value) =>
-        value is IDictionary or IReadOnlyDictionary<string, object?> or IEnumerable and not string;
+        value is IDictionary or IReadOnlyDictionary<string, object?> or (IEnumerable and not string);
 
     private static string FormatValue(object? value) => value switch
     {

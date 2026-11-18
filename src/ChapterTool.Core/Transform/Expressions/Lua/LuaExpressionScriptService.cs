@@ -253,15 +253,15 @@ public sealed partial class LuaExpressionScriptService : IChapterExpressionEngin
         }
     }
 
-    private static ChapterExpressionEvaluationResult Failure(decimal fallback, ChapterDiagnosticCode code, string message) =>
-        new(
-            false,
-            fallback,
-            [new ChapterDiagnostic(
-                DiagnosticSeverity.Warning,
-                code,
-                message,
-                Arguments: new Dictionary<string, object?>(StringComparer.Ordinal) { ["message"] = message })]);
+    private static ChapterExpressionEvaluationResult Failure(decimal fallback, ChapterDiagnosticCode code, string message)
+    {
+        var diagnostic = new ChapterDiagnostic(
+            DiagnosticSeverity.Warning,
+            code,
+            message,
+            Arguments: new Dictionary<string, object?>(StringComparer.Ordinal) { ["message"] = message });
+        return new(false, fallback, [diagnostic]);
+    }
 
     [GeneratedRegex(@"\breturn\b|\bfunction\s+transform\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ReturnOrTransformRegex();

@@ -276,8 +276,10 @@ public sealed class ChapterClipCandidateBuilderTests
         EditableChapterSegment second,
         (EditableChapter[] First, EditableChapter[] Second) chapters) =>
         CreateDocument(
-            [TrackWithSegments(first.SourceEntryId, first.Name, [first], chapters.First),
-             TrackWithSegments(second.SourceEntryId, second.Name, [second], chapters.Second)], 20);
+            [
+                TrackWithSegments(first.SourceEntryId, first.Name, [first], chapters.First),
+                TrackWithSegments(second.SourceEntryId, second.Name, [second], chapters.Second)
+            ], 20);
 
     private static EditableChapterDocument CreateDocument(EditableChapterTrack track, int durationSeconds, string? sourceName = "movie.mpls") =>
         CreateDocument([track], durationSeconds, sourceName);

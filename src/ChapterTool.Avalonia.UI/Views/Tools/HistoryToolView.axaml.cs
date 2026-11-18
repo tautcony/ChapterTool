@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.ViewModels.Tools;
@@ -60,6 +61,28 @@ public partial class HistoryToolView : UserControl
                 selectedItem.BringIntoView();
             }
         });
+    }
+
+    private void OnRestoreClick(object? sender, RoutedEventArgs args)
+    {
+        FocusStableDetailsAfterAction();
+    }
+
+    private void OnRedoChoiceClick(object? sender, RoutedEventArgs args)
+    {
+        FocusStableDetailsAfterAction();
+    }
+
+    private void FocusStableDetailsAfterAction()
+    {
+        if (DataContext is not HistoryToolViewModel viewModel)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+            this.FindControl<Control>(viewModel.IsNarrowLayout ? "NarrowHistoryDetails" : "HistoryDetails")?.Focus(),
+            DispatcherPriority.Input);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs args)

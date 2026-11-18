@@ -1,80 +1,96 @@
 import { expect, test } from '../support/fixtures';
-import { chapterName, loadFixture } from '../support/chapter-workspace';
+import {
+  clickCanvasControl,
+  findCanvasControl,
+  readCanvasLayout,
+  typeIntoCanvasControl,
+} from '../support/layout-observer';
+
+async function loadSample(page: import('@playwright/test').Page) {
+  const chooser = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooser).setFiles({
+    name: 'minimal-ogm.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('CHAPTER01=00:00:00.000\nCHAPTER01NAME=Opening\nCHAPTER02=00:00:10.000\nCHAPTER02NAME=Ending\n'),
+  });
+}
+
+async function saveByShortcut(page: import('@playwright/test').Page, key: string) {
+  const download = page.waitForEvent('download');
+  await page.keyboard.press(key);
+  const file = await download;
+  expect(await file.failure()).toBeNull();
+  return file;
+}
 
 test('shortcut hints follow remaps and clears while fixed aliases and editor undo keep working', async ({ readyPage: page }, testInfo) => {
-  await loadFixture(page, 'minimal-ogm.txt');
+  await loadSample(page);
 
-  await page.getByTestId('settings-open').click();
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-  await settings.locator('#settings-tab-5').click();
-  const previewRow = settings.locator('.shortcut-row').filter({ has: page.locator('#shortcut-preview') });
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Shortcuts');
+  await clickCanvasControl(page, 'Settings.Shortcut.load');
+  await page.keyboard.press('Control+Alt+l');
+  expect((await findCanvasControl(page, 'Settings.Shortcut.load')).value).toMatch(/^(Ctrl\+Alt\+L|⌃\+⌥\+L)$/);
+  await clickCanvasControl(page, 'Settings.Shortcut.save');
+  await page.keyboard.press('Control+Alt+k');
+  expect((await findCanvasControl(page, 'Settings.Shortcut.save')).value).toMatch(/^(Ctrl\+Alt\+K|⌃\+⌥\+K)$/);
+  await clickCanvasControl(page, 'Settings.Shortcut.preview');
+  await page.keyboard.press('Backspace');
+  expect((await findCanvasControl(page, 'Settings.Shortcut.preview')).value).toBe('');
+  await clickCanvasControl(page, 'Settings.Save');
 
-  await settings.locator('#shortcut-load').press('Control+Alt+l');
-  await expect(settings.locator('#shortcut-load')).toHaveValue('Ctrl+Alt+L');
-  await settings.locator('#shortcut-save').press('Control+Alt+k');
-  await expect(settings.locator('#shortcut-save')).toHaveValue('Ctrl+Alt+K');
-  await previewRow.getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect(settings.locator('#shortcut-preview')).toHaveValue('');
-  await settings.getByTestId('settings-apply').click();
-
-  const loadButton = page.getByRole('button', { name: 'Load', exact: true });
-  const saveButton = page.getByRole('button', { name: 'Save', exact: true });
-  const previewButton = page.getByRole('button', { name: 'View export text', exact: true });
-  await expect(loadButton).toHaveAttribute('title', /Ctrl\+Alt\+L|⌃\+⌥\+L/);
-  await expect(loadButton).toHaveAttribute('title', /Meta\+O|⌘\+O/);
-  await expect(loadButton).not.toHaveAttribute('title', /Ctrl\+O|⌃\+O/);
-  await expect(saveButton).toHaveAttribute('title', /Ctrl\+Alt\+K|⌃\+⌥\+K/);
-  await expect(saveButton).toHaveAttribute('title', /Meta\+S|⌘\+S/);
-  await expect(saveButton).not.toHaveAttribute('title', /Ctrl\+S|⌃\+S/);
-  await expect(previewButton).not.toHaveAttribute('title', /F11/);
+  let controls = (await readCanvasLayout(page)).controls;
+  const loadButton = controls.find(control => control.id === 'LoadButton');
+  const saveButton = controls.find(control => control.id === 'SaveButton');
+  expect(loadButton?.toolTip).toMatch(/Ctrl\+Alt\+L|⌃\+⌥\+L/);
+  expect(loadButton?.toolTip).toMatch(/Meta\+O|⌘\+O/);
+  expect(loadButton?.toolTip).not.toMatch(/Ctrl\+O|⌃\+O/);
+  expect(saveButton?.toolTip).toMatch(/Ctrl\+Alt\+K|⌃\+⌥\+K/);
+  expect(saveButton?.toolTip).toMatch(/Meta\+S|⌘\+S/);
+  expect(saveButton?.toolTip).not.toMatch(/Ctrl\+S|⌃\+S/);
+  const preview = controls.find(control => control.id === 'PreviewWindow');
+  expect(preview?.toolTip ?? '').not.toMatch(/F11/);
 
   await page.evaluate(() => {
-    const state = window as Window & { lastShortcutEvent?: KeyboardEvent };
+    (window as Window & { chapterToolLastShortcut?: { key: string; defaultPrevented: boolean } }).chapterToolLastShortcut = undefined;
     document.addEventListener('keydown', event => {
       if ((event.ctrlKey || event.metaKey)
         && !['Control', 'Alt', 'Meta', 'Shift'].includes(event.key)) {
-        state.lastShortcutEvent = event;
+        (window as Window & { chapterToolLastShortcut?: { key: string; defaultPrevented: boolean } }).chapterToolLastShortcut = {
+          key: event.key,
+          defaultPrevented: event.defaultPrevented,
+        };
       }
     }, true);
   });
-  await page.locator('#chaptertool-shell').focus();
+  await clickCanvasControl(page, 'ChapterGrid');
 
   const remappedLoad = page.waitForEvent('filechooser');
   await page.keyboard.press('Control+Alt+l');
   await remappedLoad;
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { lastShortcutEvent?: KeyboardEvent }).lastShortcutEvent?.defaultPrevented)).toBe(true);
-  await page.locator('#chaptertool-shell').focus();
+  await expect.poll(() => page.evaluate(() => (window as Window & { chapterToolLastShortcut?: { defaultPrevented: boolean } }).chapterToolLastShortcut?.defaultPrevented)).toBe(true);
+  await clickCanvasControl(page, 'ChapterGrid');
 
-  const remappedSave = page.waitForEvent('download');
-  await page.keyboard.press('Control+Alt+k');
-  const remappedDownload = await remappedSave;
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { lastShortcutEvent?: KeyboardEvent }).lastShortcutEvent?.defaultPrevented)).toBe(true);
+  const remappedDownload = await saveByShortcut(page, 'Control+Alt+k');
+  await expect.poll(() => page.evaluate(() => (window as Window & { chapterToolLastShortcut?: { defaultPrevented: boolean } }).chapterToolLastShortcut?.defaultPrevented)).toBe(true);
   await remappedDownload.saveAs(testInfo.outputPath(`remapped-${remappedDownload.suggestedFilename()}`));
 
   const metaLoad = page.waitForEvent('filechooser');
-  await page.locator('#chaptertool-shell').focus();
+  await clickCanvasControl(page, 'ChapterGrid');
   await page.keyboard.press('Meta+o');
   await metaLoad;
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { lastShortcutEvent?: KeyboardEvent }).lastShortcutEvent?.defaultPrevented)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as Window & { chapterToolLastShortcut?: { defaultPrevented: boolean } }).chapterToolLastShortcut?.defaultPrevented)).toBe(true);
 
-  const metaSave = page.waitForEvent('download');
-  await page.locator('#chaptertool-shell').focus();
-  await page.keyboard.press('Meta+s');
-  const metaDownload = await metaSave;
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { lastShortcutEvent?: KeyboardEvent }).lastShortcutEvent?.defaultPrevented)).toBe(true);
+  const metaDownload = await saveByShortcut(page, 'Meta+s');
+  await expect.poll(() => page.evaluate(() => (window as Window & { chapterToolLastShortcut?: { defaultPrevented: boolean } }).chapterToolLastShortcut?.defaultPrevented)).toBe(true);
   await metaDownload.saveAs(testInfo.outputPath(`meta-${metaDownload.suggestedFilename()}`));
 
-  const name = await chapterName(page, 1);
-  const nativeModifier = process.platform === 'darwin' ? 'Meta' : 'Control';
-  await name.click();
-  await name.press(`${nativeModifier}+a`);
-  await name.pressSequentially('Keyboard edit');
-  await name.press(`${nativeModifier}+z`);
-  await expect(name).toHaveValue('Opening');
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { lastShortcutEvent?: KeyboardEvent }).lastShortcutEvent?.defaultPrevented)).toBe(false);
+  const name = (await readCanvasLayout(page)).controls.find(control => control.id.startsWith('ChapterCell.Name.'));
+  expect(name).toBeDefined();
+  await typeIntoCanvasControl(page, name!.id, 'Keyboard edit');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  controls = (await readCanvasLayout(page)).controls;
+  expect(controls.find(control => control.id === name!.id)?.value ?? controls.find(control => control.id === name!.id)?.name).toContain('Opening');
+  await expect.poll(() => page.evaluate(() => (window as Window & { chapterToolLastShortcut?: { defaultPrevented: boolean } }).chapterToolLastShortcut?.defaultPrevented)).toBe(false);
 });

@@ -2,16 +2,16 @@
 
 状态：已选择方案 A。本文不表示功能已实现。
 
-实施规划：[unify-expression-preview-interaction](../../openspec/changes/unify-expression-preview-interaction/proposal.md)。该 change 覆盖 Avalonia 与 Web。
+历史实施规划：[unify-expression-preview-interaction](../../openspec/changes/archive/2026-10-09-unify-expression-preview-interaction/proposal.md)。当前实现由共享 Avalonia UI 提供。
 
-适用端：Avalonia 桌面端与 Blazor WebAssembly Web 端。
+适用端：Avalonia 桌面端与基于 Avalonia Browser 的 WebAssembly 端。两端使用共享 Avalonia UI。WebAssembly 浏览器界面使用英文。
 目标：用户可以看清表达式将修改什么，再一次性应用。一次撤销恢复整次应用。
 推荐：方案 A「独立弹窗 + 章节前后对照」。窄屏使用同一信息结构的纵向条目。
 
 ## 1. 设计依据与现状
 
 本文承接 [统一编辑模型与历史方案](unified-editing-and-unbounded-history.md) 的事务语义。
-Web 容器沿用 [弹窗布局方案](wasm-modal-layout-and-regression-plan.md) 的单弹窗、焦点与关闭规则。
+本文引用的[弹窗布局方案](wasm-modal-layout-and-regression-plan.md)记录旧浏览器布局分析，只作为设计背景。当前桌面和浏览器工具弹层均由共享 Avalonia `MainView` 承载。
 本文细化表达式任务内部的信息结构和确认行为。
 本文保留方案比较。后续实施以选定方案 A 和对应 OpenSpec change 为准。
 
@@ -28,15 +28,11 @@ Web 容器沿用 [弹窗布局方案](wasm-modal-layout-and-regression-plan.md) 
 
 以下结论来自当前源码，不从截图推断具体计算结果。
 
-- Avalonia 使用 `ExpressionToolViewModel.BuildPreviewSummary` 拼接差异文本。它只取前 8 条。
-- Avalonia 的预览区域使用 `TextBlock`，最大高度为 180。
-- Avalonia 的应用路径先调用 `RefreshPreviewNow`。它会重新计算候选。
-- Web 的 `ExpressionDialog.razor` 使用单行输入与差异列表。
-- Web 的 `FormatExpressionDifference` 只对时间和帧数做专用处理。其他字段回退到内部字段名与字符串。
-- Web 当前以所选轨道准备表达式候选。缺少帧率时，准备路径可能把检测帧率写入候选。
-- Web 应用路径检查候选基准。基准过期时，它重新准备预览并返回失败，不直接提交新结果。
-- Core 的 `ChapterContentPreview` 已包含修改前快照、候选快照、目标身份和版本基准。
-- Core 的应用入口可以直接提交候选。展示前后对照不需要把预览写入主文档。
+- 桌面端与浏览器端共用 `src/ChapterTool.Avalonia.UI/Views/Tools/ExpressionToolView.axaml` 和 `ExpressionToolViewModel`。
+- `ExpressionPreviewProjection` 为每个章节及公共属性生成结构化行。摘要文本不会截断完整预览行。
+- `ChapterContentPreview` 保存修改前快照、候选快照、目标身份和版本基准。
+- 工具应用已检查的候选。草稿或文档状态变化后，旧候选不能继续应用。
+- 浏览器界面固定使用英文。桌面端从共享 AXAML 资源加载已支持的语言；浏览器不生成或读取 locale JSON 副本。
 
 因此，截图中出现帧数变化，不足以证明章节时间发生变化。
 设计必须区分「时间变化」「帧信息更新」和「公共属性变化」。
@@ -295,8 +291,7 @@ Web 优先让内容区统一滚动，避免短视口出现多层结果滚动。
 警告与阻断错误使用不同标识。
 颜色必须配合文字或图标。
 
-空表达式禁用是本方案建议的产品规则。
-它与 Web 当前将空白表达式解释为 `t` 的行为不同。
+空表达式禁用是本方案建议的产品规则。桌面和浏览器共用同一表达式工具，因此不能再按宿主区分空白表达式行为。
 显式输入 `t` 时，仍以完整候选判断是否存在帧信息或公共属性变化。
 
 ## 5. 确认、原子提交与撤销
@@ -383,17 +378,15 @@ Web 状态通知使用温和播报。
 字段格式化与数量统计应在两端共用的宿主无关层实现。
 具体归属在实施时根据依赖方向决定，不让 Core 引用 UI 控件。
 
-主要改动入口如下。
+主要实现入口如下。
 
-| 入口 | 预期调整 |
+| 入口 | 职责 |
 | --- | --- |
-| `src/ChapterTool.Avalonia.UI/Views/Tools/ExpressionToolView.axaml` | 用结构化对照替换摘要文本，调整响应式布局和固定页脚 |
-| `src/ChapterTool.Avalonia.UI/ViewModels/Tools/ExpressionToolViewModel.cs` | 引入明确状态，移除点击应用时的隐式重算，提供完整预览集合 |
-| `src/ChapterTool.Avalonia.UI/PlatformPorts/SessionPorts/` | 核对工具关闭、候选生命周期与会话通知职责 |
-| `src/ChapterTool.Wasm/Components/ExpressionDialog.razor` | 多行编辑、对照表与窄屏条目、统一按钮状态 |
-| `src/ChapterTool.Wasm/Services/WasmWorkspace.cs` | 替换字符串差异格式化，明确过期提示与重算路径 |
-| `src/ChapterTool.Core/Session/ChapterContentOperationSession.cs` | 复用候选快照与提交语义；仅在展示所需契约不足时扩充结构化信息 |
-| `src/ChapterTool.Avalonia.UI/Localization/Resources/Locales/*.axaml` | 增加共用文案，再生成 Web JSON |
+| `src/ChapterTool.Avalonia.UI/Views/Tools/ExpressionToolView.axaml` | 显示脚本编辑器、章节对照、状态和操作按钮 |
+| `src/ChapterTool.Avalonia.UI/ViewModels/Tools/ExpressionToolViewModel.cs` | 管理预览状态、章节行、属性行和应用命令 |
+| `src/ChapterTool.Core/Session/ExpressionPreviewProjection.cs` | 从候选快照生成完整的章节和属性对照数据 |
+| `src/ChapterTool.Core/Session/ChapterContentOperationSession.cs` | 保存候选快照并检查提交基准 |
+| `src/ChapterTool.Avalonia.UI/Localization/Resources/Locales/*.axaml` | 提供桌面共用文案；浏览器界面继续使用英文，不生成 locale JSON |
 
 本方案不新增时间轴、不扩展表达式语言、不增加逐行应用。
 本方案不要求迁移主表格的编辑行为。
@@ -429,7 +422,7 @@ Avalonia 交互检查归入独立 Headless 测试进程。
 Web 检查使用现有 E2E 项目。
 Core 检查候选与提交身份、过期拒绝和一次撤销。
 测试项目按仓库规则顺序运行。
-本地化改动后必须运行资源生成与 `--check`。
+本地化改动后必须验证 AXAML 资源和桌面语言切换。浏览器界面保持英文。
 
 ## 8. 待选择项与建议默认值
 

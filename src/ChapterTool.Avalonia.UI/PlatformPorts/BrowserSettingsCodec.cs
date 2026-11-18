@@ -9,24 +9,21 @@ public static class BrowserSettingsCodec
     public const string StorageKey = "chaptertool.wasm.settings";
     public const int SchemaVersion = 1;
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = false
-    };
-
     public static string Serialize(ChapterToolSettings settings)
     {
-        var normalized = ChapterToolSettings.Normalize(settings) with
+        var normalized = ChapterToolSettings.Normalize(settings);
+        var browserSettings = normalized with
         {
-            Application = ChapterToolSettings.Normalize(settings).Application with
+            Application = normalized.Application with
             {
                 SavingPath = null,
                 MkvToolnixPath = null,
                 FfprobePath = null
             }
         };
-        return JsonSerializer.Serialize(normalized with { SchemaVersion = SchemaVersion }, Options);
+        return System.Text.Json.JsonSerializer.Serialize(
+            browserSettings with { SchemaVersion = SchemaVersion },
+            ChapterToolSettingsJsonSerializerContext.Default.ChapterToolSettings);
     }
 
     public static bool TryDeserialize(string? json, out ChapterToolSettings settings)
@@ -48,7 +45,9 @@ public static class BrowserSettingsCodec
                 return false;
             }
 
-            var parsed = JsonSerializer.Deserialize<ChapterToolSettings>(json, Options);
+            var parsed = System.Text.Json.JsonSerializer.Deserialize(
+                json,
+                ChapterToolSettingsJsonSerializerContext.Default.ChapterToolSettings);
             settings = ChapterToolSettings.Normalize(parsed);
             return true;
         }

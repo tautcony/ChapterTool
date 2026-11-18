@@ -52,7 +52,7 @@ ChapterTool 只保留一份当前可编辑文档。
 | `src/ChapterTool.Avalonia.UI/Workflows/ClipEditingCoordinator.cs` | 编辑、片段与帧更新 | 将所有修改提交到 Core 事务入口 |
 | `src/ChapterTool.Avalonia.UI/Workflows/ProjectionFacade.cs` | 生成投影后的表格行 | 表格直接呈现当前文档；候选预览单独呈现 |
 | `src/ChapterTool.Avalonia.UI/Views/MainView.axaml.cs` | 按表格位置提交单元格修改 | 使用稳定章节身份和编辑会话 |
-| `src/ChapterTool.Wasm/Services/WasmWorkspace.cs` | 浏览器编辑与导出编排 | 使用相同的文档与历史内核 |
+| `src/ChapterTool.Avalonia.UI/ViewModels/MainWindowViewModel.cs` | 桌面与浏览器共用的编辑和导出状态 | 使用相同的文档与历史内核 |
 
 当前表达式服务可能产生逐行成功和失败混合的结果。
 新事务适配器 must 将整次操作判定为成功或失败。

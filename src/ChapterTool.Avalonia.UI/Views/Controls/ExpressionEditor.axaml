@@ -48,6 +48,7 @@
     </Button>
 
     <Popup x:Name="CompletionPopup"
+           AutomationProperties.AutomationId="ExpressionEditor.CompletionPopup"
            Placement="AnchorAndGravity"
            PlacementAnchor="TopLeft"
            PlacementGravity="BottomLeft"
@@ -63,6 +64,7 @@
               CornerRadius="4"
               BoxShadow="0 6 18 0 #22000000">
         <ListBox x:Name="CompletionList"
+                 AutomationProperties.AutomationId="ExpressionEditor.CompletionList"
                  Background="Transparent"
                  BorderThickness="0"
                  Focusable="False"
@@ -110,6 +112,7 @@
     </Popup>
 
     <Popup x:Name="DiagnosticPopup"
+           AutomationProperties.AutomationId="ExpressionEditor.DiagnosticPopup"
            Placement="BottomEdgeAlignedLeft"
            IsLightDismissEnabled="False">
       <Border x:Name="DiagnosticPanel"
@@ -123,6 +126,7 @@
               PointerEntered="OnDiagnosticPanelPointerEntered"
               PointerExited="OnDiagnosticPanelPointerExited">
         <TextBlock x:Name="DiagnosticTextBlock"
+                   AutomationProperties.AutomationId="ExpressionEditor.DiagnosticText"
                    Foreground="{DynamicResource ChapterTool.DiagnosticErrorBrush}"
                    TextWrapping="Wrap" />
       </Border>

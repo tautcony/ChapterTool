@@ -27,6 +27,7 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
     private readonly IExpressionAuthoringService expressionAuthoringService;
     private readonly Func<Window, IClipboardService> clipboardServiceFactory;
     private readonly IToolCatalog toolCatalog;
+    private readonly Func<Window?>? focusOwnerProvider;
     private readonly Dictionary<string, Window> windows = new(StringComparer.OrdinalIgnoreCase);
     private readonly IAppLocalizer localizer;
     private readonly EventHandler cultureChangedHandler;
@@ -45,7 +46,8 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
         string settingsDirectory,
         IExpressionAuthoringService expressionAuthoringService,
         Func<Window, IClipboardService> clipboardServiceFactory,
-        IToolCatalog toolCatalog)
+        IToolCatalog toolCatalog,
+        Func<Window?>? focusOwnerProvider = null)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(settingsStore);
@@ -73,6 +75,7 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
         this.expressionAuthoringService = expressionAuthoringService;
         this.clipboardServiceFactory = clipboardServiceFactory;
         this.toolCatalog = toolCatalog;
+        this.focusOwnerProvider = focusOwnerProvider;
         cultureChangedHandler = (_, _) =>
         {
             foreach (var (id, window) in windows)
@@ -123,7 +126,7 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
 
     private void OpenNewWindow(ToolId toolId, AuxiliaryToolRequest request, ToolDescriptor descriptor)
     {
-        var focusOwner = ResolveFocusOwner(request);
+        var focusOwner = ResolveFocusOwner();
         var returnFocus = focusOwner?.FocusManager.GetFocusedElement() as Control;
         var window = new Window
         {
@@ -141,7 +144,7 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
         ShowWindow(window, descriptor.IsModal, focusOwner);
     }
 
-    private static Window? ResolveFocusOwner(AuxiliaryToolRequest request) => request.HostWindow
+    private Window? ResolveFocusOwner() => focusOwnerProvider?.Invoke()
         ?? (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow }
             ? mainWindow
             : null);
@@ -231,10 +234,10 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
             settingsDirectory,
             expressionAuthoringService,
             request.Clipboard ?? clipboardServiceFactory(window),
-            window,
             filePicker,
             request.Capabilities,
-            request.CloseTool);
+            request.CloseTool ?? (() => window.Close()),
+            Path.Combine(settingsDirectory, "logs"));
         return descriptor.CreateContent(context);
     }
 
@@ -273,11 +276,23 @@ public sealed class AvaloniaWindowService : IAuxiliaryToolHost
             }
 
             args.Cancel = true;
-            var action = await closeConfirmationPort.ConfirmCloseAsync(toolId, CancellationToken.None);
-            switch (action)
+            var result = await closeConfirmationPort.ConfirmCloseAsync(new SettingsCloseRequest(toolId), CancellationToken.None);
+            switch (result.Action)
             {
                 case SettingsCloseAction.Save:
-                    await settings.SaveCommand.ExecuteAsync(cancellationToken: CancellationToken.None);
+                    try
+                    {
+                        await settings.SaveCommand.ExecuteAsync(cancellationToken: CancellationToken.None);
+                    }
+                    catch (Exception exception) when (exception is not OperationCanceledException)
+                    {
+                        break;
+                    }
+
+                    if (settings.HasUnsavedChanges || settings.SaveCommand.ExecutionError is not null)
+                    {
+                        break;
+                    }
                     closeAccepted = true;
                     window.Close();
                     break;
@@ -309,6 +324,6 @@ internal sealed class DesktopSettingsCloseConfirmationPort(
     ISettingsCloseConfirmationService service,
     Window owner) : ISettingsCloseConfirmationPort
 {
-    public ValueTask<SettingsCloseAction> ConfirmCloseAsync(ToolId toolId, CancellationToken cancellationToken)
-        => service.ConfirmCloseAsync(owner, cancellationToken);
+    public ValueTask<SettingsCloseResult> ConfirmCloseAsync(SettingsCloseRequest request, CancellationToken cancellationToken)
+        => service.ConfirmCloseAsync(owner, request, cancellationToken);
 }

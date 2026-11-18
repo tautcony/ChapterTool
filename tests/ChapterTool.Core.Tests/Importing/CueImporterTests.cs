@@ -501,19 +501,19 @@ public sealed class CueImporterTests
         {
         }
 
-        public override int Read(byte[] buffer, int offsetValue, int count)
+        public override int Read(byte[] buffer, int offset, int count)
         {
             var remaining = data.Length - this.offset;
             var take = Math.Min(count, remaining);
-            Buffer.BlockCopy(data, this.offset, buffer, offsetValue, take);
+            Buffer.BlockCopy(data, this.offset, buffer, offset, take);
             this.offset += take;
             return take;
         }
 
-        public override long Seek(long offsetValue, SeekOrigin origin) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
 
         public override void SetLength(long value) => throw new NotSupportedException();
 
-        public override void Write(byte[] buffer, int offsetValue, int count) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

@@ -57,29 +57,45 @@ public sealed class ExpressionSessionPortAdapter(MainWindowViewModel owner, IMai
 
     public FrameRateValue ComputationFrameRate => owner.ComputationFrameRate;
 
-    public async ValueTask<ChapterDiagnostic?> LoadScriptAsync(string path, CancellationToken cancellationToken)
+    public ValueTask<ChapterDiagnostic?> LoadScriptAsync(ChapterTextDocument document, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(path))
+        ArgumentNullException.ThrowIfNull(document);
+        cancellationToken.ThrowIfCancellationRequested();
+        string text;
+        try
         {
-            return null;
+            text = ChapterTextDocumentReader.Decode(document);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            var decodeDiagnostic = new ChapterDiagnostic(
+                DiagnosticSeverity.Error,
+                ChapterDiagnosticCode.InputReadFailed,
+                "The selected Lua script could not be decoded.",
+                Details: exception.Message);
+            owner.LogDiagnostics("Lua expression script", [decodeDiagnostic]);
+            owner.SetStatus("Status.LuaExpressionScriptLoadFailed", decodeDiagnostic, ("path", document.FileName));
+            notifications.RefreshStatus();
+            return ValueTask.FromResult<ChapterDiagnostic?>(decodeDiagnostic);
         }
 
-        var text = await File.ReadAllTextAsync(path, cancellationToken);
         var script = string.IsNullOrWhiteSpace(text) ? "t" : text;
+        var diagnostic = ValidateLuaExpressionScript(script, logDiagnostics: true);
+        if (diagnostic is not null)
+        {
+            owner.SetStatus("Status.LuaExpressionScriptLoadFailed", diagnostic, ("path", document.FileName));
+            notifications.RefreshStatus();
+            return ValueTask.FromResult<ChapterDiagnostic?>(diagnostic);
+        }
+
         owner.Expression = script;
         owner.ExpressionPresetId = string.Empty;
-        owner.ExpressionSourceName = Path.GetFileName(path);
+        owner.ExpressionSourceName = document.FileName;
         notifications.RefreshExpressionFields();
-        var diagnostic = ValidateLuaExpressionScript(script, logDiagnostics: true);
-
-        if (diagnostic is null)
-        {
-            owner.SetStatus("Status.LuaExpressionScriptLoaded", ("path", ExpressionSourceName));
-            owner.Log(LogLevel.Information, $"Lua expression script loaded: path='{ExpressionSourceName}'", "Edit",
-                ("path", ExpressionSourceName));
-        }
-
-        return diagnostic;
+        owner.SetStatus("Status.LuaExpressionScriptLoaded", ("path", ExpressionSourceName));
+        owner.Log(LogLevel.Information, $"Lua expression script loaded: path='{ExpressionSourceName}'", "Edit",
+            ("path", ExpressionSourceName));
+        return ValueTask.FromResult<ChapterDiagnostic?>(null);
     }
 
     public void SaveAppliedExpressionPreview(

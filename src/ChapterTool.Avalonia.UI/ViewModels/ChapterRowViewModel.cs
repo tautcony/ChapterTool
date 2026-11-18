@@ -59,7 +59,11 @@ public sealed class ChapterRowViewModel(
 
     public ExpressionChapterComparison? PreviewComparison
     {
-        get => previewComparison;
+        get
+        {
+            return previewComparison;
+        }
+
         internal set
         {
             if (previewComparison == value)
@@ -236,7 +240,11 @@ public sealed class ChapterRowViewModel(
 
     public bool IsNarrowPreviewLayout
     {
-        get => isNarrowPreviewLayout;
+        get
+        {
+            return isNarrowPreviewLayout;
+        }
+
         internal set
         {
             if (isNarrowPreviewLayout == value)

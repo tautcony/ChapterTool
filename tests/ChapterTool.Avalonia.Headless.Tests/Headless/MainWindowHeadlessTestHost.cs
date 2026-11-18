@@ -80,7 +80,7 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
         var formatter = new ChapterTimeFormatter();
         var expressionEngine = new LuaExpressionScriptService();
         ViewModel = new MainWindowViewModel(
-            LoadService,
+            new DesktopChapterSourceLoader(LoadService),
             SaveService,
             new ChapterEditingService(formatter),
             new ChapterSegmentService(),
@@ -99,7 +99,8 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
         // Headless tests cannot interact with the native confirmation dialog. Keep
         // replacement workflows moving and test cancellation through the injected
         // ViewModel callback in the non-Headless suite.
-        ViewModel.SessionLossConfirmation = _ => ValueTask.FromResult(true);
+        ViewModel.SessionReplacementConfirmation = (_, _) => ValueTask.FromResult(
+            new SessionReplacementResult(SessionReplacementAction.Continue));
         Window = new MainWindow(MainView, "ChapterTool Test");
     }
 
@@ -430,9 +431,9 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
 
         public string? MplsPath { get; set; }
 
-        public string? ChapterNameTemplatePath { get; set; }
+        public ChapterTextDocument? ChapterNameTemplate { get; set; }
 
-        public string? LuaExpressionScriptPath { get; set; }
+        public ChapterTextDocument? LuaExpressionScript { get; set; }
 
         public int SourcePickCount { get; private set; }
 
@@ -444,9 +445,9 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
 
         public ValueTask<string?> PickMplsAsync(CancellationToken cancellationToken) => ValueTask.FromResult(MplsPath);
 
-        public ValueTask<string?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) => ValueTask.FromResult(ChapterNameTemplatePath);
+        public ValueTask<ChapterTextDocument?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) => ValueTask.FromResult(ChapterNameTemplate);
 
-        public ValueTask<string?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) => ValueTask.FromResult(LuaExpressionScriptPath);
+        public ValueTask<ChapterTextDocument?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) => ValueTask.FromResult(LuaExpressionScript);
 
     }
 
@@ -471,6 +472,8 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
 
         public int Updates { get; private set; }
 
+        public Exception? SaveFailure { get; set; }
+
         public ValueTask<ChapterToolSettings> LoadAsync(CancellationToken cancellationToken)
         {
             Loads++;
@@ -480,6 +483,11 @@ internal sealed class MainWindowHeadlessTestHost : IDisposable
         public ValueTask SaveAsync(ChapterToolSettings settings, CancellationToken cancellationToken)
         {
             Saves++;
+            if (SaveFailure is not null)
+            {
+                return ValueTask.FromException(SaveFailure);
+            }
+
             Current = settings;
             return ValueTask.CompletedTask;
         }

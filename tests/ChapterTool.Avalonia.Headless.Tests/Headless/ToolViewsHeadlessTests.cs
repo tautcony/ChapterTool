@@ -306,7 +306,7 @@ public sealed class ToolViewsHeadlessTests
             MainWindowHeadlessTestHost.CaptureRenderedFrame(window, $"artifacts/expression-preview/avalonia-default{suffix}.png");
 
             var preview = Assert.Single(MainWindowHeadlessTestHost.Descendants<TextBlock>(window),
-                control => AutomationProperties.GetAutomationId(control) == "ExpressionPreviewStatus");
+                control => AutomationProperties.GetAutomationId(control) == "Expression.Tool.PreviewStatus");
             Assert.Equal(host.Localizer.GetString("Expression.State.Ready"), preview.Text);
             var filters = MainWindowHeadlessTestHost.Descendants<CheckBox>(window).ToArray();
             Assert.Equal(2, filters.Length);

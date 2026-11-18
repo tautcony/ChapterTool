@@ -84,6 +84,8 @@ public sealed class AutofacCompositionHeadlessTests
 
         public bool CanOpenLocalPaths => true;
 
+        public bool CanChangeUiLanguage => true;
+
         public int DisposeCount { get; private set; }
 
         public void Dispose() => DisposeCount++;

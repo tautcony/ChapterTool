@@ -11,12 +11,12 @@
 
   <ItemGroup>
     <PackageReference Include="Autofac" Version="9.3.4" />
-    <PackageReference Include="coverlet.collector" Version="10.1.0">
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
     <!-- Avalonia.Headless.XUnit 12.1.3 ships a discoverer compiled against xUnit 3.2.2. -->
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
@@ -31,7 +31,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChapterTool.Avalonia\ChapterTool.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\ChapterTool.Wasm\ChapterTool.Wasm.csproj" />
+    <ProjectReference Include="..\..\src\ChapterTool.Avalonia.UI\ChapterTool.Avalonia.UI.csproj" AdditionalProperties="WasmBuildNative=true" />
     <ProjectReference Include="..\ChapterTool.TestSupport\ChapterTool.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\src\ChapterTool.Wasm\Assets\Fonts\Approved\Iosevka-Regular.ttf" Link="BrowserFonts\Iosevka-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\ChapterTool.Wasm\Assets\Fonts\Approved\NotoSans-Regular.ttf" Link="BrowserFonts\NotoSans-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\ChapterTool.Wasm\Assets\Fonts\Approved\NotoSansCJKsc-Regular.otf" Link="BrowserFonts\NotoSansCJKsc-Regular.otf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\ChapterTool.Wasm\Assets\Fonts\Approved\NotoSansCJKjp-Regular.otf" Link="BrowserFonts\NotoSansCJKjp-Regular.otf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

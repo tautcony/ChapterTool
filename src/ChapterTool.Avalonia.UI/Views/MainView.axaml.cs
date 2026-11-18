@@ -1,7 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -9,6 +13,7 @@ using AvaloniaEdit;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.Views.Controls;
+using ChapterTool.Contracts.Configuration;
 
 namespace ChapterTool.Avalonia.UI.Views;
 
@@ -31,12 +36,42 @@ public sealed partial class MainView : UserControl
     private readonly Func<Control, IFilePickerService> filePickerServiceFactory;
     private readonly UiOperationBoundary uiOperationBoundary;
     private readonly IEmbeddedToolPresenter embeddedToolPresenter;
+    private readonly InViewSettingsCloseConfirmationPort? settingsCloseConfirmation;
+    private readonly bool useInViewSessionReplacement;
+    private readonly Dictionary<CellEditKey, ActiveCellEditState> activeCellEdits = [];
     private IFilePickerService? filePickerService;
     private bool windowCommandRefreshPending;
     private bool commandStateSubscribed;
     private bool shortcutSettingsSubscribed;
-    private bool? advancedOptionsNarrow;
-    private (ChapterRowViewModel Row, string? Column, string? Text)? activeCellEdit;
+    private bool presenterHadTool;
+    private Control? secondarySurfaceOpener;
+    private Control? pendingPointerModalOpener;
+    private Control? sessionReplacementOpener;
+    private TaskCompletionSource<SessionReplacementResult>? sessionReplacementCompletion;
+    private SettingsCloseConfirmationRequestedEventArgs? settingsCloseConfirmationRequest;
+    private bool? topToolbarNarrow;
+    private bool? topToolbarClipVisible;
+    private bool? advancedOptionsSingleColumn;
+    private bool? advancedOptionsTwoColumn;
+
+    private readonly record struct CellEditKey(ChapterRowViewModel Row, string? Column);
+
+    private sealed class ActiveCellEditState(ChapterRowViewModel row, string? column, string? text)
+    {
+        public ChapterRowViewModel Row { get; } = row;
+
+        public string? Column { get; } = column;
+
+        public string? OriginalRowText { get; } = text;
+
+        public string? OriginalEditorText { get; set; } = text;
+
+        public string? DraftText { get; set; } = text;
+
+        public TextBox? Editor { get; set; }
+
+        public EventHandler<TextChangedEventArgs>? TextChangedHandler { get; set; }
+    }
 
     public MainView()
     {
@@ -53,7 +88,9 @@ public sealed partial class MainView : UserControl
     public MainView(
         MainWindowViewModel viewModel,
         Func<Control, IFilePickerService> filePickerServiceFactory,
-        IEmbeddedToolPresenter embeddedToolPresenter)
+        IEmbeddedToolPresenter embeddedToolPresenter,
+        bool useInViewSessionReplacement = false,
+        InViewSettingsCloseConfirmationPort? settingsCloseConfirmation = null)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         ArgumentNullException.ThrowIfNull(filePickerServiceFactory);
@@ -61,7 +98,9 @@ public sealed partial class MainView : UserControl
         this.viewModel = viewModel;
         this.filePickerServiceFactory = filePickerServiceFactory;
         this.embeddedToolPresenter = embeddedToolPresenter;
-        viewModel.SessionLossConfirmation = ConfirmSessionLossAsync;
+        this.settingsCloseConfirmation = settingsCloseConfirmation;
+        this.useInViewSessionReplacement = useInViewSessionReplacement;
+        viewModel.SessionReplacementConfirmation = ConfirmSessionReplacementAsync;
         shortcutRouter = new ShortcutRouter(
             viewModel,
             load: () => new ValueTask(BrowseAndLoadAsync()),
@@ -79,6 +118,9 @@ public sealed partial class MainView : UserControl
         OpenZonesCommand = new UiCommand(async (_, _) => await OpenZonesAsync(), _ => viewModel.CanOpenContentTools);
         OpenForwardShiftCommand = new UiCommand(async (_, _) => await OpenForwardShiftAsync(), _ => viewModel.CanOpenContentTools);
         ApplyContentPreviewCommand = new UiCommand(async (_, _) => await ApplyContentPreviewPreservingGridStateAsync(), _ => viewModel.CanApplyContentPreview);
+        CloseEmbeddedToolCommand = new UiCommand(
+            async (_, cancellationToken) => await embeddedToolPresenter.CloseCurrentAsync(cancellationToken),
+            _ => embeddedToolPresenter.ToolId is not null);
 
         viewModel.SetUiErrorHandler(viewModel.ReportUnexpectedUiException);
         foreach (var command in UiAdapterCommands())
@@ -87,9 +129,22 @@ public sealed partial class MainView : UserControl
         }
 
         InitializeComponent();
+        SessionReplacementContinueButton.Click += (_, _) => CompleteSessionReplacement(SessionReplacementAction.Continue);
+        SessionReplacementCancelButton.Click += (_, _) => CompleteSessionReplacement(SessionReplacementAction.Cancel);
+        SettingsCloseSaveButton.Click += (_, _) => CompleteSettingsCloseConfirmation(SettingsCloseAction.Save);
+        SettingsCloseDiscardButton.Click += (_, _) => CompleteSettingsCloseConfirmation(SettingsCloseAction.Discard);
+        SettingsCloseCancelButton.Click += (_, _) => CompleteSettingsCloseConfirmation(SettingsCloseAction.Cancel);
+        if (settingsCloseConfirmation is not null)
+        {
+            settingsCloseConfirmation.ConfirmationRequested += OnSettingsCloseConfirmationRequested;
+        }
+        AddHandler(InputElement.KeyDownEvent, OnModalKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
+        GotFocus += OnFocusChanged;
         DataContext = viewModel;
+        ClipBox.PropertyChanged += OnClipSelectorPropertyChanged;
+        ApplyTopToolbarLayout(Bounds.Width);
         SubscribeShortcutSettingsSaved();
-        _ = LoadShortcutMappingAsync();
         UpdateSecondarySurface();
         ApplyAdvancedOptionsLayout();
         RaiseCommandStates();
@@ -99,25 +154,6 @@ public sealed partial class MainView : UserControl
     {
         viewModel.SetShortcutSettings(settings);
         shortcutRouter.UpdateMapping(viewModel.ActiveShortcutMapping);
-    }
-
-    private async Task LoadShortcutMappingAsync()
-    {
-        if (viewModel.SettingsStore is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var settings = await viewModel.SettingsStore.LoadAsync(CancellationToken.None);
-            viewModel.SetShortcutSettings(settings.Shortcuts);
-            shortcutRouter.UpdateMapping(viewModel.ActiveShortcutMapping);
-        }
-        catch (Exception exception)
-        {
-            await viewModel.ReportUnexpectedUiException(exception);
-        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -130,6 +166,7 @@ public sealed partial class MainView : UserControl
             return;
         }
 
+        viewModel.Localizer.CultureChanged += OnSecondarySurfaceCultureChanged;
         embeddedToolPresenter.ContentChanged += OnSecondarySurfaceChanged;
         SubscribeViewModelCommandState();
         commandStateSubscribed = true;
@@ -138,31 +175,70 @@ public sealed partial class MainView : UserControl
 
     private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
     {
+        ApplyTopToolbarLayout(e.NewSize.Width);
         ApplyAdvancedOptionsLayout();
     }
 
-    private void OnExpressionEditorMultilineExpansionChanged(
-        object? sender,
-        ExpressionEditorExpansionChangedEventArgs args)
+    private void OnClipSelectorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is not Window window)
+        if (e.Property == Visual.IsVisibleProperty)
+        {
+            ApplyTopToolbarLayout(Bounds.Width);
+        }
+    }
+
+    private void ApplyTopToolbarLayout(double width)
+    {
+        var isNarrow = width <= 860;
+        var clipVisible = ClipBox.IsVisible;
+        if (topToolbarNarrow == isNarrow && topToolbarClipVisible == clipVisible)
         {
             return;
         }
 
-        var nextHeight = Math.Max(window.MinHeight, window.Height + args.HeightDelta);
-        var screen = window.Screens.ScreenFromWindow(window) ?? window.Screens.Primary;
-        if (screen is not null)
+        topToolbarNarrow = isNarrow;
+        topToolbarClipVisible = clipVisible;
+        if (isNarrow)
         {
-            var scaling = window.RenderScaling <= 0 ? 1 : window.RenderScaling;
-            var workingHeight = screen.WorkingArea.Height / scaling;
-            nextHeight = Math.Min(nextHeight, workingHeight);
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            TopToolbarGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
+            Grid.SetRow(LoadSaveGroup, 0);
+            Grid.SetColumn(LoadSaveGroup, 0);
+            Grid.SetRow(ClipBox, 0);
+            Grid.SetColumn(ClipBox, 1);
+            Grid.SetRow(TopToolbarActionsGroup, 1);
+            Grid.SetColumn(TopToolbarActionsGroup, 0);
+            Grid.SetColumnSpan(TopToolbarActionsGroup, 2);
+            TopToolbarActionsGroup.MinWidth = 0;
+            TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Stretch;
+            TopToolbarActionButtons.HorizontalAlignment = HorizontalAlignment.Left;
+            ClipBox.MinWidth = 0;
+            ClipBox.MaxWidth = 288;
+            ClipBox.HorizontalAlignment = HorizontalAlignment.Left;
         }
-
-        window.Height = nextHeight;
+        else
+        {
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
+            TopToolbarGrid.RowDefinitions = new RowDefinitions("Auto");
+            Grid.SetRow(LoadSaveGroup, 0);
+            Grid.SetColumn(LoadSaveGroup, 0);
+            Grid.SetRow(ClipBox, 0);
+            Grid.SetColumn(ClipBox, 1);
+            Grid.SetRow(TopToolbarActionsGroup, 0);
+            Grid.SetColumn(TopToolbarActionsGroup, 2);
+            Grid.SetColumnSpan(TopToolbarActionsGroup, 1);
+            TopToolbarActionsGroup.MinWidth = 208;
+            TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Right;
+            TopToolbarActionButtons.HorizontalAlignment = HorizontalAlignment.Right;
+            ClipBox.MinWidth = 176;
+            ClipBox.MaxWidth = 288;
+            ClipBox.HorizontalAlignment = HorizontalAlignment.Left;
+        }
     }
 
     internal static bool IsNarrowAdvancedOptions(double width) => width <= 860;
+
+    internal static bool UseTwoColumnAdvancedOptions(double width) => width <= 1100;
 
     /// <summary>Gets whether this view currently observes the static shortcut save event.</summary>
     internal bool ShortcutSettingsSubscribed => shortcutSettingsSubscribed;
@@ -184,6 +260,8 @@ public sealed partial class MainView : UserControl
     public UiCommand OpenForwardShiftCommand { get; }
 
     public UiCommand ApplyContentPreviewCommand { get; }
+
+    public UiCommand CloseEmbeddedToolCommand { get; }
 
     private async ValueTask ApplyContentPreviewPreservingGridStateAsync()
     {
@@ -246,24 +324,24 @@ public sealed partial class MainView : UserControl
 
     private async Task LoadChapterNameTemplateAsync()
     {
-        var path = await FilePickerService.PickChapterNameTemplateAsync(CancellationToken.None);
-        if (string.IsNullOrWhiteSpace(path))
+        var document = await FilePickerService.PickChapterNameTemplateAsync(CancellationToken.None);
+        if (document is null)
         {
             return;
         }
 
-        await viewModel.LoadChapterNameTemplateFromPathAsync(path, CancellationToken.None);
+        await viewModel.LoadChapterNameTemplateAsync(document, CancellationToken.None);
     }
 
     private async Task LoadLuaExpressionScriptAsync()
     {
-        var path = await FilePickerService.PickLuaExpressionScriptAsync(CancellationToken.None);
-        if (string.IsNullOrWhiteSpace(path))
+        var document = await FilePickerService.PickLuaExpressionScriptAsync(CancellationToken.None);
+        if (document is null)
         {
             return;
         }
 
-        await viewModel.ToolSession.Expression.LoadScriptAsync(path, CancellationToken.None);
+        await viewModel.ToolSession.Expression.LoadScriptAsync(document, CancellationToken.None);
     }
 
     private async Task OpenZonesAsync()
@@ -278,9 +356,20 @@ public sealed partial class MainView : UserControl
         await viewModel.ForwardShiftCommand.ExecuteAsync();
     }
 
-    public Task InitializeAsync(string? startupPath = null) => uiOperationBoundary.RunAsync(async () =>
+    public Task InitializeAsync(
+        string? startupPath = null,
+        ChapterToolSettings? loadedSettings = null) => uiOperationBoundary.RunAsync(async () =>
     {
-        await viewModel.LoadSettingsAsync(CancellationToken.None);
+        if (loadedSettings is null)
+        {
+            await viewModel.LoadSettingsAsync(CancellationToken.None);
+        }
+        else
+        {
+            viewModel.ApplyLoadedSettings(loadedSettings);
+        }
+
+        shortcutRouter.UpdateMapping(viewModel.ActiveShortcutMapping);
         if (!string.IsNullOrWhiteSpace(startupPath))
         {
             viewModel.SourcePath = startupPath;
@@ -291,26 +380,54 @@ public sealed partial class MainView : UserControl
     private async void OnChapterGridCellEditEnded(object? sender, DataGridCellEditEndedEventArgs args) =>
         await uiOperationBoundary.RunAsync(async () => await CommitCellEditAsync(args).AsTask());
 
-    private async void OnDrop(object? sender, DragEventArgs args) => await uiOperationBoundary.RunAsync(async () =>
+    private void OnChapterGridCellEditEnding(object? sender, DataGridCellEditEndingEventArgs args)
     {
-        var source = await FilePickerService.ConvertDropAsync(args.DataTransfer, CancellationToken.None);
-        if (source is null)
+        if (args.Row.DataContext is not ChapterRowViewModel row
+            || !activeCellEdits.TryGetValue(new CellEditKey(row, ColumnTagId(args.Column)), out var edit)
+            || args.EditingElement is not TextBox editor)
         {
             return;
         }
 
-        await viewModel.DropPathLoadCommand.ExecuteAsync(source);
-    });
+        edit.DraftText = editor.Text;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs args)
+    {
+        if (embeddedToolPresenter.IsModal)
+        {
+            args.Handled = true;
+            return;
+        }
+
+        await uiOperationBoundary.RunAsync(async () =>
+        {
+            var source = await FilePickerService.ConvertDropAsync(args.DataTransfer, CancellationToken.None);
+            if (source is null)
+            {
+                return;
+            }
+
+            await viewModel.DropPathLoadCommand.ExecuteAsync(source);
+        });
+    }
 
     private IFilePickerService FilePickerService =>
         filePickerService ?? throw new InvalidOperationException("The shared main view must be attached before file actions can run.");
 
-    private async ValueTask<bool> ConfirmSessionLossAsync(CancellationToken cancellationToken)
+    private async ValueTask<SessionReplacementResult> ConfirmSessionReplacementAsync(
+        SessionReplacementRequest request,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (useInViewSessionReplacement)
+        {
+            return await ConfirmSessionReplacementInViewAsync(cancellationToken);
+        }
+
         if (TopLevel.GetTopLevel(this) is not Window owner)
         {
-            return false;
+            return new SessionReplacementResult(SessionReplacementAction.Cancel);
         }
 
         var dialog = new Window
@@ -337,8 +454,8 @@ public sealed partial class MainView : UserControl
             Content = viewModel.Localizer.GetString("Common.Cancel"),
             MinWidth = 82
         };
-        continueButton.Click += (_, _) => dialog.Close(true);
-        cancelButton.Click += (_, _) => dialog.Close(false);
+        continueButton.Click += (_, _) => dialog.Close(new SessionReplacementResult(SessionReplacementAction.Continue));
+        cancelButton.Click += (_, _) => dialog.Close(new SessionReplacementResult(SessionReplacementAction.Cancel));
         var content = new Grid
         {
             Margin = new Thickness(16),
@@ -359,13 +476,87 @@ public sealed partial class MainView : UserControl
         Grid.SetRow(message, 0);
         Grid.SetRow(content.Children[1], 1);
         dialog.Content = content;
-        var confirmed = await dialog.ShowDialog<bool>(owner);
+        var confirmed = await dialog.ShowDialog<SessionReplacementResult?>(owner);
         cancellationToken.ThrowIfCancellationRequested();
-        return confirmed;
+        return confirmed ?? new SessionReplacementResult(SessionReplacementAction.Cancel);
+    }
+
+    private async ValueTask<SessionReplacementResult> ConfirmSessionReplacementInViewAsync(
+        CancellationToken cancellationToken)
+    {
+        var completion = new TaskCompletionSource<SessionReplacementResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        sessionReplacementCompletion = completion;
+        sessionReplacementOpener = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        SessionReplacementOverlay.IsVisible = true;
+        StatusBar.IsHitTestVisible = false;
+        Dispatcher.UIThread.Post(() => SessionReplacementContinueButton.Focus(), DispatcherPriority.Input);
+        using var registration = cancellationToken.Register(
+            () => completion.TrySetCanceled(cancellationToken));
+        try
+        {
+            return await completion.Task;
+        }
+        finally
+        {
+            SessionReplacementOverlay.IsVisible = false;
+            StatusBar.IsHitTestVisible = !embeddedToolPresenter.IsModal;
+            sessionReplacementCompletion = null;
+            var opener = sessionReplacementOpener;
+            sessionReplacementOpener = null;
+            if (opener is not null)
+            {
+                Dispatcher.UIThread.Post(() => opener.Focus(), DispatcherPriority.Input);
+            }
+        }
+    }
+
+    private void CompleteSessionReplacement(SessionReplacementAction action) =>
+        sessionReplacementCompletion?.TrySetResult(new SessionReplacementResult(action));
+
+    private void OnSettingsCloseConfirmationRequested(object? sender, SettingsCloseConfirmationRequestedEventArgs args)
+    {
+        settingsCloseConfirmationRequest = args;
+        SettingsCloseConfirmationOverlay.IsVisible = true;
+        StatusBar.IsHitTestVisible = false;
+        Dispatcher.UIThread.Post(() => SettingsCloseSaveButton.Focus(), DispatcherPriority.Input);
+    }
+
+    private void CompleteSettingsCloseConfirmation(SettingsCloseAction action)
+    {
+        var request = settingsCloseConfirmationRequest;
+        settingsCloseConfirmationRequest = null;
+        SettingsCloseConfirmationOverlay.IsVisible = false;
+        StatusBar.IsHitTestVisible = !embeddedToolPresenter.IsModal;
+        request?.Complete(action);
     }
 
     private async void OnKeyDown(object? sender, KeyEventArgs args) => await uiOperationBoundary.RunAsync(async () =>
     {
+        if (TryHandleMacTextBoxUndoRedo(args))
+        {
+            return;
+        }
+
+        if (embeddedToolPresenter.IsModal)
+        {
+            if (IsTextInputKeyScope(args.Source as Visual))
+            {
+                if (Gesture(args) is { } inputGesture && !IsTextUndoGesture(inputGesture))
+                {
+                    args.Handled = true;
+                }
+
+                return;
+            }
+
+            if (Gesture(args) is not null || args.Key is Key.Insert or Key.Delete)
+            {
+                args.Handled = true;
+            }
+
+            return;
+        }
+
         if (IsTextInputKeyScope(args.Source as Visual))
         {
             return;
@@ -390,6 +581,244 @@ public sealed partial class MainView : UserControl
 
         await shortcutRouter.RouteAsync(gesture);
     });
+
+    private async void OnModalKeyDown(object? sender, KeyEventArgs args)
+    {
+        pendingPointerModalOpener = null;
+        if (settingsCloseConfirmationRequest is not null)
+        {
+            if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                CompleteSettingsCloseConfirmation(SettingsCloseAction.Cancel);
+                return;
+            }
+
+            if (args.Key == Key.Tab)
+            {
+                args.Handled = true;
+                var controls = new[] { SettingsCloseSaveButton, SettingsCloseDiscardButton, SettingsCloseCancelButton };
+                var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+                var index = Array.FindIndex(controls, control => ReferenceEquals(control, focused));
+                var offset = args.KeyModifiers.HasFlag(KeyModifiers.Shift) ? controls.Length - 1 : 1;
+                controls[index < 0 ? 0 : (index + offset) % controls.Length].Focus();
+                return;
+            }
+
+            if (Gesture(args) is not null || args.Key is Key.Insert or Key.Delete)
+            {
+                args.Handled = true;
+            }
+
+            return;
+        }
+
+        if (sessionReplacementCompletion is not null)
+        {
+            if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                CompleteSessionReplacement(SessionReplacementAction.Cancel);
+                return;
+            }
+
+            if (args.Key == Key.Tab)
+            {
+                args.Handled = true;
+                var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+                (ReferenceEquals(focused, SessionReplacementContinueButton)
+                    ? SessionReplacementCancelButton
+                    : SessionReplacementContinueButton).Focus();
+                return;
+            }
+
+            if (Gesture(args) is not null || args.Key is Key.Insert or Key.Delete)
+            {
+                args.Handled = true;
+            }
+
+            return;
+        }
+
+        if (embeddedToolPresenter.ToolId is null)
+        {
+            return;
+        }
+
+        if (args.Key == Key.Escape)
+        {
+            args.Handled = true;
+            await uiOperationBoundary.RunAsync(async () => await CloseEmbeddedToolCommand.ExecuteAsync());
+            return;
+        }
+
+        if (!embeddedToolPresenter.IsModal || args.Key != Key.Tab)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        FocusNextModalControl(args.KeyModifiers.HasFlag(KeyModifiers.Shift));
+    }
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs args)
+    {
+        if (embeddedToolPresenter.ToolId is not null || args.Source is not Visual source)
+        {
+            return;
+        }
+
+        pendingPointerModalOpener = (source as Control ?? source.FindAncestorOfType<Control>()) is { } control
+            && control.Focusable
+            && control.IsTabStop
+            && control.IsEffectivelyVisible
+            && control.IsEffectivelyEnabled
+                ? control
+                : source.GetVisualAncestors()
+                    .OfType<Control>()
+                    .FirstOrDefault(static ancestor => ancestor.Focusable
+                        && ancestor.IsTabStop
+                        && ancestor.IsEffectivelyVisible
+                        && ancestor.IsEffectivelyEnabled);
+    }
+
+    private static bool IsTextUndoGesture(string gesture) =>
+        gesture is "Ctrl+Z" or "Ctrl+Y" or "Ctrl+Shift+Z" or "Meta+Z" or "Meta+Shift+Z";
+
+    private bool TryHandleMacTextBoxUndoRedo(KeyEventArgs args)
+    {
+        if (args.Key != Key.Z
+            || !args.KeyModifiers.HasFlag(KeyModifiers.Meta)
+            || args.KeyModifiers.HasFlag(KeyModifiers.Control)
+            || args.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            return false;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
+        var textBox = focused as TextBox ?? focused?.FindAncestorOfType<TextBox>();
+        if (textBox is null)
+        {
+            return false;
+        }
+
+        if (args.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            textBox.Redo();
+        }
+        else
+        {
+            textBox.Undo();
+        }
+
+        args.Handled = true;
+        return true;
+    }
+
+    private void OnFocusChanged(object? sender, RoutedEventArgs args)
+    {
+        if (settingsCloseConfirmationRequest is not null
+            && !IsInsideSettingsCloseConfirmationOverlay(args.Source as Visual))
+        {
+            SettingsCloseSaveButton.Focus();
+            return;
+        }
+
+        if (sessionReplacementCompletion is not null && !IsInsideSessionReplacementOverlay(args.Source as Visual))
+        {
+            SessionReplacementContinueButton.Focus();
+            return;
+        }
+
+        if (embeddedToolPresenter.IsModal)
+        {
+            if (!IsInsideModal(args.Source as Visual))
+            {
+                FocusFirstModalControl();
+            }
+        }
+    }
+
+    private bool IsInsideSessionReplacementOverlay(Visual? visual) =>
+        visual is not null
+        && (ReferenceEquals(visual, SessionReplacementOverlay)
+            || visual.GetVisualAncestors().Any(ancestor => ReferenceEquals(ancestor, SessionReplacementOverlay)));
+
+    private bool IsInsideSettingsCloseConfirmationOverlay(Visual? visual) =>
+        visual is not null
+        && (ReferenceEquals(visual, SettingsCloseConfirmationOverlay)
+            || visual.GetVisualAncestors().Any(ancestor => ReferenceEquals(ancestor, SettingsCloseConfirmationOverlay)));
+
+    private bool IsInsideModal(Visual? visual)
+    {
+        if (visual is null)
+        {
+            return false;
+        }
+
+        if (IsWithin(visual, SecondarySurfaceFrame))
+        {
+            return true;
+        }
+
+        var logicalAncestors = (visual as ILogical)?.GetLogicalAncestors().ToArray() ?? [];
+        if (logicalAncestors.OfType<Popup>().Any(popup =>
+            popup.PlacementTarget is Visual placementTarget && IsWithin(placementTarget, SecondarySurfaceFrame)))
+        {
+            return true;
+        }
+
+        if (logicalAncestors.OfType<ComboBox>().Any(comboBox =>
+            IsWithin(comboBox, SecondarySurfaceFrame)))
+        {
+            return true;
+        }
+
+        var popup = visual.GetVisualAncestors().OfType<Popup>().FirstOrDefault();
+        if (popup?.PlacementTarget is Visual placementTarget
+            && IsWithin(placementTarget, SecondarySurfaceFrame))
+        {
+            return true;
+        }
+
+        return SecondarySurfaceFrame.GetVisualDescendants().OfType<ComboBox>()
+            .Where(comboBox => comboBox.IsDropDownOpen)
+            .SelectMany(comboBox => Enumerable.Range(0, comboBox.Items.Count)
+                .Select(comboBox.ContainerFromIndex)
+                .OfType<Visual>())
+            .Any(container => IsWithin(visual, container));
+    }
+
+    private static bool IsWithin(Visual visual, Visual ancestor) =>
+        ReferenceEquals(visual, ancestor)
+        || visual.GetVisualAncestors().Any(candidate => ReferenceEquals(candidate, ancestor));
+
+    private void FocusFirstModalControl()
+    {
+        var first = ModalTabStops().FirstOrDefault();
+        first?.Focus();
+    }
+
+    private void FocusNextModalControl(bool backwards)
+    {
+        var controls = ModalTabStops().ToArray();
+        if (controls.Length == 0)
+        {
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var index = Array.FindIndex(controls, control => ReferenceEquals(control, focused));
+        var next = index < 0
+            ? (backwards ? controls.Length - 1 : 0)
+            : (index + (backwards ? controls.Length - 1 : 1)) % controls.Length;
+        controls[next].Focus();
+    }
+
+    private IEnumerable<Control> ModalTabStops() =>
+        SecondarySurfaceFrame.GetVisualDescendants()
+            .OfType<Control>()
+            .Where(static control => control.IsTabStop && control.Focusable && control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
 
     private async Task<bool> TryHandleEditKeyAsync(KeyEventArgs args)
     {
@@ -477,16 +906,41 @@ public sealed partial class MainView : UserControl
 
     private async ValueTask CommitCellEditAsync(DataGridCellEditEndedEventArgs args)
     {
-        var initial = activeCellEdit;
-        activeCellEdit = null;
-        if (initial is { } draft && ReferenceEquals(draft.Row, args.Row.DataContext)
-            && draft.Column == ColumnTagId(args.Column)
-            && draft.Text == CellText(draft.Row, draft.Column))
+        if (args.Row.DataContext is not ChapterRowViewModel row)
         {
             return;
         }
 
-        var edit = CreateCellEdit(args);
+        var key = new CellEditKey(row, ColumnTagId(args.Column));
+        activeCellEdits.Remove(key, out var initial);
+        if (initial?.Editor is { } editor)
+        {
+            if (!string.IsNullOrEmpty(editor.Text) || string.IsNullOrEmpty(initial.DraftText))
+            {
+                initial.DraftText = editor.Text;
+            }
+        }
+
+        DetachCellEditEditor(initial);
+        if (args.EditAction != DataGridEditAction.Commit)
+        {
+            if (initial is not null)
+            {
+                RestoreCellText(initial);
+            }
+
+            return;
+        }
+
+        if (initial is not null && ReferenceEquals(initial.Row, args.Row.DataContext)
+            && initial.Column == ColumnTagId(args.Column)
+            && initial.OriginalEditorText == initial.DraftText)
+        {
+            RestoreCellText(initial);
+            return;
+        }
+
+        var edit = CreateCellEdit(args, initial?.DraftText);
         if (edit is not null)
         {
             await edit();
@@ -495,9 +949,48 @@ public sealed partial class MainView : UserControl
 
     private void OnChapterGridBeginningEdit(object? sender, DataGridBeginningEditEventArgs args)
     {
-        activeCellEdit = args.Row.DataContext is ChapterRowViewModel row
-            ? (row, ColumnTagId(args.Column), CellText(row, ColumnTagId(args.Column)))
-            : null;
+        if (args.Row.DataContext is not ChapterRowViewModel row)
+        {
+            return;
+        }
+
+        var column = ColumnTagId(args.Column);
+        var key = new CellEditKey(row, column);
+        if (activeCellEdits.Remove(key, out var previous))
+        {
+            DetachCellEditEditor(previous);
+        }
+
+        activeCellEdits[key] = new ActiveCellEditState(row, column, CellText(row, column));
+    }
+
+    private void OnChapterGridPreparingCellForEdit(object? sender, DataGridPreparingCellForEditEventArgs args)
+    {
+        if (args.Row.DataContext is not ChapterRowViewModel row
+            || !activeCellEdits.TryGetValue(new CellEditKey(row, ColumnTagId(args.Column)), out var edit)
+            || args.EditingElement is not TextBox editor)
+        {
+            return;
+        }
+
+        DetachCellEditEditor(edit);
+        edit.Editor = editor;
+        edit.OriginalEditorText = editor.Text;
+        edit.DraftText = editor.Text;
+        edit.TextChangedHandler = (_, _) => edit.DraftText = editor.Text;
+        editor.TextChanged += edit.TextChangedHandler;
+    }
+
+    private static void DetachCellEditEditor(ActiveCellEditState? edit)
+    {
+        if (edit?.Editor is not { } editor || edit.TextChangedHandler is not { } handler)
+        {
+            return;
+        }
+
+        editor.TextChanged -= handler;
+        edit.Editor = null;
+        edit.TextChangedHandler = null;
     }
 
     private static string? CellText(ChapterRowViewModel row, string? column) => column switch
@@ -508,7 +1001,24 @@ public sealed partial class MainView : UserControl
         _ => null
     };
 
-    private Func<ValueTask>? CreateCellEdit(DataGridCellEditEndedEventArgs args)
+    private static void RestoreCellText(ActiveCellEditState edit)
+    {
+        var original = edit.OriginalRowText ?? string.Empty;
+        switch (edit.Column)
+        {
+            case ChapterGridColumnIds.Time:
+                edit.Row.TimeText = original;
+                break;
+            case ChapterGridColumnIds.Name:
+                edit.Row.Name = original;
+                break;
+            case ChapterGridColumnIds.Frames:
+                edit.Row.FramesInfo = original;
+                break;
+        }
+    }
+
+    private Func<ValueTask>? CreateCellEdit(DataGridCellEditEndedEventArgs args, string? draftText = null)
     {
         var row = GetCommittedRow(args);
         if (row is null)
@@ -522,7 +1032,7 @@ public sealed partial class MainView : UserControl
             return null;
         }
 
-        return CreateCellEditAction(index, row, ColumnTagId(args.Column));
+        return CreateCellEditAction(index, row, ColumnTagId(args.Column), draftText);
     }
 
     private static ChapterRowViewModel? GetCommittedRow(DataGridCellEditEndedEventArgs args) =>
@@ -531,11 +1041,11 @@ public sealed partial class MainView : UserControl
     private static string? ColumnTagId(DataGridColumn column) =>
         column.Tag as string ?? column.Tag?.ToString();
 
-    private Func<ValueTask>? CreateCellEditAction(int index, ChapterRowViewModel row, string? columnId) => columnId switch
+    private Func<ValueTask>? CreateCellEditAction(int index, ChapterRowViewModel row, string? columnId, string? draftText = null) => columnId switch
     {
-        ChapterGridColumnIds.Time => () => viewModel.EditTimeCommand.ExecuteAsync(new ChapterCellEdit(index, row.TimeText)),
-        ChapterGridColumnIds.Name => () => viewModel.EditNameCommand.ExecuteAsync(new ChapterCellEdit(index, row.Name)),
-        ChapterGridColumnIds.Frames => () => viewModel.EditFrameCommand.ExecuteAsync(new ChapterCellEdit(index, row.FramesInfo)),
+        ChapterGridColumnIds.Time => () => viewModel.EditTimeCommand.ExecuteAsync(new ChapterCellEdit(index, draftText ?? row.TimeText)),
+        ChapterGridColumnIds.Name => () => viewModel.EditNameCommand.ExecuteAsync(new ChapterCellEdit(index, draftText ?? row.Name)),
+        ChapterGridColumnIds.Frames => () => viewModel.EditFrameCommand.ExecuteAsync(new ChapterCellEdit(index, draftText ?? row.FramesInfo)),
         _ => null
     };
 
@@ -593,6 +1103,7 @@ public sealed partial class MainView : UserControl
         {
             UnsubscribeViewModelCommandState();
             embeddedToolPresenter.ContentChanged -= OnSecondarySurfaceChanged;
+            viewModel.Localizer.CultureChanged -= OnSecondarySurfaceCultureChanged;
             commandStateSubscribed = false;
         }
 
@@ -627,10 +1138,56 @@ public sealed partial class MainView : UserControl
 
     private void OnSecondarySurfaceChanged(object? sender, EventArgs args) => UpdateSecondarySurface();
 
+    private void OnSecondarySurfaceCultureChanged(object? sender, EventArgs args)
+    {
+        UpdateSecondarySurfaceTitle();
+    }
+
     private void UpdateSecondarySurface()
     {
+        var hadTool = presenterHadTool;
+        var hasTool = embeddedToolPresenter.ToolId is not null;
+        var isModal = embeddedToolPresenter.IsModal;
+        if (!hadTool && hasTool)
+        {
+            secondarySurfaceOpener = pendingPointerModalOpener
+                ?? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+            pendingPointerModalOpener = null;
+        }
+
         SecondarySurface.Content = embeddedToolPresenter.Content;
+        SecondarySurfaceFrame.IsVisible = embeddedToolPresenter.Content is not null;
         SecondarySurface.IsVisible = embeddedToolPresenter.Content is not null;
+        StatusBar.IsHitTestVisible = !isModal;
+        CloseEmbeddedToolCommand.RaiseCanExecuteChanged();
+        UpdateSecondarySurfaceTitle();
+        presenterHadTool = hasTool;
+
+        if (isModal)
+        {
+            Dispatcher.UIThread.Post(FocusFirstModalControl, DispatcherPriority.Input);
+        }
+        else if (!hadTool && hasTool)
+        {
+            Dispatcher.UIThread.Post(() => SecondarySurfaceCloseButton.Focus(), DispatcherPriority.Input);
+        }
+        else if (hadTool && !hasTool)
+        {
+            var opener = secondarySurfaceOpener;
+            secondarySurfaceOpener = null;
+            if (opener is not null)
+            {
+                Dispatcher.UIThread.Post(() => opener.Focus(), DispatcherPriority.Input);
+            }
+        }
+    }
+
+    private void UpdateSecondarySurfaceTitle()
+    {
+        SecondarySurfaceTitle.Text = embeddedToolPresenter.TitleResourceKey is { } key
+            ? viewModel.Localizer.GetString(key)
+            : string.Empty;
+        AutomationProperties.SetName(SecondarySurfaceTitle, SecondarySurfaceTitle.Text);
     }
 
     private IEnumerable<UiCommand> ViewModelCommandsForAdapterRefresh()
@@ -655,6 +1212,7 @@ public sealed partial class MainView : UserControl
         yield return OpenZonesCommand;
         yield return OpenForwardShiftCommand;
         yield return ApplyContentPreviewCommand;
+        yield return CloseEmbeddedToolCommand;
     }
 
     private void RaiseCommandStates()
@@ -687,16 +1245,46 @@ public sealed partial class MainView : UserControl
     private void ApplyAdvancedOptionsLayout()
     {
         var layoutWidth = Bounds.Width > 0 ? Bounds.Width : Width;
+        var layoutHeight = Bounds.Height > 0 ? Bounds.Height : Height;
+        AdvancedOptionsScroll.MaxHeight = layoutHeight > 0
+            ? Math.Max(128, layoutHeight * 0.45)
+            : double.PositiveInfinity;
+        var singleColumn = layoutWidth <= 560;
         var narrow = IsNarrowAdvancedOptions(layoutWidth);
+        var twoColumn = UseTwoColumnAdvancedOptions(layoutWidth);
         viewModel.SetNarrowPreviewLayout(narrow);
 
-        if (advancedOptionsNarrow == narrow)
+        if (advancedOptionsTwoColumn == twoColumn && advancedOptionsSingleColumn == singleColumn)
         {
             return;
         }
 
-        advancedOptionsNarrow = narrow;
-        if (narrow)
+        advancedOptionsTwoColumn = twoColumn;
+        advancedOptionsSingleColumn = singleColumn;
+        if (singleColumn)
+        {
+            AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*");
+            AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto");
+
+            SetGridPosition(FormatOptionsGroup, 0, 0);
+            SetGridPosition(ChapterNameOptionsGroup, 1, 0);
+            SetGridPosition(XmlLanguageOptionsGroup, 2, 0);
+            SetGridPosition(OrderShiftOptionsGroup, 3, 0);
+            SetGridPosition(ExpressionOptionsGroup, 4, 0);
+            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
+            SetGridPosition(ExpressionOptionsLabel, 0, 0);
+            SetGridPosition(ExpressionBox, 1, 1);
+            SetGridPosition(ExpressionActions, 2, 0, 3);
+            ExpressionBox.MinWidth = 128;
+            return;
+        }
+
+        ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto");
+        SetGridPosition(ExpressionOptionsLabel, 0, 0);
+        SetGridPosition(ExpressionBox, 0, 1);
+        SetGridPosition(ExpressionActions, 0, 2);
+        ExpressionBox.MinWidth = 128;
+        if (twoColumn)
         {
             AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*");
             AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");

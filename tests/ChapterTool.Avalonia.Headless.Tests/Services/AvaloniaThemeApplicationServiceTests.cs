@@ -4,7 +4,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using ChapterTool.Avalonia.Headless.Tests.Headless;
-using ChapterTool.Avalonia.Services;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Contracts.Configuration;
 

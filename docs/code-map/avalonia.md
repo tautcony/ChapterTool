@@ -29,7 +29,7 @@ Startup and main shell entry points:
 
 Main-window workflow owners under `src/ChapterTool.Avalonia.UI/Workflows/` use the same `ChapterWorkspace`:
 
-- `LoadSaveWorkflow.cs` — staged replacement, confirmation rechecks, append, and snapshot-bound save orchestration
+- `LoadSaveWorkflow.cs` — required source-loader routing, staged replacement, confirmation rechecks, append, and snapshot-bound save orchestration
 - `ClipEditingCoordinator.cs` — clip selection, merge/split-by-boundaries, and selected-track edits written through the workspace
 - `WorkspaceContentRows.cs` — row materialization from committed content
 - `StatusDiagnosticsPresenter.cs` — localized status/progress rendering and structured diagnostic logging
@@ -78,7 +78,7 @@ Content edits use `ChapterWorkspace.ContentSession` through `ClipEditingCoordina
 
 `MainView.OnChapterGridBeginningEdit` captures the initial cell text. `CommitCellEditAsync` skips unchanged editor text before it dispatches a content operation. This preserves timestamp ticks and the history cursor when rounded display text stays unchanged. `ExactFrameRateHeadlessTests` verifies this boundary through the rendered frame editor.
 
-`MainView.axaml` bounds the numbering offset to 0..1000. `ContentOperationDialog.razor` provides the browser draft and review surface. `WasmWorkspace.Operations.cs` owns preparation, freshness checks, exact application, and cell identity capture. Preferences refresh display and output without replaying content edits.
+`MainView.axaml` bounds the numbering offset to 0..1000. The shared Avalonia tools provide browser and desktop draft and review surfaces. `MainWindowViewModel` and the shared workflow coordinators own candidate preparation, freshness checks, exact application, and cell identity capture. Preferences refresh display and output without replaying content edits.
 
 `ChapterRowViewModel` keeps committed values and projects typed before/candidate comparisons by track and chapter ID. It captures visible frame text, accuracy, and display rate when preview starts. Candidate frame accuracy comes from the typed candidate. `FrameValueFormatter` formats timestamp ticks with each value's canonical rate. `MainView.axaml` aligns integer and fractional parts and marks repetends with an overline. `MainView.ApplyContentPreviewPreservingGridStateAsync` applies the captured candidate and restores selection and scroll state. Bottom option labels share measured widths across responsive columns. `MainWindowViewModel.FrameReview.cs` formats source and target rates for conversion review. Approximate rates keep the approximation marker. Unknown source rates cannot authorize conversion. The frame accuracy button opens an accessible explanation. The chapter columns use star sizing. Responsive layout does not reset user column widths.
 
@@ -144,9 +144,9 @@ This is the first file to inspect when dependency wiring or service registration
 
 `LogToolView.axaml` renders a list-first surface. It shows compact one-line rows by default. It renders the inspector beside the list at wide widths and replaces the list at narrow widths. The inspector opens only after an explicit row action or keyboard command.
 
-`IApplicationLogService` is the shared log boundary. `ApplicationLogPanelProvider` keeps a bounded in-memory snapshot in append order and raises `EntryAdded` and `Cleared` notifications. It does not provide grouping, timestamp indexes, or history cursors. `IApplicationLogExporter` is an optional manual-export boundary. `ApplicationLogFileExporter` writes the selected entries as UTF-8 JSON or CSV below `settings/logs/`.
+`IApplicationLogService` is the shared log boundary. `src/ChapterTool.Avalonia.UI/PlatformPorts/ApplicationLogPanelProvider.cs` keeps a bounded in-memory snapshot in append order and raises `EntryAdded` and `Cleared` notifications. It does not provide grouping, timestamp indexes, or history cursors. `IApplicationLogExporter` is an optional manual-export boundary. The desktop host owns `ApplicationLogFileExporter` and its file sink. It writes selected entries as UTF-8 JSON or CSV below `settings/logs/`.
 
-Primary entry points are `src/ChapterTool.Avalonia.UI/Views/Tools/LogToolView.axaml`, `src/ChapterTool.Avalonia.UI/ViewModels/Tools/LogToolViewModel.cs`, `src/ChapterTool.Infrastructure/Platform/ApplicationLogPanelProvider.cs`, and `src/ChapterTool.Infrastructure/Platform/ApplicationLogFileExporter.cs`.
+Primary entry points are `src/ChapterTool.Avalonia.UI/Views/Tools/LogToolView.axaml`, `src/ChapterTool.Avalonia.UI/ViewModels/Tools/LogToolViewModel.cs`, `src/ChapterTool.Avalonia.UI/PlatformPorts/ApplicationLogPanelProvider.cs`, and the desktop `ApplicationLogFileExporter`.
 
 ### Imported theme resources
 
@@ -186,12 +186,13 @@ Shortcut ownership is shared. `src/ChapterTool.Contracts/Shortcuts/` defines sta
 
 - `src/ChapterTool.Avalonia/Services/RuntimeChapterLoadService.cs`
 - `src/ChapterTool.Avalonia/Services/RuntimeChapterSaveService.cs`
-- `src/ChapterTool.Avalonia.UI/PlatformPorts/ChapterNameTemplateReader.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/ChapterTextDocumentReader.cs` (shared bounded UTF-8 decoding for selected template and Lua bytes)
+- `src/ChapterTool.Avalonia/Services/DesktopTextDocumentReader.cs` (bounded desktop file reads for selected text documents)
 - `src/ChapterTool.Infrastructure/Importing/Runtime/RuntimeChapterImporterRegistry.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaWindowService.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaFilePickerService.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaSettingsPickerService.cs`
-- `src/ChapterTool.Avalonia/Services/AvaloniaThemeApplicationService.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/AvaloniaThemeApplicationService.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaClipboardService.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaSettingsCloseConfirmationService.cs`
 - `src/ChapterTool.Avalonia.UI/PlatformPorts/AvaloniaFontApplicationService.cs`
@@ -203,13 +204,18 @@ Shortcut ownership is shared. `src/ChapterTool.Contracts/Shortcuts/` defines sta
 Port contracts for these services live in `src/ChapterTool.Avalonia.UI/PlatformPorts/`:
 
 - `IChapterLoadService.cs`, `IChapterSaveService.cs` — load and save boundaries
-- `IFilePickerService.cs`, `ISettingsPickerService.cs` — file and settings pickers
+- `IFilePickerService.cs`, `ISettingsPickerService.cs` — file and settings pickers; template and Lua selection return bounded content
 - `ISettingsCloseConfirmationService.cs` — unsaved-changes confirmation before settings close
 - `IClipboardService` (Contracts), `IThemeApplicationService.cs`, `IFontApplicationService.cs` — theme, font, and clipboard
 - `SourcePorts.cs` — `IChapterSourcePicker` and `IChapterSourceLoader`
 - `RuntimeCapabilities.cs` — `IRuntimeCapabilities` and the source/output/secondary-surface mode enums
 - `ExternalToolExecutableNames.cs` — executable name sets per platform
 - `BrowserSettingsCodec.cs` — settings JSON encode and decode for browser-portable flows
+- `ApplicationLogPanelProvider.cs` — shared bounded in-memory log projection
+- `AvaloniaThemeApplicationService.cs` — portable theme resource application
+- `StandardToolCatalogFactory.cs` — shared tool IDs, descriptors, close callbacks, and refresh policy
+
+`src/ChapterTool.Contracts/Configuration/ChapterToolSettingsJsonSerializerContext.cs` owns source-generated settings JSON metadata. `BrowserSettingsCodec` uses that context. `src/ChapterTool.Infrastructure/Configuration/FfprobeJsonSerializerContext.cs` owns ffprobe metadata.
 
 `AvaloniaSettingsCloseConfirmationService` asks the user whether to keep the settings tool open when unapplied changes exist.
 
@@ -264,7 +270,7 @@ If command execution semantics change:
 
 Start with:
 
-- `src/ChapterTool.Avalonia/Services/StandardToolCatalogFactory.cs` — standard `ToolDescriptor` construction
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/StandardToolCatalogFactory.cs` — standard `ToolDescriptor` construction and typed close callbacks
 - `src/ChapterTool.Avalonia/Services/AvaloniaWindowService.cs` — Native Window host lifecycle and typed catalog lookup
 - `src/ChapterTool.Avalonia.UI/PlatformPorts/EmbeddedAuxiliaryToolHost.cs` — Embedded host lifecycle and presenter updates
 - `src/ChapterTool.Avalonia.UI/PlatformPorts/AuxiliaryTools.cs` — typed identifiers, catalog, host, and presenter contracts
@@ -286,9 +292,9 @@ Start with:
 
 - `src/ChapterTool.Avalonia.UI/ViewModels/Tools/LogToolViewModel.cs`
 - `src/ChapterTool.Avalonia.UI/Views/Tools/LogToolView.axaml`
-- `src/ChapterTool.Avalonia/Services/StandardToolCatalogFactory.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/StandardToolCatalogFactory.cs`
 - `src/ChapterTool.Contracts/PlatformPorts/IApplicationLogService.cs`
-- `src/ChapterTool.Infrastructure/Platform/ApplicationLogPanelProvider.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/ApplicationLogPanelProvider.cs`
 - `src/ChapterTool.Infrastructure/Platform/ApplicationLogFileExporter.cs`
 
 The ViewModel owns the filtered list projection, localized row text, selection, and inspector state. `LogEntryViewModel` keeps technical values out of the compact row and exposes them when the inspector is open. The provider owns bounded append-order retention and live entry notifications. The optional exporter receives the visible entries from the ViewModel. The view owns responsive list and inspector composition.
@@ -307,11 +313,15 @@ Candidate and session coverage: `tests/ChapterTool.Core.Tests/Editing/ChapterCli
 
 Start with:
 
+- `src/ChapterTool.Avalonia/Services/DesktopChapterSourceLoader.cs` — maps local source documents to the desktop path loader and reports unsupported source kinds
 - `src/ChapterTool.Avalonia/Services/RuntimeChapterLoadService.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/SourcePorts.cs` — defines the required host-neutral `IChapterSourceLoader` contract
 - `src/ChapterTool.Avalonia/Services/RuntimeChapterSaveService.cs`
 - `src/ChapterTool.Infrastructure/Importing/Runtime/RuntimeChapterImporterRegistry.cs`
 
 `RuntimeChapterSaveService` applies UI save-file concerns such as output directory selection, generated file path diagnostics, and the selected `ChapterSerializationOptions.TextEncoding` / `EmitBom` behavior around Core export content.
+
+`AvaloniaHostComposition` requires `IChapterSourceLoader`. Shared load and append workflows pass typed source documents through that port. Desktop composition supplies `DesktopChapterSourceLoader`. The shared composition does not expose `IChapterLoadService`.
 
 If the wiring looks wrong, inspect:
 
@@ -346,7 +356,7 @@ Start with:
 - `src/ChapterTool.Avalonia.UI/ViewModels/SettingsToolViewModel.cs`
 - `src/ChapterTool.Avalonia.UI/ViewModels/SettingsAppearanceViewModel.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaWindowService.cs`
-- `src/ChapterTool.Avalonia/Services/AvaloniaThemeApplicationService.cs`
+- `src/ChapterTool.Avalonia.UI/PlatformPorts/AvaloniaThemeApplicationService.cs`
 - `src/ChapterTool.Avalonia.UI/PlatformPorts/AvaloniaFontApplicationService.cs`
 - `src/ChapterTool.Avalonia.UI/PlatformPorts/IFontFamilyCatalog.cs`
 - `src/ChapterTool.Avalonia/Services/AvaloniaFontFamilyCatalog.cs`

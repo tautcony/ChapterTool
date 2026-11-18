@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using ChapterTool.Avalonia.Services;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.Views.Controls;
 using ChapterTool.Core.Models;
 

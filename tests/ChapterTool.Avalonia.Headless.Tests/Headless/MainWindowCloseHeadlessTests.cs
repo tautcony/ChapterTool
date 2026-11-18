@@ -236,11 +236,18 @@ public sealed class MainWindowCloseHeadlessTests
 
         var dialog = Assert.IsType<Window>(prompt.ActiveDialog);
         await MainWindowHeadlessTestHost.ExecuteLayoutAsync(dialog);
+        Assert.Equal(480, dialog.Width);
+        Assert.Equal(480, dialog.Bounds.Width);
+        Assert.Equal(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation);
         var buttonRow = dialog.GetVisualDescendants().OfType<WrapPanel>()
             .Single(panel => panel.Children.OfType<Button>().Count() == 3);
         var buttons = buttonRow.Children.OfType<Button>().ToArray();
         Assert.Equal(3, buttons.Length);
         Assert.All(buttons, button => Assert.True(button.Bounds.Right <= buttonRow.Bounds.Width));
+        if (culture == "zh-CN")
+        {
+            MainWindowHeadlessTestHost.CaptureRenderedFrame(dialog, "artifacts/main-layout/close-confirmation-480.png");
+        }
 
         var cancel = buttons.Single(button => button.Name == "CloseGuard.Cancel");
         cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -1,6 +1,6 @@
 # Repository Scripts
 
-These scripts support the repository tasks that users and maintainers run around ChapterTool: verify a change, produce a release artifact, keep generated localization files aligned, and inspect resource or analyzer output. Run them from the repository root unless a script says otherwise.
+These scripts support the repository tasks that users and maintainers run around ChapterTool: verify a change, produce a release artifact, and inspect resource or analyzer output. Run them from the repository root unless a script says otherwise.
 
 The tables below show what each script helps you do and what it needs to run.
 
@@ -12,7 +12,6 @@ Script entry points use lowercase kebab-case names. Their parent directory ident
 | --- | --- | --- |
 | `ci/` | Shared CI commands, planning, release checks, and their tests. | `run.py`, `plan.py`, `verify-nuget.py`, `resolve-run.py` |
 | `diagnostics/` | Build diagnostics and resource audits. | `report-analyzers.py`, `audit-ui-resources.py` |
-| `localization/` | Generate Wasm locale JSON from shared Avalonia locales. | `axaml-to-json.py` |
 | `maintenance/` | Manual repository and asset maintenance. | `normalize-changed-text-files.py`, `generate-app-icons-macos.sh`, `subset-shortcut-font.py` |
 | `packaging/` | Publish desktop artifacts. | `publish-desktop.sh`, `publish-desktop.ps1` |
 | `testing/` | Coverage collection and package compatibility checks. | `collect-coverage.py`, `check-headless-xunit.py` |
@@ -145,7 +144,6 @@ The shared entry point checks resources and workflows before a push. Platform CI
 
 | Script | Runtime and platform | Main dependencies | Use |
 | --- | --- | --- | --- |
-| `localization/axaml-to-json.py` | Python 3; cross-platform | Python standard library | Generate Wasm locale JSON files from Avalonia AXAML files. Use `--check` to detect drift without writing files. |
 | `diagnostics/audit-ui-resources.py` | Python 3; cross-platform | Python standard library | Audit Avalonia resource definitions against repository references and the pinned Fluent source inventory. |
 | `diagnostics/update-avalonia-fluent-resource-references.py` | Python 3; cross-platform | Python standard library and network access | Read NuGet metadata and scan its matching Avalonia source commit. Update the full Fluent resource-reference manifest. |
 | `maintenance/normalize-changed-text-files.py` | Python 3; cross-platform | Python standard library, Git | Normalize line endings and UTF-8 BOMs in changed text files. Use `--what-if` for a read-only check. |
@@ -187,7 +185,7 @@ The scripts under `packages/chaptertool/scripts/` belong to the npm package. The
 
 Run Python scripts with Python 3. Run Bash scripts with Bash. Run PowerShell scripts with PowerShell 7 (`pwsh`).
 
-`scripts/pyproject.toml` pins Python dependencies for scripts that need third-party packages (`testing/collect-coverage.py`, `localization/axaml-to-json.py`). Install them once with `uv sync --project scripts`, then run the script through `uv run --project scripts scripts/<area>/<name>.py ...` so the virtual environment is used. CI installs `uv` and invokes `localization/axaml-to-json.py` through `uv run`.
+`scripts/pyproject.toml` pins Python dependencies for scripts that need third-party packages. Install them once with `uv sync --project scripts`, then run the script through `uv run --project scripts scripts/<area>/<name>.py ...` so the virtual environment is used.
 
 Use `-SkipHtml` with `collect-coverage.py` when you only need XML coverage output.
 

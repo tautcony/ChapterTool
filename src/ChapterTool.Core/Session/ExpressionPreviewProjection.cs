@@ -270,9 +270,7 @@ public static class ExpressionPreviewProjector
 
     private static ImmutableArray<EditableChapterTrack> SelectTracks(
         EditableChapterDocument document,
-        ChapterTrackId? scopeTrackId) => scopeTrackId is { } id
-        ? document.Tracks.Where(track => track.Id == id).ToImmutableArray()
-        : document.Tracks;
+        ChapterTrackId? scopeTrackId) => scopeTrackId is { } id ? document.Tracks.Where(track => track.Id == id).ToImmutableArray() : document.Tracks;
 
     private static ExpressionChapterChangeKind Classify(EditableChapter? before, EditableChapter? candidate)
     {

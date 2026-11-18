@@ -38,6 +38,7 @@ internal sealed class WorkspaceModule(AppCompositionOptions options) : Module
             .AsSelf()
             .SingleInstance();
         builder.RegisterType<RuntimeChapterLoadService>().As<IChapterLoadService>().SingleInstance();
+        builder.RegisterType<DesktopChapterSourceLoader>().As<IChapterSourceLoader>().SingleInstance();
         builder.RegisterType<RuntimeChapterSaveService>().As<IChapterSaveService>().SingleInstance();
     }
 }

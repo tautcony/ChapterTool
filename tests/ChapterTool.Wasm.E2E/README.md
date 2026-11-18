@@ -1,72 +1,64 @@
-# ChapterTool WASM browser tests
+# ChapterTool browser tests
 
-This project tests the Blazor page in real browsers. It uses Playwright Test and
-TypeScript. It is separate from the .NET solution and `packages/chaptertool`.
+This project tests the Avalonia browser application with Playwright. It uses TypeScript and runs outside the .NET solution.
 
-## Prerequisites
+## Requirements
 
-- Node.js 22.x
+- Node.js 22 or later
 - .NET 10 SDK
-- Python 3.9+
-- Chromium and WebKit for the pull request suite; Chromium, Firefox, and WebKit for full
-  acceptance
+- Python 3.9 or later
+- Playwright Chromium, Firefox, and WebKit for full acceptance
 
 ## Install and run
 
-Run from the repository root:
+Run the Chromium suite from the repository root:
 
 ```bash
 python scripts/ci/run.py --stage browser --browser-suite chromium
 ```
 
-The default Playwright configuration serves the prepared Release output at
-`http://127.0.0.1:5261/ChapterTool/`. Generate the Core API site before site
-preparation:
+The CI pipeline publishes the Release browser app, stages its static assets, prepares the approved content-addressed fonts, builds the documentation site, and prepares the GitHub Pages site. The default Playwright configuration serves that prepared artifact at `http://127.0.0.1:5261/ChapterTool/`.
+
+Run the full acceptance suite with all three browser engines:
 
 ```bash
-dotnet tool restore
-dotnet tool run docfx metadata src/ChapterTool.Core/docfx.json
-npm --prefix docs-site ci
-npm --prefix docs-site run docs:build
+npm --prefix tests/ChapterTool.Wasm.E2E run test:e2e
 ```
 
-The preparation script copies the published `wwwroot` into
-`artifacts/wasm-e2e/site/ChapterTool/` and copies the API site into its `docs/`
-subdirectory. It rewrites both HTML entry points and creates the Pages metadata
-files.
+Install the browser engines first when needed:
 
-Run `npm --prefix tests/ChapterTool.Wasm.E2E run test:e2e:dev` to use the local
-Blazor development server at `/`. Both configurations use the same workflow
-assertions. The development server is for diagnosis.
+```bash
+npm --prefix tests/ChapterTool.Wasm.E2E exec -- playwright install chromium firefox webkit
+```
 
-Run `npm --prefix tests/ChapterTool.Wasm.E2E run test:e2e` to run all configured
-browser projects. Install all engines first with
-`npm --prefix tests/ChapterTool.Wasm.E2E exec -- playwright install`. Use
-`test:e2e:headed` or `test:e2e:ui` from this directory for interactive
-diagnosis.
+Run the local diagnosis configuration with the Debug browser artifact at `/`:
+
+```bash
+npm --prefix tests/ChapterTool.Wasm.E2E run test:e2e:dev
+```
+
+The development runner publishes the browser app, stages its .NET loader endpoint, prepares the font manifest, and serves the resulting static assets.
+
+Set `CHAPTERTOOL_E2E_BASE_URL` to use another host. The published suite uses the `/ChapterTool/` base path. The development suite uses `/`.
+
+## Browser interaction rules
+
+The Avalonia browser host draws the interface on a canvas. Tests must not query HTML controls, ARIA roles, DOM text, or HTML form values. Use `support/layout-observer.ts` to read the bounded control layout. It returns only AutomationId, accessible Name, control type, enabled and visible state, canvas-relative bounds, clipping bounds, and device-pixel ratio.
+
+Use the observer to locate a control. Use Playwright mouse and keyboard events to operate it. Use browser file chooser, drop, download, and storage APIs for those user workflows. Assert outcomes through subsequent layout snapshots, browser storage, downloaded bytes, and screenshots. The observer does not expose commands, ViewModels, or mutable application state.
+
+The browser interface uses English resources. Tests may use Unicode source names and must preserve XML language and exported Unicode content. Browser UI localization and native CJK input acceptance remain deferred.
 
 ## Reports and failures
 
-The HTML report, JUnit report, traces, screenshots, videos, browser logs, and
-downloaded files are written under `artifacts/wasm-e2e/`. Open the report with
-`npm --prefix tests/ChapterTool.Wasm.E2E run report`.
+The HTML report, JUnit report, traces, screenshots, videos, downloads, and browser logs are written under `artifacts/wasm-e2e/`. Open the report with:
 
-Each test starts in a fresh BrowserContext. The fixture records page errors,
-console errors, failed requests, and failed same-origin resources. On failure,
-open the attached trace first. Check the console and network requests next.
-Tests must wait for visible state changes. Do not add fixed delays to hide a
-race. Tests run without retries. CI stops after three failures or ten minutes per engine.
+```bash
+npm --prefix tests/ChapterTool.Wasm.E2E run report
+```
 
-`@smoke` marks startup, core import/edit/download flows, and short-screen modal closure. The `.NET 10 CI` workflow runs the behavior suite in Chromium. It runs targeted WebKit regressions for affected pull requests. Version tags, weekly checks, and manual CI runs use Chromium, Firefox, and WebKit. Pages deployment uploads the same prepared site after the required CI checks pass.
+Each test uses a fresh BrowserContext unless it checks multiple pages or storage persistence. The fixture records page errors, console errors, failed requests, and failed same-origin resources before navigation. It attaches diagnostics on failure and fails on unexpected errors. Tests must wait for observed state changes. Do not add fixed delays to hide races.
 
-The WASM acceptance workflow also runs targeted WebKit modal and editing checks on pull requests. Set `E2E_RUN_NAME=webkit` for a separate report and result directory. The default browser suite includes `modal-layout.spec.ts`. It asserts geometry, actual clicks, focus, cancellation, background isolation, and long-content scrolling. It checks 320-pixel width and both sides of the 520- and 760-pixel breakpoints.
+The CI workflow runs Chromium for the main behavior suite and targeted WebKit regressions for pull requests. Release, weekly, and manual acceptance runs use Chromium, Firefox, and WebKit. Pages deployment uploads the same prepared site that passed browser acceptance.
 
-## Layout checks
-
-`specs/layout-behavior.spec.ts` checks page bounds, dialog actions, expression diagnostics, downloads, and long-content footer access. It covers 1280×800, 1920×1080, 390×844, 390×640, and 844×390. Each viewport uses a separate test context. Chromium and targeted WebKit checks include these assertions.
-
-Browser E2E verifies the WASM interface. Avalonia Headless verifies the desktop interface. Screenshots support failure diagnosis and manual review. There are no committed screenshot baselines or pixel comparison commands.
-
-The expression preview test checks English and Chinese layout in the normal suite. Set `E2E_CAPTURE_REVIEW=1` to also capture default, wide, and narrow images under `artifacts/expression-preview/`.
-
-Physical iPhone browser chrome and keyboard behavior require a device check. Mobile viewports and WebKit emulation do not establish that result.
+The baseline performance gates and the required browser matrix are recorded in the change acceptance map and verification record. Physical mobile browser chrome and keyboard behavior require device acceptance.

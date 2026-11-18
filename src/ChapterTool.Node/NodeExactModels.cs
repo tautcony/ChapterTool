@@ -215,10 +215,7 @@ public static partial class NodeApi
     }
 
     private static ImmutableArray<ImportedChapterSegment> FromExactSegments(IReadOnlyList<ExactSegment>? segments) =>
-        segments is null ? [] : segments.Select(segment => new ImportedChapterSegment(segment.Id, segment.Name,
-            ParseExactTicks(segment.StartTicks), segment.DurationTicks is null ? ChapterDuration.Unknown : ChapterDuration.FromTicks(ParseExactTicks(segment.DurationTicks)),
-            ParseExactRate(segment.FrameRate), segment.ReferencedMediaFiles is null ? [] : segment.ReferencedMediaFiles.Select(static media =>
-                new ReferencedMediaFile(media.DisplayName, media.RelativePath, media.AbsolutePath)).ToImmutableArray())).ToImmutableArray();
+        segments is null ? [] : segments.Select(segment => new ImportedChapterSegment(segment.Id, segment.Name, ParseExactTicks(segment.StartTicks), segment.DurationTicks is null ? ChapterDuration.Unknown : ChapterDuration.FromTicks(ParseExactTicks(segment.DurationTicks)), ParseExactRate(segment.FrameRate), segment.ReferencedMediaFiles is null ? [] : segment.ReferencedMediaFiles.Select(static media => new ReferencedMediaFile(media.DisplayName, media.RelativePath, media.AbsolutePath)).ToImmutableArray())).ToImmutableArray();
 
     private static ExactSegment ToExactSegment(ImportedChapterSegment segment) => new(segment.Id, segment.Name,
         segment.StartTicks.ToString(CultureInfo.InvariantCulture), segment.Duration.IsKnown ? segment.Duration.Ticks.ToString(CultureInfo.InvariantCulture) : null,

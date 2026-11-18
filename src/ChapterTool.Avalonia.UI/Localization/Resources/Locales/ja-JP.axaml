@@ -264,7 +264,7 @@
   <x:String x:Key="Settings.About.RepositoryUrl" xml:space="preserve">https://github.com/tautcony/ChapterTool</x:String>
   <x:String x:Key="Settings.AboutBody" xml:space="preserve">ChapterTool Core のブラウザーワークスペースです。WebAssembly 上でチャプターの読み込み、編集、投影、書き出しを行います。</x:String>
   <x:String x:Key="Settings.AboutLicense" xml:space="preserve">コア機能はプロジェクトのライセンスに従って提供されます。</x:String>
-  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Blazor WebAssembly · .NET 10</x:String>
+  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Avalonia Browser · .NET 10</x:String>
   <x:String x:Key="Settings.Appearance" xml:space="preserve">外観</x:String>
   <x:String x:Key="Settings.Appearance.FontPreviewSample" xml:space="preserve">Aa チャプター字幕 0123456789 !? [] {}</x:String>
   <x:String x:Key="Settings.Appearance.MonospaceFont" xml:space="preserve">等幅フォント</x:String>
@@ -320,6 +320,7 @@
   <x:String x:Key="Settings.Status.Ready" xml:space="preserve">設定を読み込みました</x:String>
   <x:String x:Key="Settings.Status.Reset" xml:space="preserve">既定値を復元しました</x:String>
   <x:String x:Key="Settings.Status.Saved" xml:space="preserve">設定を保存しました</x:String>
+  <x:String x:Key="Settings.Status.SaveFailed" xml:space="preserve">設定を保存できませんでした。変更内容は保持されています</x:String>
   <x:String x:Key="Settings.Tolerance" xml:space="preserve">フレーム精度の許容誤差</x:String>
   <x:String x:Key="Settings.ToolNote" xml:space="preserve">このブラウザーワークスペースでは、ネイティブ実行ファイルのパスを設定できません。</x:String>
   <x:String x:Key="Settings.ToolStatus.Discovery" xml:space="preserve">未設定です。PATH またはプラットフォームの自動検出を使用します</x:String>
@@ -397,6 +398,10 @@
   <x:String x:Key="Status.SelectedClip" xml:space="preserve">クリップを選択しました: {0}</x:String>
   <x:String x:Key="Status.SelectedRows" xml:space="preserve">{0} 行を選択しました。</x:String>
   <x:String x:Key="Status.ShellUnavailable" xml:space="preserve">Shell サービスは利用できません</x:String>
+  <x:String x:Key="Status.Clipboard.ReadUnavailable" xml:space="preserve">このブラウザーではクリップボードを読み取れません。</x:String>
+  <x:String x:Key="Status.Clipboard.ReadDenied" xml:space="preserve">ブラウザーがクリップボードの読み取りを拒否しました。</x:String>
+  <x:String x:Key="Status.Clipboard.WriteUnavailable" xml:space="preserve">このブラウザーではクリップボードに書き込めません。</x:String>
+  <x:String x:Key="Status.Clipboard.WriteDenied" xml:space="preserve">ブラウザーがクリップボードへの書き込みを拒否しました。</x:String>
   <x:String x:Key="Status.Shifted" xml:space="preserve">チャプターを {0} フレーム前へ移動しました。</x:String>
   <x:String x:Key="Status.TemplateFailed" xml:space="preserve">テンプレートファイルを読み取れませんでした。</x:String>
   <x:String x:Key="Status.TemplateLoadFailed" xml:space="preserve">チャプター名テンプレートの読み込みに失敗しました</x:String>

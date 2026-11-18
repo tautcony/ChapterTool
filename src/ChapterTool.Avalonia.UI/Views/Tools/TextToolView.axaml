@@ -4,7 +4,8 @@
              xmlns:tools="clr-namespace:ChapterTool.Avalonia.UI.ViewModels.Tools"
              x:Class="ChapterTool.Avalonia.UI.Views.Tools.TextToolView"
              x:DataType="tools:TextToolViewModel"
-             x:CompileBindings="True">
+             x:CompileBindings="True"
+             AutomationProperties.AutomationId="PreviewTool">
   <UserControl.Styles>
     <Style Selector="StackPanel#LineNumbersHost > TextBlock">
       <Setter Property="FontFamily" Value="{DynamicResource ChapterTool.MonospaceFontFamily}" />
@@ -46,7 +47,7 @@
         <Button Classes="icon_button"
                 Width="32"
                 Height="32"
-                Click="OnCopyClicked"
+                Command="{Binding CopyCommand}"
                 AutomationProperties.Name="{DynamicResource Text.Copy}"
                 ToolTip.Tip="{DynamicResource Text.Copy}">
           <i:Icon Value="fa-solid fa-copy" FontSize="13" />

@@ -1,33 +1,35 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls"
              x:Class="ChapterTool.Avalonia.UI.Views.Controls.FramePresentationView"
              x:Name="Root"
+             x:DataType="controls:FramePresentationView"
              ClipToBounds="False"
-             x:CompileBindings="False">
+             x:CompileBindings="True">
   <StackPanel x:Name="FrameParts"
               Orientation="Horizontal"
               HorizontalAlignment="Center"
               VerticalAlignment="Center">
-    <TextBlock Foreground="{Binding Foreground, ElementName=Root}"
-               Text="{Binding Presentation.SignedIntegerDigits, ElementName=Root}" />
-    <TextBlock Foreground="{Binding Foreground, ElementName=Root}"
-               Text="{Binding Presentation.DecimalPoint, ElementName=Root}" />
-    <TextBlock Foreground="{Binding Foreground, ElementName=Root}"
-               Text="{Binding Presentation.NonRepeatingDigits, ElementName=Root}" />
+    <TextBlock Foreground="{Binding #Root.Foreground}"
+               Text="{Binding #Root.Presentation.SignedIntegerDigits}" />
+    <TextBlock Foreground="{Binding #Root.Foreground}"
+               Text="{Binding #Root.Presentation.DecimalPoint}" />
+    <TextBlock Foreground="{Binding #Root.Foreground}"
+               Text="{Binding #Root.Presentation.NonRepeatingDigits}" />
     <Grid x:Name="RepeatingDigitsGroup"
           VerticalAlignment="Center"
-          IsVisible="{Binding Presentation.HasRepeatingDigits, ElementName=Root}">
+          IsVisible="{Binding #Root.Presentation.HasRepeatingDigits}">
       <Border x:Name="RepeatingDigitsOverline"
               Height="1.5"
               VerticalAlignment="Top"
-              Background="{Binding Foreground, ElementName=Root}">
+              Background="{Binding #Root.Foreground}">
         <Border.RenderTransform>
           <TranslateTransform Y="-2" />
         </Border.RenderTransform>
       </Border>
       <TextBlock x:Name="RepeatingDigitsText"
-                 Foreground="{Binding Foreground, ElementName=Root}"
-                 Text="{Binding Presentation.RepeatingDigits, ElementName=Root}" />
+                 Foreground="{Binding #Root.Foreground}"
+                 Text="{Binding #Root.Presentation.RepeatingDigits}" />
     </Grid>
   </StackPanel>
 </UserControl>

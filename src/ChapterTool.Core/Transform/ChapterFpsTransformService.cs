@@ -25,11 +25,7 @@ public sealed class ChapterFpsTransformService
 
         try
         {
-            var chapters = info.Chapters.Select(chapter => chapter.IsSeparator ? chapter : chapter with
-            {
-                StartTime = TimeSpan.FromTicks(ConvertTicks(chapter.StartTime.Ticks, sourceFps, targetFps)),
-                EndTime = chapter.EndTime is { } end ? TimeSpan.FromTicks(ConvertTicks(end.Ticks, sourceFps, targetFps)) : null
-            }).ToList();
+            var chapters = info.Chapters.Select(chapter => chapter.IsSeparator ? chapter : chapter with { StartTime = TimeSpan.FromTicks(ConvertTicks(chapter.StartTime.Ticks, sourceFps, targetFps)), EndTime = chapter.EndTime is { } end ? TimeSpan.FromTicks(ConvertTicks(end.Ticks, sourceFps, targetFps)) : null }).ToList();
             var updated = info with
             {
                 FrameRate = targetFps,

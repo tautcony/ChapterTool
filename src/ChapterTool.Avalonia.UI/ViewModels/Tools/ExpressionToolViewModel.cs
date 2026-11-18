@@ -134,7 +134,11 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
 
     public int SelectedPresetIndex
     {
-        get => selectedPresetIndex;
+        get
+        {
+            return selectedPresetIndex;
+        }
+
         set
         {
             if (!SetProperty(ref selectedPresetIndex, value))
@@ -164,7 +168,11 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
 
     public string Expression
     {
-        get => expression;
+        get
+        {
+            return expression;
+        }
+
         set
         {
             if (!SetProperty(ref expression, value ?? string.Empty))
@@ -256,13 +264,13 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
             ("track", Projection.ScopeTrackName),
             ("count", Projection.ParticipatingChapterCount)));
 
-    public string TimeChangeSummary => Projection is null ? string.Empty : Localizer.Format(
-        LocalizedMessage.Create("Expression.Review.TimeSummary",
-            ("times", Projection.TimeChangedChapterCount), ("count", Projection.ParticipatingChapterCount)));
+    public string TimeChangeSummary => Projection is null
+        ? string.Empty
+        : Localizer.Format(LocalizedMessage.Create("Expression.Review.TimeSummary", ("times", Projection.TimeChangedChapterCount), ("count", Projection.ParticipatingChapterCount)));
 
-    public string OtherChangeSummary => Projection is null ? string.Empty : Localizer.Format(
-        LocalizedMessage.Create("Expression.Review.OtherSummary",
-            ("affected", Projection.AffectedChapterCount), ("frames", Projection.FrameInformationChangedChapterCount), ("properties", Projection.Properties.Length)));
+    public string OtherChangeSummary => Projection is null
+        ? string.Empty
+        : Localizer.Format(LocalizedMessage.Create("Expression.Review.OtherSummary", ("affected", Projection.AffectedChapterCount), ("frames", Projection.FrameInformationChangedChapterCount), ("properties", Projection.Properties.Length)));
 
     public ExpressionPreviewProjection? Projection { get; private set; }
 
@@ -274,7 +282,11 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
 
     public bool ShowAllChapters
     {
-        get => showAllChapters;
+        get
+        {
+            return showAllChapters;
+        }
+
         set
         {
             if (SetProperty(ref showAllChapters, value))
@@ -286,7 +298,11 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
 
     public bool ShowFrames
     {
-        get => showFrames;
+        get
+        {
+            return showFrames;
+        }
+
         set
         {
             if (SetProperty(ref showFrames, value))
@@ -583,27 +599,33 @@ public sealed class ExpressionToolViewModel : ObservableViewModel, IDisposable
             return;
         }
 
-        var path = await filePicker.PickLuaExpressionScriptAsync(cancellationToken);
-        if (string.IsNullOrWhiteSpace(path))
+        var document = await filePicker.PickLuaExpressionScriptAsync(cancellationToken);
+        if (document is null)
         {
             return;
         }
 
         try
         {
-            Expression = await File.ReadAllTextAsync(path, cancellationToken);
-            ExpressionSourceName = Path.GetFileName(path);
+            var script = ChapterTextDocumentReader.Decode(document);
+            script = string.IsNullOrWhiteSpace(script) ? "t" : script;
+            var diagnostic = expressionSession.ValidateLuaExpressionScript(script, logDiagnostics: true);
+            if (diagnostic is not null)
+            {
+                StatusText = expressionSession.FormatDiagnosticForDisplay(diagnostic);
+                return;
+            }
+
+            Expression = script;
+            ExpressionSourceName = document.FileName;
             SelectedPresetIndex = -1;
-            var diagnostic = expressionSession.ValidateLuaExpressionScript(Expression, logDiagnostics: true);
-            StatusText = diagnostic is null
-                ? expressionSession.Localizer.Format(LocalizedMessage.Create(
-                    "Status.LuaExpressionScriptLoaded", ("path", ExpressionSourceName)))
-                : expressionSession.FormatDiagnosticForDisplay(diagnostic);
+            StatusText = expressionSession.Localizer.Format(LocalizedMessage.Create(
+                "Status.LuaExpressionScriptLoaded", ("path", ExpressionSourceName)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             StatusText = expressionSession.Localizer.Format(
-                LocalizedMessage.Create("Status.LuaExpressionScriptLoadFailed", ("path", Path.GetFileName(path))));
+                LocalizedMessage.Create("Status.LuaExpressionScriptLoadFailed", ("path", document.FileName)));
         }
     }
 }

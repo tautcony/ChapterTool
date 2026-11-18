@@ -85,9 +85,7 @@ public sealed class CanonicalCandidateTests
     {
         var id = ChapterTrackId.New();
         var chapter = new EditableChapter(ChapterId.New(), 1, startTicks, "A", EndTicks: startTicks == long.MaxValue - 1 ? long.MaxValue : Math.Max(startTicks, 10_000_000));
-        var segments = withSegment
-            ? new[] { EditableChapterSegment.Create(id, "source", "Source", 0, ChapterDuration.FromTicks(durationTicks), rate,
-                ChapterImportFormat.Mpls, "source.mpls", sourceFrameRate: FrameRateValue.Unknown) } : [];
+        var segments = withSegment ? new[] { EditableChapterSegment.Create(id, "source", "Source", 0, ChapterDuration.FromTicks(durationTicks), rate, ChapterImportFormat.Mpls, "source.mpls", sourceFrameRate: FrameRateValue.Unknown) } : [];
         return new EditableChapterDocument(ChapterDocumentId.New(), "Title", "source", ChapterImportFormat.Mpls,
             ChapterDuration.FromTicks(durationTicks), [new EditableChapterTrack(id, "Track", [chapter], segments, rate)]);
     }

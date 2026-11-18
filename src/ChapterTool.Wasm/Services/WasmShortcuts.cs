@@ -56,24 +56,22 @@ public static class WasmShortcuts
     public static IReadOnlyDictionary<string, string> Bindings(ShortcutSettings settings)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var activeMapping = ShortcutMapping.Resolve(settings);
         foreach (var action in ShortcutCatalog.All)
         {
-            if (action.IsEditable && settings.TryGetValue(action.Id, out var gesture) && gesture.Length > 0)
+            foreach (var gesture in activeMapping.GesturesForAction(action.Id))
             {
                 result.TryAdd(gesture, action.Id);
-                if (gesture.StartsWith("Ctrl+", StringComparison.Ordinal))
-                {
-                    result.TryAdd("Meta+" + gesture[5..], action.Id);
-                }
-            }
-            foreach (var fixedGesture in action.FixedGestures)
-            {
-                result[fixedGesture] = action.Id;
             }
         }
-        result.TryAdd("F9", "refresh-rows");
         return result;
     }
+
+    public static string[] Gestures(ShortcutMapping activeMapping) =>
+        ShortcutCatalog.All
+            .SelectMany(action => activeMapping.GesturesForAction(action.Id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     public static string Gesture(string key, bool ctrl, bool alt, bool meta, bool shift)
     {

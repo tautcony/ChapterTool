@@ -3,6 +3,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.Views.Controls;
 using ChapterTool.Core.Exporting;
@@ -13,6 +15,66 @@ namespace ChapterTool.Avalonia.Headless.Tests.Headless;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class MainWindowInteractionHeadlessTests
 {
+    [AvaloniaFact]
+    public async Task Template_picker_cancellation_preserves_draft_and_document_selection_loads_content()
+    {
+        using var host = new MainWindowHeadlessTestHost();
+        await host.LoadAsync("movie.txt");
+        host.ViewModel.ChapterNameTemplateText = "Keep this draft";
+        host.ViewModel.ChapterNameTemplateStatus = "keep.txt";
+        host.ViewModel.ChapterNameModeIndex = 2;
+
+        host.FilePickerService.ChapterNameTemplate = null;
+        await host.MainView.LoadChapterNameTemplateCommand.ExecuteAsync();
+
+        Assert.Equal("Keep this draft", host.ViewModel.ChapterNameTemplateText);
+        Assert.Equal("keep.txt", host.ViewModel.ChapterNameTemplateStatus);
+
+        host.FilePickerService.ChapterNameTemplate = new ChapterTextDocument("names.txt", "Opening"u8.ToArray());
+        await host.MainView.LoadChapterNameTemplateCommand.ExecuteAsync();
+
+        Assert.Equal("Opening", host.ViewModel.ChapterNameTemplateText);
+        Assert.True(host.ViewModel.IsContentPreviewPending);
+    }
+
+    [AvaloniaFact]
+    public async Task Lua_picker_loads_selected_content_and_rejects_invalid_encoding()
+    {
+        using var host = new MainWindowHeadlessTestHost();
+        await host.LoadAsync("movie.txt");
+        host.ViewModel.Expression = "t + 1";
+        host.ViewModel.ExpressionSourceName = "previous.lua";
+        host.FilePickerService.LuaExpressionScript = null;
+
+        await host.MainView.LoadLuaExpressionScriptCommand.ExecuteAsync();
+
+        Assert.Equal("t + 1", host.ViewModel.Expression);
+        Assert.Equal("previous.lua", host.ViewModel.ExpressionSourceName);
+
+        host.FilePickerService.LuaExpressionScript = new ChapterTextDocument("script.lua", "t + 2"u8.ToArray());
+
+        await host.MainView.LoadLuaExpressionScriptCommand.ExecuteAsync();
+
+        Assert.Equal("t + 2", host.ViewModel.Expression);
+        Assert.Equal("script.lua", host.ViewModel.ExpressionSourceName);
+
+        host.FilePickerService.LuaExpressionScript = new ChapterTextDocument("invalid.lua", [0xC3, 0x28]);
+        await host.MainView.LoadLuaExpressionScriptCommand.ExecuteAsync();
+
+        Assert.Equal("t + 2", host.ViewModel.Expression);
+        Assert.Equal("script.lua", host.ViewModel.ExpressionSourceName);
+        Assert.Contains("could not be decoded", host.ViewModel.StatusText, StringComparison.Ordinal);
+
+        var editor = host.RequiredControl<ExpressionEditor>("ExpressionBox");
+        editor.Text = "t +";
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+
+        Assert.True(editor.HasDiagnostic);
+        var positioned = Assert.Single(editor.AuthoringService!.Analyze(editor.Text, editor.Text.Length).Diagnostics);
+        Assert.Equal(2, positioned.Start);
+        Assert.Equal(1, positioned.Length);
+    }
+
     [AvaloniaTheory]
     [InlineData("zh-CN")]
     [InlineData("en-US")]
@@ -77,6 +139,51 @@ public sealed class MainWindowInteractionHeadlessTests
         await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
 
         Assert.Contains(host.ViewModel.Rows, row => row.TimeText.StartsWith("00:00:10", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task Meta_undo_and_redo_use_the_focused_grid_text_box_stack()
+    {
+        using var host = new MainWindowHeadlessTestHost(MainWindowHeadlessTestHost.ImportResult(
+            "movie.txt",
+            MainWindowHeadlessTestHost.Entry(ChapterImportFormat.Ogm, "movie.txt", "Opening")));
+        await host.LayoutAsync();
+        await host.LoadAsync("movie.txt");
+
+        var grid = host.RequiredControl<DataGrid>("ChapterGrid");
+        var nameColumn = Assert.Single(grid.Columns, column =>
+            string.Equals(column.Tag?.ToString(), ChapterGridColumnIds.Name, StringComparison.Ordinal));
+        var row = host.ViewModel.Rows[0];
+        var historyHead = Assert.Single(host.ViewModel.HistoryEntries, entry => entry.IsCurrent).Id;
+        grid.SelectedItem = row;
+        grid.CurrentColumn = nameColumn;
+        grid.Focus();
+        host.Window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, string.Empty);
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+
+        var editor = grid.GetVisualDescendants()
+            .OfType<TextBox>()
+            .Single(textBox => textBox.Classes.Contains("gridEditor"));
+        editor.Focus();
+        editor.SelectAll();
+        host.Window.KeyTextInput("Edited opening");
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+        Assert.Equal("Edited opening", editor.Text);
+
+        host.Window.KeyPress(Key.Z, RawInputModifiers.Meta, PhysicalKey.Z, "z");
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+        Assert.Equal("Opening", editor.Text);
+        Assert.Equal(historyHead, Assert.Single(host.ViewModel.HistoryEntries, entry => entry.IsCurrent).Id);
+
+        host.Window.KeyPress(Key.Z, RawInputModifiers.Meta | RawInputModifiers.Shift, PhysicalKey.Z, "Z");
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+        Assert.Equal("Edited opening", editor.Text);
+        Assert.Equal(historyHead, Assert.Single(host.ViewModel.HistoryEntries, entry => entry.IsCurrent).Id);
+
+        host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, string.Empty);
+        await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+        Assert.Equal("Edited opening", row.Name);
+        Assert.NotEqual(historyHead, Assert.Single(host.ViewModel.HistoryEntries, entry => entry.IsCurrent).Id);
     }
 
     [AvaloniaFact]
@@ -147,6 +254,33 @@ public sealed class MainWindowInteractionHeadlessTests
         Assert.True(MainWindowHeadlessTestHost.RequiredMenuItem(grid, "DeleteMenuItem").IsEnabled);
         Assert.NotNull(MainWindowHeadlessTestHost.RequiredMenuItem(grid, "ZonesMenuItem").Command);
         Assert.NotNull(MainWindowHeadlessTestHost.RequiredMenuItem(grid, "ForwardShiftMenuItem").Command);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en-US", "Expression editor")]
+    [InlineData("zh-CN", "表达式")]
+    [InlineData("ja-JP", "式エディター")]
+    public async Task Expression_tool_is_reachable_from_the_localized_grid_context_menu(string culture, string title)
+    {
+        using var host = new MainWindowHeadlessTestHost(
+            MainWindowHeadlessTestHost.ImportResult(
+                "movie.txt",
+                MainWindowHeadlessTestHost.Entry(ChapterImportFormat.Ogm, "movie.txt", "Intro")),
+            localizer: new AppLocalizationManager(culture));
+        await host.LoadAsync("movie.txt");
+
+        var menuItem = MainWindowHeadlessTestHost.RequiredMenuItem(
+            host.RequiredControl<DataGrid>("ChapterGrid"),
+            "ExpressionToolMenuItem");
+
+        Assert.Equal(title, Assert.IsType<string>(menuItem.Header));
+        Assert.True(menuItem.IsEnabled);
+        Assert.Same(host.ViewModel.ExpressionCommand, menuItem.Command);
+
+        await host.ViewModel.ExpressionCommand.ExecuteAsync();
+
+        Assert.Equal("expression", Assert.Single(host.WindowService.Opened));
+        Assert.Single(host.WindowService.Requests);
     }
 
     [AvaloniaFact]

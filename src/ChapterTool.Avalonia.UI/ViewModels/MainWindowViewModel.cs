@@ -51,7 +51,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public MainWindowViewModel(AvaloniaHostComposition composition)
         : this(
-            Valid(composition).Workspace.LoadService,
+            Valid(composition).Workspace.SourceLoader,
             composition.Workspace.SaveService,
             composition.Workspace.EditingService,
             composition.Workspace.SegmentService,
@@ -78,7 +78,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
     }
 
     public MainWindowViewModel(
-        IChapterLoadService loadService,
+        IChapterSourceLoader sourceLoader,
         IChapterSaveService saveService,
         IChapterEditingService editingService,
         ChapterSegmentService segmentService,
@@ -95,7 +95,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
         IExpressionAuthoringService? expressionAuthoringService = null,
         IRuntimeCapabilities? capabilities = null)
     {
-        ArgumentNullException.ThrowIfNull(loadService);
+        ArgumentNullException.ThrowIfNull(sourceLoader);
         ArgumentNullException.ThrowIfNull(saveService);
         ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(segmentService);
@@ -132,7 +132,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
         // Production injects the composition-owned authoring service. The fallback shares this engine instance.
         ExpressionAuthoringService = expressionAuthoringService ?? new ExpressionAuthoringService(this.ExpressionEngine);
-        loadSaveWorkflow = new LoadSaveWorkflow(Workspace, loadService, saveService);
+        loadSaveWorkflow = new LoadSaveWorkflow(Workspace, saveService, sourceLoader);
         ClipEditingCoordinator = new ClipEditingCoordinator(Workspace, this.editingService, this.frameRateService);
         workspaceContentRows = new WorkspaceContentRows(Workspace, formatter);
         statusDiagnosticsPresenter = new StatusDiagnosticsPresenter(Localizer, logger, formatter, value => StatusText = value);
@@ -399,7 +399,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public ChapterExportFormat SaveFormat
     {
-        get => Workspace.ExportPreferences.Format;
+        get
+        {
+            return Workspace.ExportPreferences.Format;
+        }
+
         set
         {
             if (Workspace.ExportPreferences.SetFormat(value))
@@ -418,7 +422,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
             var index = ChapterExportFormats.IndexOf(SaveFormat);
             return Math.Max(0, index);
         }
-        set => SaveFormat = ChapterExportFormats.AtIndex(value);
+
+        set
+        {
+            SaveFormat = ChapterExportFormats.AtIndex(value);
+        }
     }
 
     public IReadOnlyList<string> SaveFormatOptions { get; } =
@@ -456,7 +464,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string XmlLanguage
     {
-        get => Workspace.ExportPreferences.XmlLanguage;
+        get
+        {
+            return Workspace.ExportPreferences.XmlLanguage;
+        }
+
         set
         {
             if (Workspace.ExportPreferences.SetXmlLanguage(value))
@@ -501,7 +513,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public bool AutoGenerateNames
     {
-        get => Workspace.OperationDrafts.AutoGenerateNames;
+        get
+        {
+            return Workspace.OperationDrafts.AutoGenerateNames;
+        }
+
         set
         {
             var previousTemplate = Workspace.OperationDrafts.UseTemplateNames;
@@ -523,7 +539,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public bool UseTemplateNames
     {
-        get => Workspace.OperationDrafts.UseTemplateNames;
+        get
+        {
+            return Workspace.OperationDrafts.UseTemplateNames;
+        }
+
         set
         {
             var previousAuto = Workspace.OperationDrafts.AutoGenerateNames;
@@ -545,7 +565,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string ChapterNameTemplateText
     {
-        get => Workspace.OperationDrafts.ChapterNameTemplateText;
+        get
+        {
+            return Workspace.OperationDrafts.ChapterNameTemplateText;
+        }
+
         set
         {
             if (Workspace.OperationDrafts.SetChapterNameTemplateText(value))
@@ -602,7 +626,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public int OrderShift
     {
-        get => Workspace.OperationDrafts.OrderShift;
+        get
+        {
+            return Workspace.OperationDrafts.OrderShift;
+        }
+
         set
         {
             if (Workspace.OperationDrafts.SetOrderShift(value))
@@ -617,7 +645,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string Expression
     {
-        get => Workspace.OperationDrafts.Expression;
+        get
+        {
+            return Workspace.OperationDrafts.Expression;
+        }
+
         set
         {
             if (Workspace.OperationDrafts.SetExpression(value))
@@ -630,7 +662,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string ExpressionPresetId
     {
-        get => Workspace.OperationDrafts.ExpressionPresetId;
+        get
+        {
+            return Workspace.OperationDrafts.ExpressionPresetId;
+        }
+
         set
         {
             if (Workspace.OperationDrafts.SetExpressionPresetId(value))
@@ -642,7 +678,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string ExpressionSourceName
     {
-        get => Workspace.OperationDrafts.ExpressionSourceName;
+        get
+        {
+            return Workspace.OperationDrafts.ExpressionSourceName;
+        }
+
         set
         {
             if (Workspace.OperationDrafts.SetExpressionSourceName(value))
@@ -654,7 +694,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public string? SaveDirectory
     {
-        get => Workspace.ExportPreferences.SaveDirectory;
+        get
+        {
+            return Workspace.ExportPreferences.SaveDirectory;
+        }
+
         internal set
         {
             if (Workspace.ExportPreferences.SetSaveDirectory(value))
@@ -721,13 +765,30 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
         }
     }
 
-    internal Func<CancellationToken, ValueTask<bool>>? SessionLossConfirmation { get; set; }
+    public Func<SessionReplacementRequest, CancellationToken, ValueTask<SessionReplacementResult>>? SessionReplacementConfirmation { get; set; }
 
     /// <summary>Asks the host before ending the current session.</summary>
-    public ValueTask<bool> ConfirmSessionLossAsync(CancellationToken cancellationToken) =>
-        SessionLossConfirmation is null
-            ? ValueTask.FromResult(true)
-            : SessionLossConfirmation(cancellationToken);
+    public ValueTask<SessionReplacementResult> ConfirmSessionReplacementAsync(
+        SessionReplacementRequest request,
+        CancellationToken cancellationToken) =>
+        SessionReplacementConfirmation is null
+            ? ValueTask.FromResult(new SessionReplacementResult(SessionReplacementAction.Continue))
+            : SessionReplacementConfirmation(request, cancellationToken);
+
+    private SessionReplacementRequest? CreateSessionReplacementRequest(ChapterSourceDocument source)
+    {
+        if (!RequiresSessionLossConfirmation)
+        {
+            return null;
+        }
+
+        var history = Workspace.ContentSession?.GetHistorySnapshot();
+        return new SessionReplacementRequest(
+            source.DisplayName,
+            history is not null && history.Nodes.Length > 1,
+            pendingContentPreview is not null,
+            HasUnexportedContent);
+    }
 
     /// <summary>Ends the current session and drops its host projections and drafts.</summary>
     public void EndDocumentSession()
@@ -823,7 +884,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public bool EmitBom
     {
-        get => Workspace.ExportPreferences.EmitBom;
+        get
+        {
+            return Workspace.ExportPreferences.EmitBom;
+        }
+
         internal set
         {
             if (Workspace.ExportPreferences.SetEmitBom(value))
@@ -835,7 +900,11 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
 
     public OutputTextEncoding OutputTextEncoding
     {
-        get => Workspace.ExportPreferences.TextEncoding;
+        get
+        {
+            return Workspace.ExportPreferences.TextEncoding;
+        }
+
         internal set
         {
             if (Workspace.ExportPreferences.SetTextEncoding(value))

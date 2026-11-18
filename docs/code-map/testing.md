@@ -29,6 +29,8 @@ Use ASD-STE100 principles in this document. Keep each sentence short and direct.
 - Avalonia Headless UI shell/interaction (separate process):
   - `tests/ChapterTool.Avalonia.Headless.Tests`
 
+`BrowserSettingsAdapterTests` verifies that a version-one Chinese language value reads as English in the browser runtime without rewriting storage. `BrowserStartupLocalizationHeadlessTests` opens Settings after browser startup and verifies that its shared resources stay in English. `BrowserStartupSettingsLoaderTests` verifies that startup keeps other version-one settings without writing them.
+
 DVD presentation coverage uses `tests/ChapterTool.Avalonia.Headless.Tests/Headless/DvdPresentationHeadlessTests.cs`. It verifies title selection, localized labels, diagnostic counts, and single-chapter text in three languages. It verifies the workflow at default, wide, and narrow window sizes. It writes review images under `artifacts/dvd-presentation/`. The images support visual review and do not replace workflow assertions.
 
 DVD timing coverage uses `tests/ChapterTool.Core.Tests/Importing/DvdNavTimingTests.cs`. Synthetic IFO and NAV packs verify VTS imports, VMG imports, and PTT recovery. Tests cover split VOB files, timestamp wrap, cell clock resets, missing or corrupt navigation data, cancellation, and complete-title fallback. Fractional NAV times must remain unchanged. Long IFO cell sequences compare numeric error against the legacy calculation. `DiscImporterTests` covers legacy timecode compatibility through 99 hours. `IfoImporterTests` checks known chapter frame counts in real IFO fixtures. The Headless DVD test verifies nominal-frame results and the unverified-timing diagnostic. These fixtures do not replace verification against a complete authored DVD.
@@ -56,7 +58,7 @@ Run the script suite with `python3 -m unittest discover -s scripts/ci/tests`.
 
 `packages/chaptertool/test/exact-api.test.ts` covers exact wire values through the public `ChapterTool` entry point. It checks lossless tick/rate values, malformed rates, and explicit operations. `scripts/ci/consumers/core-frame-rate.cs` covers compiled canonical Core APIs through the NuGet verification entry point.
 
-`tests/ChapterTool.Wasm.Tests/WasmFrameRateChoiceTests.cs` covers custom rate resolution and known authority under Auto. It checks localized selector labels, computation rates, ticks, and history during language changes. The custom values use the public Core rate service. The workspace language test uses its selectable catalog rate.
+`Headless/ExactFrameRateHeadlessTests.cs` in the Headless project covers frame-rate choice, known authority under Auto, selector state, frame display, ticks, and history. Browser E2E covers the rendered selector and editing workflow.
 
 Use `tests/ChapterTool.Core.Tests` when changing pure parsing, editing, transform, or export behavior.
 
@@ -69,20 +71,16 @@ Use `tests/ChapterTool.Core.Tests/Editing/ChapterContentCandidateBuilderTests.cs
 
 `tests/ChapterTool.Core.Tests/Session/SessionEditHistoryTests.cs` covers history branches, atomic operation metadata, cancellation, and deep-history allocation measurements. `SessionHistoryInspectionTests.cs` covers parent-relative inspection, stable identities, moves, property-only edits, root details, precise values, and resource failures. These tests verify that inspection does not publish a document or move the cursor.
 
-Use `tests/ChapterTool.Wasm.Tests` when you change the Blazor browser workspace, bounded byte input, browser settings, or browser export paths. The primary file is `tests/ChapterTool.Wasm.Tests/WasmWorkspaceTests.cs`. It covers browser history navigation, independent tab sessions, failed and canceled replacement, and export baselines. `tests/ChapterTool.Wasm.Tests/WasmBrowserShortcutGuardTests.cs` covers the browser shortcut guard.
+Use `tests/ChapterTool.Wasm.Tests` when you change browser startup, browser API adapters, font delivery, settings storage, or browser JavaScript modules. The project contains focused adapter and module contract tests. It does not contain a separate browser workspace model.
 
-Use `tests/ChapterTool.Wasm.E2E` for rendered Blazor workflows and browser boundaries. `specs/repeating-frame-display.spec.ts` verifies exact repetends, plain numeric editing, settings, and responsive frame previews. `specs/shortcut-hints-ux.spec.ts` verifies remapped and cleared hints, fixed aliases, browser key events, and native editor undo. The default configuration tests the prepared Release site at `/ChapterTool/`. The development configuration supports local diagnosis. Publish the app and run `npm run prepare:site` first. Then run `npm run typecheck` and `npm run test:e2e` from that test directory.
+Use `tests/ChapterTool.Wasm.E2E` for rendered Avalonia Browser workflows and browser boundaries. The default configuration tests a prepared Release publish at `/ChapterTool/`. The development configuration supports local diagnosis. Follow `tests/ChapterTool.Wasm.E2E/README.md` for publish, preparation, typecheck, and browser commands.
 
-`WasmContentParityTests` covers read-only candidates, cancellation, stale cell identities, repeated submission, and preference isolation. `WasmToolParityTests` covers shared shortcut defaults and filtered log export. `PortableUiParityTests` compares browser and Avalonia operation sequences through public APIs. `functional-parity.spec.ts` covers rendered cell drafts, shortcut settings, Lua authoring, filtered log actions, persistence failures, 1000-row editing, and five viewport sizes. Browser evidence is stored under `artifacts/wasm-e2e/`.
-
-`WasmMainOptionsParityTests` covers combined main-window candidates, display refresh, selection, stale drafts, atomic undo, and expression replay prevention on the current branch. `WasmHistoryParityTests` covers localized details, root rows, filters, and deferred direct-child redo choices. `WasmPortableToolParityTests` covers export validation, browser log records, and typed content comparisons. The matching browser workflows are in `main-window-parity.spec.ts`, `history-parity.spec.ts`, and `portable-tools-parity.spec.ts`. They also cover live settings rollback, dialog isolation, and 1000-row candidates.
+`tests/ChapterTool.Avalonia.Tests` covers shared ViewModel, composition, and platform-port behavior. `tests/ChapterTool.Avalonia.Headless.Tests` covers rendered interactions and layouts. `tests/ChapterTool.Wasm.E2E/specs` covers the same shared Avalonia UI in a real browser, including editing, history, settings, tools, imports, downloads, responsiveness, font cache, and performance acceptance. Browser evidence is stored under `artifacts/wasm-e2e/`.
 
 `specs/modal-layout.spec.ts` owns dialog geometry, focus, hit targets, draft cancellation, background isolation, and long-body scrolling. It includes viewport boundaries from 320 pixels through desktop widths. `specs/unified-editing.spec.ts` owns modal history branches, expression before/after review, composition, and commits.
 
 Expression dialog drafts must keep the background grid values and geometry unchanged. History entry selection inspects details. The restore action changes the document. Browser tests verify both boundaries through rendered workflows.
 
-`WasmDialogTests` covers dialog disposal after JavaScript runtime disconnection.
-`WasmWorkspaceTests` verifies canceled expression application.
 Cancellation must preserve content, history, and the candidate.
 The status must use the expression failure message.
 `functional-parity.spec.ts` verifies main preferences, editing, and downloads when browser storage writes fail.
@@ -100,9 +98,9 @@ CI runs Chromium and targeted WebKit regressions for affected pull requests. Ver
 
 Use `packages/chaptertool/test/chaptertool.test.ts` when you change the Node.js package entry point, TypeScript input conversion, or npm runtime packaging. Use `packages/chaptertool/test/api-loader.test.ts` when you change retryable .NET WebAssembly startup. Use `packages/chaptertool/test/core-api.test.ts` when you change the portable Core API mapping. Run `npm test` from `packages/chaptertool`. The command bundles the TypeScript source, checks its types, and generates `dist/` before Vitest runs the Node.js tests through the package export map. `packages/chaptertool/vitest.config.mjs` keeps the process-wide WebAssembly runtime in one test worker.
 
-`ChapterExportServiceTests.cs` covers pure serialization. `ChapterOutputProjectionServiceTests.cs` covers explicit content transforms before serialization. `WasmWorkspaceTests.cs` verifies applied content is exported once and failed expressions do not create partial history. `core-api.test.ts` verifies the Node.js package applies a transform explicitly and serialization does not replay it.
+`ChapterExportServiceTests.cs` covers pure serialization. `ChapterOutputProjectionServiceTests.cs` covers explicit content transforms before serialization. Browser E2E verifies downloads use the committed state. `core-api.test.ts` verifies the Node.js package applies a transform explicitly and serialization does not replay it.
 
-`tests/ChapterTool.Core.Tests/Session/ExpressionPreviewProjectorTests.cs` verifies typed candidate comparison, chapter and property effects, track scope, frame bases, and complete document equality. `tests/ChapterTool.Wasm.Tests/WasmWorkspaceTests.cs` covers expression preview freshness, exact-candidate commit, status, and undo/redo.
+`tests/ChapterTool.Core.Tests/Session/ExpressionPreviewProjectorTests.cs` verifies typed candidate comparison, chapter and property effects, track scope, frame bases, and complete document equality. Browser E2E verifies preview freshness, exact-candidate commit, visible status, and undo/redo.
 
 The `.NET 10 CI` workflow builds `dist/` once in the Node.js job. That job runs `npm run typecheck` and `npm run test:built` against this output. It then runs `npm run pack:verify` without lifecycle scripts. The pack check installs the generated tarball into a temporary consumer and calls `ChapterTool.import`. The `Publish to npm` workflow uses npm Trusted Publishing after a successful version tag run. Configure the GitHub Actions trusted publisher for this workflow and the `npm` environment on npmjs.com.
 
@@ -181,7 +179,6 @@ BDMV compatibility tests:
   - `tests/ChapterTool.Infrastructure.Tests/ChapterToolRuntimeCompositionTests.cs`
 - platform services:
   - `tests/ChapterTool.Infrastructure.Tests/PlatformServiceTests.cs`
-  - `tests/ChapterTool.Infrastructure.Tests/ApplicationLogPanelProviderTests.cs`
   - `tests/ChapterTool.Infrastructure.Tests/ApplicationLogFileExporterTests.cs`
 - settings persistence:
   - `tests/ChapterTool.Infrastructure.Tests/SettingsMigrationTests.cs`
@@ -218,7 +215,7 @@ Shortcut catalog and routing tests belong in `tests/ChapterTool.Avalonia.Tests`.
 
 `EmbeddedHistoryHeadlessTests` covers history inspection through the embedded host. It verifies footer bounds at 520x420 and 520x600. It also verifies content detachment and tool-state disposal on close.
 
-LogTool coverage is split by boundary. `LogToolViewModelTests` covers list-first projection, severity and text filters, compact summaries, explicit inspector selection, search highlights, flat structured properties, raw values, live updates, eviction handling, localization, and secondary command state. `tests/ChapterTool.Infrastructure.Tests/ApplicationLogPanelProviderTests.cs` covers append-order snapshots, minimum-level filtering, bounded retention, clear notifications, and concurrent access. `tests/ChapterTool.Infrastructure.Tests/ApplicationLogFileExporterTests.cs` covers UTF-8 JSON and CSV output, deterministic ordering, CSV quoting, output paths, and recoverable failures. `tests/ChapterTool.Avalonia.Headless.Tests/Headless/AuxiliaryToolHeadlessTests.cs` and `UiResourceResolutionHeadlessTests.cs` cover rendered list and inspector workflows, keyboard close behavior, responsive layouts, and locale resource resolution.
+LogTool coverage is split by boundary. `LogToolViewModelTests` covers list-first projection, severity and text filters, compact summaries, explicit inspector selection, search highlights, flat structured properties, raw values, live updates, eviction handling, localization, and secondary command state. `tests/ChapterTool.Avalonia.Tests/PlatformPorts/ApplicationLogPanelProviderTests.cs` covers append-order snapshots, minimum-level filtering, bounded retention, clear notifications, and concurrent access. `tests/ChapterTool.Infrastructure.Tests/ApplicationLogFileExporterTests.cs` covers UTF-8 JSON and CSV output, deterministic ordering, CSV quoting, output paths, and recoverable failures. `tests/ChapterTool.Avalonia.Headless.Tests/Headless/AuxiliaryToolHeadlessTests.cs` and `UiResourceResolutionHeadlessTests.cs` cover rendered list and inspector workflows, keyboard close behavior, responsive layouts, and locale resource resolution.
 - commands and services
   - `tests/ChapterTool.Avalonia.Tests/Commands/UiCommandTests.cs`
   - `tests/ChapterTool.Avalonia.Tests/Services/RuntimeChapterLoadServiceTests.cs`

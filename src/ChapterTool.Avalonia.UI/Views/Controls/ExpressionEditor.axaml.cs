@@ -177,7 +177,11 @@ public sealed partial class ExpressionEditor : UserControl
 
     public bool IsMultilineExpanded
     {
-        get => isMultilineExpanded;
+        get
+        {
+            return isMultilineExpanded;
+        }
+
         set
         {
             if (isMultilineExpanded == value)
@@ -341,6 +345,25 @@ public sealed partial class ExpressionEditor : UserControl
 
     private void OnEditorPreviewKeyDown(object? sender, KeyEventArgs args)
     {
+        if (args.Key == Key.Z && args.KeyModifiers.HasFlag(KeyModifiers.Meta))
+        {
+            var undoStack = editor.Document.UndoStack;
+            if (args.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                if (undoStack.CanRedo)
+                {
+                    undoStack.Redo();
+                }
+            }
+            else if (undoStack.CanUndo)
+            {
+                undoStack.Undo();
+            }
+
+            args.Handled = true;
+            return;
+        }
+
         HandleCompletionKeys(args);
     }
 

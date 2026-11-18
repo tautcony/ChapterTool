@@ -15,6 +15,14 @@ public interface IBrowserFileAccess
     ValueTask<BrowserFileHandle?> FromDropAsync(object drop, CancellationToken cancellationToken);
 
     ValueTask<byte[]> ReadAsync(BrowserFileHandle file, CancellationToken cancellationToken);
+
+    ValueTask ReleaseAsync(BrowserFileHandle file, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+}
+
+/// <summary>Opens a browser file picker with an optional format filter.</summary>
+public interface IBrowserFilePicker : IBrowserFileAccess
+{
+    ValueTask<BrowserFileHandle?> PickFileAsync(string accept, CancellationToken cancellationToken);
 }
 
 /// <summary>Converts browser file handles to bounded typed source documents.</summary>
@@ -22,11 +30,17 @@ public sealed class BrowserChapterSourcePicker(
     IBrowserFileAccess fileAccess,
     long maxBytes = PortableInputPolicy.MaxBytes) : IChapterSourcePicker
 {
+    public ValueTask<ChapterSourceReadResult> PickSourceResultAsync(CancellationToken cancellationToken) =>
+        ReadSourceAsync(() => fileAccess.PickAsync(cancellationToken), cancellationToken);
+
+    public ValueTask<ChapterSourceReadResult> FromDropResultAsync(object drop, CancellationToken cancellationToken) =>
+        ReadSourceAsync(() => fileAccess.FromDropAsync(drop, cancellationToken), cancellationToken);
+
     public ValueTask<ChapterSourceDocument?> PickSourceAsync(CancellationToken cancellationToken) =>
-        CreateSourceAsync(() => fileAccess.PickAsync(cancellationToken), cancellationToken);
+        GetSourceAsync(PickSourceResultAsync(cancellationToken));
 
     public ValueTask<ChapterSourceDocument?> FromDropAsync(object drop, CancellationToken cancellationToken) =>
-        CreateSourceAsync(() => fileAccess.FromDropAsync(drop, cancellationToken), cancellationToken);
+        GetSourceAsync(FromDropResultAsync(drop, cancellationToken));
 
     public async ValueTask<ChapterSourceReadResult> ReadSourceAsync(
         Func<ValueTask<BrowserFileHandle?>> acquire,
@@ -47,43 +61,48 @@ public sealed class BrowserChapterSourcePicker(
             return new ChapterSourceReadResult(null, []);
         }
 
-        if (file.Length <= 0)
-        {
-            return Failed(ChapterDiagnosticCode.InputEmpty, "The selected file is empty.", file.Name);
-        }
-
-        if (!PortableInputPolicy.IsWithinLimit(file.Length) || file.Length > maxBytes)
-        {
-            return Failed(ChapterDiagnosticCode.InputTooLarge, "The selected file exceeds the browser input limit.", file.Name);
-        }
-
         try
         {
-            var bytes = await fileAccess.ReadAsync(file, cancellationToken);
-            if (bytes.Length == 0)
+            if (file.Length <= 0)
             {
                 return Failed(ChapterDiagnosticCode.InputEmpty, "The selected file is empty.", file.Name);
             }
 
-            if (bytes.LongLength > maxBytes)
+            if (!PortableInputPolicy.IsWithinLimit(file.Length) || file.Length > maxBytes)
             {
                 return Failed(ChapterDiagnosticCode.InputTooLarge, "The selected file exceeds the browser input limit.", file.Name);
             }
 
-            return ChapterSourceReadResult.FromSource(new BufferedChapterSource(file.Name, bytes));
+            try
+            {
+                var bytes = await fileAccess.ReadAsync(file, cancellationToken);
+                if (bytes.Length == 0)
+                {
+                    return Failed(ChapterDiagnosticCode.InputEmpty, "The selected file is empty.", file.Name);
+                }
+
+                if (bytes.LongLength > maxBytes)
+                {
+                    return Failed(ChapterDiagnosticCode.InputTooLarge, "The selected file exceeds the browser input limit.", file.Name);
+                }
+
+                return ChapterSourceReadResult.FromSource(new BufferedChapterSource(file.Name, bytes));
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or UnauthorizedAccessException or IOException)
+            {
+                return Failed(ChapterDiagnosticCode.InputReadFailed, "The browser blocked the file read.", exception.Message);
+            }
         }
-        catch (Exception exception) when (exception is InvalidOperationException or UnauthorizedAccessException or IOException)
+        finally
         {
-            return Failed(ChapterDiagnosticCode.InputReadFailed, "The browser blocked the file read.", exception.Message);
+            await fileAccess.ReleaseAsync(file, CancellationToken.None);
         }
     }
 
-    private async ValueTask<ChapterSourceDocument?> CreateSourceAsync(
-        Func<ValueTask<BrowserFileHandle?>> acquire,
-        CancellationToken cancellationToken)
+    private static async ValueTask<ChapterSourceDocument?> GetSourceAsync(ValueTask<ChapterSourceReadResult> result)
     {
-        var result = await ReadSourceAsync(acquire, cancellationToken);
-        return result.Success ? result.Source : null;
+        var read = await result;
+        return read.Success ? read.Source : null;
     }
 
     private static ChapterSourceReadResult Failed(ChapterDiagnosticCode code, string message, string? details) =>

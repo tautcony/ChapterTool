@@ -3,7 +3,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const suiteDir = dirname(fileURLToPath(import.meta.url));
-const baseURL = 'http://127.0.0.1:5261/ChapterTool/';
+const baseURL = process.env.CHAPTERTOOL_E2E_BASE_URL ?? 'http://127.0.0.1:5261/ChapterTool/';
+process.env.CHAPTERTOOL_E2E_BASE_URL = baseURL;
+process.env.CHAPTERTOOL_E2E_PAGES_ARTIFACT = 'true';
 const runSuffix = process.env.E2E_RUN_NAME ? `-${process.env.E2E_RUN_NAME}` : '';
 
 export default defineConfig({

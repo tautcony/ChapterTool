@@ -22,11 +22,14 @@
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <Button Classes="flat" Content="{DynamicResource History.Undo}" Command="{Binding UndoCommand}"
+                AutomationProperties.AutomationId="History.Undo"
                 IsEnabled="{Binding CanUndo}" ToolTip.Tip="{Binding UndoDescription}" />
         <Button Classes="flat" Content="{DynamicResource History.Redo}" Command="{Binding RedoCommand}"
+                AutomationProperties.AutomationId="History.Redo"
                 IsEnabled="{Binding CanRedo}" ToolTip.Tip="{Binding RedoDescription}" />
         <ComboBox x:Name="WideRedoChoices" Width="180" ItemsSource="{Binding RedoChoices}" SelectedItem="{Binding SelectedRedoChoice, Mode=TwoWay}"
-                  IsVisible="{Binding HasAlternateRedoChoices}" AutomationProperties.Name="{DynamicResource History.RedoChoices}">
+                  IsVisible="{Binding HasAlternateRedoChoices}" AutomationProperties.AutomationId="History.RedoChoices"
+                  AutomationProperties.Name="{DynamicResource History.RedoChoices}">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="tools:HistoryRedoChoice">
               <StackPanel Orientation="Horizontal" Spacing="4">
@@ -37,7 +40,8 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
         <Button Classes="flat" Content="{DynamicResource History.RedoChoice}" Command="{Binding ChooseRedoBranchCommand}"
-                CommandParameter="{Binding SelectedRedoChoice.Id}" IsVisible="{Binding HasAlternateRedoChoices}" />
+                CommandParameter="{Binding SelectedRedoChoice.Id}" IsVisible="{Binding HasAlternateRedoChoices}"
+                AutomationProperties.AutomationId="History.RedoChoice" Click="OnRedoChoiceClick" />
         <Button x:Name="WideLocateCurrent" Classes="flat" Content="{DynamicResource History.LocateCurrent}" Command="{Binding LocateCurrentCommand}" Click="OnLocateCurrent" />
       </StackPanel>
     </Grid>
@@ -47,13 +51,13 @@
         <TextBlock Text="{Binding SessionLifetimeText}" TextWrapping="Wrap" MaxHeight="42" />
       </StackPanel>
       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-        <Button Classes="flat" Content="{DynamicResource History.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
-        <Button Classes="flat" Content="{DynamicResource History.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+        <Button Classes="flat" Content="{DynamicResource History.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" AutomationProperties.AutomationId="History.Undo" />
+        <Button Classes="flat" Content="{DynamicResource History.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" AutomationProperties.AutomationId="History.Redo" />
         <ComboBox x:Name="NarrowRedoChoices" Width="120" ItemsSource="{Binding RedoChoices}" SelectedItem="{Binding SelectedRedoChoice, Mode=TwoWay}"
                   IsVisible="{Binding HasAlternateRedoChoices}" AutomationProperties.Name="{DynamicResource History.RedoChoices}">
           <ComboBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryRedoChoice"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="★" IsVisible="{Binding IsPreferred}" /><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" /></StackPanel></DataTemplate></ComboBox.ItemTemplate>
         </ComboBox>
-        <Button Classes="flat" Content="{DynamicResource History.RedoChoice}" Command="{Binding ChooseRedoBranchCommand}" CommandParameter="{Binding SelectedRedoChoice.Id}" IsVisible="{Binding HasAlternateRedoChoices}" />
+        <Button Classes="flat" Content="{DynamicResource History.RedoChoice}" Command="{Binding ChooseRedoBranchCommand}" CommandParameter="{Binding SelectedRedoChoice.Id}" IsVisible="{Binding HasAlternateRedoChoices}" AutomationProperties.AutomationId="History.RedoChoice" Click="OnRedoChoiceClick" />
         <Button x:Name="NarrowLocateCurrent" Classes="flat" Content="{DynamicResource History.LocateCurrent}" Command="{Binding LocateCurrentCommand}" Click="OnLocateCurrent" />
       </StackPanel>
     </Grid>
@@ -72,7 +76,9 @@
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate x:DataType="vm:HistoryEntryViewModel" ItemsSource="{Binding Children}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36" AutomationProperties.Name="{Binding Title}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36"
+                  AutomationProperties.AutomationId="{Binding Id, StringFormat='History.Entry.{0}'}"
+                  AutomationProperties.Name="{Binding Title}">
               <TextBlock Grid.Column="0" Text="●" IsVisible="{Binding IsCurrent}" Foreground="{DynamicResource SystemAccentColor}"
                          AutomationProperties.Name="{DynamicResource History.Current}" />
               <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
@@ -96,9 +102,9 @@
             <TextBlock Text="{DynamicResource History.Loading}" IsVisible="{Binding IsLoadingDetails}" />
             <TextBlock Text="{Binding NavigationStatus}" IsVisible="{Binding HasNavigationStatus}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Details.RootDocument.Title}" IsVisible="{Binding IsRootDetails}" TextWrapping="Wrap" />
-            <ListBox x:Name="RootChapterList" ItemsSource="{Binding RootChapterRows}" IsVisible="{Binding HasRootChapterRows}" Height="220">
+            <ListBox x:Name="RootChapterList" ItemsSource="{Binding RootChapterRows}" IsVisible="{Binding HasRootChapterRows}" Height="220" AutomationProperties.AutomationId="History.RootChapterList">
               <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryRootChapterRow"><Grid ColumnDefinitions="Auto,Auto,*,Auto,*" ColumnSpacing="8" MinHeight="32"><SelectableTextBlock Grid.Column="0" Text="{Binding TrackName}" /><SelectableTextBlock Grid.Column="1" Text="{Binding DisplayNumber}" /><SelectableTextBlock Grid.Column="2" Text="{Binding Name}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Column="3" Text="{Binding StartTime}" /><SelectableTextBlock Grid.Column="4" Text="{Binding FramesInfo}" TextWrapping="Wrap" /></Grid></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryRootChapterRow"><Grid ColumnDefinitions="Auto,Auto,*,Auto,*" ColumnSpacing="8" MinHeight="32"><SelectableTextBlock Grid.Column="0" Text="{Binding TrackName}" AutomationProperties.Name="{Binding TrackName}" /><SelectableTextBlock Grid.Column="1" Text="{Binding DisplayNumber}" AutomationProperties.Name="{Binding DisplayNumber}" /><SelectableTextBlock Grid.Column="2" Text="{Binding Name}" TextWrapping="Wrap" AutomationProperties.Name="{Binding Name}" /><SelectableTextBlock Grid.Column="3" Text="{Binding StartTime}" AutomationProperties.Name="{Binding StartTime}" /><SelectableTextBlock Grid.Column="4" Text="{Binding FramesInfo}" TextWrapping="Wrap" AutomationProperties.Name="{Binding FramesInfo}" /></Grid></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <TextBlock Text="{Binding EffectSummary}" IsVisible="{Binding HasEffectSummary}" TextWrapping="Wrap" />
             <TextBlock Text="{DynamicResource History.Parameters}" Classes="toolLabel" IsVisible="{Binding HasParameters}" />
@@ -112,27 +118,31 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ComboBox ItemsSource="{Binding ChangeFilters}" SelectedItem="{Binding SelectedChangeFilter}" IsVisible="{Binding HasChanges}" />
+            <ComboBox ItemsSource="{Binding ChangeFilters}" SelectedItem="{Binding SelectedChangeFilter}" IsVisible="{Binding HasChanges}"
+                      AutomationProperties.AutomationId="History.ChangeFilter"
+                      AutomationProperties.Name="{DynamicResource History.Changes}" />
             <TextBlock Text="{DynamicResource History.NoFilteredChanges}" IsVisible="{Binding HasNoVisibleChanges}" />
             <Grid ColumnDefinitions="*,*,*,Auto" IsVisible="{Binding HasVisibleChanges}"><TextBlock Grid.Column="0" Text="{DynamicResource History.FieldHeader}" /><TextBlock Grid.Column="1" Text="{DynamicResource History.BeforeHeader}" /><TextBlock Grid.Column="2" Text="{DynamicResource History.AfterHeader}" /><TextBlock Grid.Column="3" Text="{DynamicResource History.DeltaHeader}" IsVisible="{Binding HasDeltas}" /></Grid>
             </StackPanel>
           </ScrollViewer>
-          <ListBox x:Name="HistoryChanges" Grid.Row="1" ItemsSource="{Binding VisibleChangeGroups}" IsVisible="{Binding HasVisibleChanges}">
+          <ListBox x:Name="HistoryChanges" Grid.Row="1" ItemsSource="{Binding VisibleChangeGroups}" IsVisible="{Binding HasVisibleChanges}" AutomationProperties.AutomationId="History.HistoryChanges">
             <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-            <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryChangeGroup"><Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="{Binding ObjectLabel}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Field}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BeforeText}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AfterText}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="3" Text="{Binding DeltaText}" TextWrapping="Wrap" /></Grid></DataTemplate></ListBox.ItemTemplate>
+            <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryChangeGroup"><Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="{Binding ObjectLabel}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ObjectLabel}" /><SelectableTextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Field}" TextWrapping="Wrap" AutomationProperties.Name="{Binding Field}" /><SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BeforeText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding BeforeText}" /><SelectableTextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AfterText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding AfterText}" /><SelectableTextBlock Grid.Row="1" Grid.Column="3" Text="{Binding DeltaText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DeltaText}" /></Grid></DataTemplate></ListBox.ItemTemplate>
           </ListBox>
         </Grid>
       </Border>
     </Grid>
     <TabControl Grid.Row="1" SelectedIndex="{Binding NarrowPageIndex, Mode=TwoWay}" IsVisible="{Binding IsNarrowLayout}">
-      <TabItem Header="{DynamicResource History.HistoryPage}">
+      <TabItem Header="{DynamicResource History.HistoryPage}" AutomationProperties.AutomationId="History.HistoryTab">
         <TreeView x:Name="NarrowHistoryEntries" Focusable="True" AutoScrollToSelectedItem="True" ItemsSource="{Binding TreeRoots}" SelectionChanged="OnSelectionChanged"
                   Background="{DynamicResource Brush.Contents}" SelectedItem="{Binding SelectedEntry, Mode=OneWay}"
                   AutomationProperties.AutomationId="NarrowHistoryEntries">
           <TreeView.Styles><Style Selector="TreeViewItem" x:DataType="vm:HistoryEntryViewModel"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /></Style></TreeView.Styles>
           <TreeView.ItemTemplate>
             <TreeDataTemplate x:DataType="vm:HistoryEntryViewModel" ItemsSource="{Binding Children}">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36" AutomationProperties.Name="{Binding Title}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36"
+                    AutomationProperties.AutomationId="{Binding Id, StringFormat='History.Entry.{0}'}"
+                    AutomationProperties.Name="{Binding Title}">
                 <TextBlock Grid.Column="0" Text="●" IsVisible="{Binding IsCurrent}" Foreground="{DynamicResource SystemAccentColor}"
                            AutomationProperties.Name="{DynamicResource History.Current}" />
                 <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
@@ -141,7 +151,7 @@
           </TreeView.ItemTemplate>
         </TreeView>
       </TabItem>
-      <TabItem Header="{DynamicResource History.DetailsPage}">
+      <TabItem Header="{DynamicResource History.DetailsPage}" AutomationProperties.AutomationId="History.DetailsTab">
         <Grid RowDefinitions="*,Auto">
           <Grid Grid.Row="0" RowDefinitions="Auto,*" RowSpacing="8">
             <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
@@ -155,33 +165,37 @@
             <TextBlock Text="{Binding NavigationStatus}" IsVisible="{Binding HasNavigationStatus}" TextWrapping="Wrap" />
             <TextBlock x:Name="NarrowPendingPreviewNotice" Text="{DynamicResource History.PendingPreviewNotice}" IsVisible="{Binding HasPendingPreview}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Details.RootDocument.Title}" IsVisible="{Binding IsRootDetails}" TextWrapping="Wrap" />
-            <ListBox x:Name="NarrowRootChapterList" ItemsSource="{Binding RootChapterRows}" IsVisible="{Binding HasRootChapterRows}" Height="180">
+            <ListBox x:Name="NarrowRootChapterList" ItemsSource="{Binding RootChapterRows}" IsVisible="{Binding HasRootChapterRows}" Height="180" AutomationProperties.AutomationId="History.RootChapterList">
               <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryRootChapterRow"><StackPanel Spacing="2"><SelectableTextBlock Text="{Binding TrackName}" /><SelectableTextBlock Text="{Binding DisplayNumber}" /><SelectableTextBlock Text="{Binding Name}" TextWrapping="Wrap" /><SelectableTextBlock Text="{Binding StartTime}" /><SelectableTextBlock Text="{Binding FramesInfo}" TextWrapping="Wrap" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryRootChapterRow"><StackPanel Spacing="2"><SelectableTextBlock Text="{Binding TrackName}" AutomationProperties.Name="{Binding TrackName}" /><SelectableTextBlock Text="{Binding DisplayNumber}" AutomationProperties.Name="{Binding DisplayNumber}" /><SelectableTextBlock Text="{Binding Name}" TextWrapping="Wrap" AutomationProperties.Name="{Binding Name}" /><SelectableTextBlock Text="{Binding StartTime}" AutomationProperties.Name="{Binding StartTime}" /><SelectableTextBlock Text="{Binding FramesInfo}" TextWrapping="Wrap" AutomationProperties.Name="{Binding FramesInfo}" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <TextBlock Text="{Binding EffectSummary}" IsVisible="{Binding HasEffectSummary}" TextWrapping="Wrap" />
             <TextBlock Text="{DynamicResource History.Parameters}" Classes="toolLabel" IsVisible="{Binding HasParameters}" />
             <ItemsControl ItemsSource="{Binding Parameters}" IsVisible="{Binding HasParameters}">
               <ItemsControl.ItemTemplate><DataTemplate x:DataType="tools:HistoryParameterRow"><StackPanel Spacing="2"><TextBlock Text="{Binding Name}" /><TextBlock Text="{Binding Value}" TextWrapping="Wrap" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ComboBox ItemsSource="{Binding ChangeFilters}" SelectedItem="{Binding SelectedChangeFilter}" IsVisible="{Binding HasChanges}" />
+            <ComboBox ItemsSource="{Binding ChangeFilters}" SelectedItem="{Binding SelectedChangeFilter}" IsVisible="{Binding HasChanges}"
+                      AutomationProperties.AutomationId="History.ChangeFilter"
+                      AutomationProperties.Name="{DynamicResource History.Changes}" />
             <TextBlock Text="{DynamicResource History.NoFilteredChanges}" IsVisible="{Binding HasNoVisibleChanges}" />
             <Grid ColumnDefinitions="*,*,*,Auto" IsVisible="{Binding HasVisibleChanges}"><TextBlock Grid.Column="0" Text="{DynamicResource History.FieldHeader}" /><TextBlock Grid.Column="1" Text="{DynamicResource History.BeforeHeader}" /><TextBlock Grid.Column="2" Text="{DynamicResource History.AfterHeader}" /><TextBlock Grid.Column="3" Text="{DynamicResource History.DeltaHeader}" IsVisible="{Binding HasDeltas}" /></Grid>
               </StackPanel>
             </ScrollViewer>
-            <ListBox Grid.Row="1" ItemsSource="{Binding VisibleChangeGroups}" IsVisible="{Binding HasVisibleChanges}">
+            <ListBox Grid.Row="1" ItemsSource="{Binding VisibleChangeGroups}" IsVisible="{Binding HasVisibleChanges}" AutomationProperties.AutomationId="History.HistoryChanges">
               <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryChangeGroup"><Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="{Binding ObjectLabel}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Field}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BeforeText}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AfterText}" TextWrapping="Wrap" /><SelectableTextBlock Grid.Row="1" Grid.Column="3" Text="{Binding DeltaText}" TextWrapping="Wrap" /></Grid></DataTemplate></ListBox.ItemTemplate>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="tools:HistoryChangeGroup"><Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,4"><SelectableTextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="{Binding ObjectLabel}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ObjectLabel}" /><SelectableTextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Field}" TextWrapping="Wrap" AutomationProperties.Name="{Binding Field}" /><SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BeforeText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding BeforeText}" /><SelectableTextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AfterText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding AfterText}" /><SelectableTextBlock Grid.Row="1" Grid.Column="3" Text="{Binding DeltaText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DeltaText}" /></Grid></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
           </Grid>
-          <Button x:Name="NarrowRestore" Grid.Row="1" Classes="flat primary" HorizontalAlignment="Right" Content="{DynamicResource History.Restore}" Command="{Binding RestoreCommand}" CommandParameter="{Binding SelectedEntry.Id}" Margin="8" />
+          <Button x:Name="NarrowRestore" Grid.Row="1" Classes="flat primary" HorizontalAlignment="Right" Content="{DynamicResource History.Restore}" Command="{Binding RestoreCommand}" CommandParameter="{Binding SelectedEntry.Id}" Click="OnRestoreClick" Margin="8"
+                  AutomationProperties.AutomationId="History.Restore" AutomationProperties.Name="{DynamicResource History.Restore}" />
         </Grid>
       </TabItem>
     </TabControl>
     <Border Grid.Row="2" Classes="toolFooter">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button x:Name="WideRestore" Classes="flat primary" Content="{DynamicResource History.Restore}" Command="{Binding RestoreCommand}"
-                CommandParameter="{Binding SelectedEntry.Id}" IsVisible="{Binding IsWideLayout}" />
+        <Button x:Name="WideRestore" Classes="flat primary" Content="{DynamicResource History.Restore}" Command="{Binding RestoreCommand}" Click="OnRestoreClick"
+                CommandParameter="{Binding SelectedEntry.Id}" IsVisible="{Binding IsWideLayout}"
+                AutomationProperties.AutomationId="History.Restore" AutomationProperties.Name="{DynamicResource History.Restore}" />
         <Button Classes="flat" Content="{DynamicResource History.Close}" Command="{Binding CloseCommand}" />
       </StackPanel>
     </Border>

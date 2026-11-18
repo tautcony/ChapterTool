@@ -1,14 +1,14 @@
+using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using ChapterTool.Avalonia.UI.PlatformPorts.SessionPorts;
+using ChapterTool.Contracts.PlatformPorts;
 using ChapterTool.Core.Exporting;
 
 namespace ChapterTool.Avalonia.UI.ViewModels.Tools;
 
 public sealed class TextToolViewModel : ObservableViewModel
 {
-    private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
-
     private readonly Func<string> refreshText;
     private readonly TextToolOptions options;
     private string text;
@@ -33,24 +33,43 @@ public sealed class TextToolViewModel : ObservableViewModel
             Text = string.Empty;
             return ValueTask.CompletedTask;
         }, _ => this.options.ClearAction is not null);
+        CopyCommand = new UiCommand(
+            async (_, cancellationToken) =>
+            {
+                if (this.options.Clipboard is not null && !string.IsNullOrWhiteSpace(Text))
+                {
+                    await this.options.Clipboard.SetTextAsync(Text, cancellationToken);
+                }
+            },
+            _ => this.options.Clipboard is not null && !string.IsNullOrWhiteSpace(Text));
+        CopyCommand.ErrorHandler = this.options.ErrorHandler;
 
     }
 
     public string Text
     {
-        get => text;
+        get
+        {
+            return text;
+        }
+
         private set
         {
             if (SetProperty(ref text, value))
             {
                 Lines = BuildLines(value, Kind);
+                CopyCommand?.RaiseCanExecuteChanged();
             }
         }
     }
 
     public TextToolKind Kind
     {
-        get => kind;
+        get
+        {
+            return kind;
+        }
+
         private set
         {
             if (SetProperty(ref kind, value))
@@ -70,7 +89,11 @@ public sealed class TextToolViewModel : ObservableViewModel
 
     public int SelectedFormatIndex
     {
-        get => options.FormatSelector?.SelectedIndex ?? -1;
+        get
+        {
+            return options.FormatSelector?.SelectedIndex ?? -1;
+        }
+
         set
         {
             var selector = options.FormatSelector;
@@ -97,6 +120,8 @@ public sealed class TextToolViewModel : ObservableViewModel
 
     public UiCommand ClearCommand { get; }
 
+    public UiCommand CopyCommand { get; }
+
     private static string Format(string text, TextToolKind kind)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -108,9 +133,7 @@ public sealed class TextToolViewModel : ObservableViewModel
         {
             return kind switch
             {
-                TextToolKind.Json => JsonSerializer.Serialize(
-                    JsonSerializer.Deserialize<JsonElement>(text),
-                    IndentedJsonOptions),
+                TextToolKind.Json => FormatJson(text),
                 TextToolKind.Xml => XDocument.Parse(text).ToString(SaveOptions.None),
                 _ => text
             };
@@ -123,6 +146,18 @@ public sealed class TextToolViewModel : ObservableViewModel
         {
             return text;
         }
+    }
+
+    private static string FormatJson(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            document.RootElement.WriteTo(writer);
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     private static IReadOnlyList<TextToolLineViewModel> BuildLines(string text, TextToolKind kind)
@@ -285,6 +320,8 @@ public sealed class TextToolOptions
     public TextToolFormatSelector? FormatSelector { get; init; }
 
     public Func<Exception, ValueTask>? ErrorHandler { get; init; }
+
+    public IClipboardService? Clipboard { get; init; }
 }
 
 public sealed class TextToolFormatSelector(IExportPreferencePort exportPreferences)

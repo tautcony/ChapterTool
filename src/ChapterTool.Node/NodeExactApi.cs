@@ -24,14 +24,27 @@ public static partial class NodeApi
         }
 
         var imported = ChapterService.ImportAsync(fileName, Convert.FromBase64String(contentBase64)).GetAwaiter().GetResult();
-        return new ExactImportResponse(imported.Success, imported.IsPartial,
-            [.. imported.Groups.Select(group => new ExactImportGroup(group.SourcePath,
-                [.. group.Entries.Select(entry => new ExactImportEntry(entry.Id, entry.DisplayName,
-                    ToExactSet(entry.ChapterSet, entry.ChapterSet.DurationIsKnown ? TickText(entry.ChapterSet.Duration.Ticks) : null,
-                        [.. entry.Segments.Select(ToExactSegment)]), entry.CanCombine,
-                    entry.ReferencedMediaFiles?.Select(static media => new NodeReferencedMediaFile(media.DisplayName, media.RelativePath, media.AbsolutePath)).ToArray(),
-                    entry.MediaTracks?.Select(static track => new NodeImportMediaTrack(track.Kind, track.Summary, track.Codec, track.Format,
-                        track.Language, track.Channels, track.SampleRate, track.AspectRatio)).ToArray()))], group.DefaultEntryIndex))],
+        var groups = imported.Groups.Select(group =>
+        {
+            var entries = group.Entries.Select(entry =>
+            {
+                var segments = entry.Segments.Select(ToExactSegment).ToArray();
+                var mediaFiles = entry.ReferencedMediaFiles?.Select(static media => new NodeReferencedMediaFile(media.DisplayName, media.RelativePath, media.AbsolutePath)).ToArray();
+                var mediaTracks = entry.MediaTracks?.Select(static track => new NodeImportMediaTrack(track.Kind, track.Summary, track.Codec, track.Format, track.Language, track.Channels, track.SampleRate, track.AspectRatio)).ToArray();
+                return new ExactImportEntry(
+                    entry.Id,
+                    entry.DisplayName,
+                    ToExactSet(entry.ChapterSet, entry.ChapterSet.DurationIsKnown ? TickText(entry.ChapterSet.Duration.Ticks) : null, segments),
+                    entry.CanCombine,
+                    mediaFiles,
+                    mediaTracks);
+            }).ToArray();
+            return new ExactImportGroup(group.SourcePath, entries, group.DefaultEntryIndex);
+        }).ToArray();
+        return new ExactImportResponse(
+            imported.Success,
+            imported.IsPartial,
+            groups,
             [.. imported.Diagnostics.Select(ToDiagnostic)]);
     }, diagnostics => new ExactImportResponse(false, false, [], diagnostics), NodeJsonContext.Default.ExactImportResponse);
 
@@ -176,8 +189,7 @@ public static partial class NodeApi
         var input = JsonSerializer.Deserialize(existingJson, NodeJsonContext.Default.ExactImportGroup)
             ?? throw new ArgumentException("Import group is missing.");
         var existing = FromExactGroup(input);
-        var appended = appendedJson is null ? null : JsonSerializer.Deserialize(appendedJson, NodeJsonContext.Default.ExactImportGroup)
-            ?? throw new ArgumentException("Appended group is missing.");
+        var appended = appendedJson is null ? null : JsonSerializer.Deserialize(appendedJson, NodeJsonContext.Default.ExactImportGroup) ?? throw new ArgumentException("Appended group is missing.");
         var result = appended is null ? ChapterSegmentService.Combine(existing) : ChapterSegmentService.Append(existing, FromExactGroup(appended));
         var entries = input.Entries.Concat(appended?.Entries ?? []).ToArray();
 
@@ -187,11 +199,14 @@ public static partial class NodeApi
             hasDuration ? TickText(result.ChapterSet.Duration.Ticks) : null), [.. result.Diagnostics.Select(ToDiagnostic)]);
     }, diagnostics => new ExactContentResponse(false, null, diagnostics), NodeJsonContext.Default.ExactContentResponse);
 
-    private static ChapterImportSource FromExactGroup(ExactImportGroup group) => new(group.SourcePath,
-        [.. group.Entries.Select(entry => new ChapterImportEntry(entry.Id, entry.DisplayName, FromExactSet(entry.ChapterSet), entry.CanCombine)
+    private static ChapterImportSource FromExactGroup(ExactImportGroup group)
+    {
+        var entries = group.Entries.Select(entry => new ChapterImportEntry(entry.Id, entry.DisplayName, FromExactSet(entry.ChapterSet), entry.CanCombine)
         {
             Segments = FromExactSegments(entry.ChapterSet.Segments)
-        })], group.DefaultEntryIndex);
+        }).ToArray();
+        return new(group.SourcePath, entries, group.DefaultEntryIndex);
+    }
 
     private static ChapterEditResult EditExactTicks(ChapterSet set, int index, string? text)
     {
@@ -218,8 +233,7 @@ public static partial class NodeApi
         return parsed.IsKnown ? parsed : throw InvalidExactRate();
     }
 
-    private static FrameRateValue? ReadComputationRate(string? json) => json is null ? null :
-        RequireExactComputationRate(JsonSerializer.Deserialize(json, NodeJsonContext.Default.ExactRate) ?? throw InvalidExactRate());
+    private static FrameRateValue? ReadComputationRate(string? json) => json is null ? null : RequireExactComputationRate(JsonSerializer.Deserialize(json, NodeJsonContext.Default.ExactRate) ?? throw InvalidExactRate());
 
     private static ChapterSerializationOptions ExactSerializationOptions(ExactOutputOptions options) =>
         new(ParseExportFormat(options.Format), options.XmlLanguage, options.SourceFileName, ParseTextEncoding(options.TextEncoding))

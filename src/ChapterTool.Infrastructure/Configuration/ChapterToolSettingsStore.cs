@@ -10,6 +10,9 @@ public sealed class ChapterToolSettingsStore(string settingsDirectory) : ISettin
 {
     public const string FileName = "settings.json";
 
+    private static readonly ChapterToolSettingsJsonSerializerContext SettingsJson =
+        new(new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
+
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> PathLocks = new(
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
@@ -107,7 +110,7 @@ public sealed class ChapterToolSettingsStore(string settingsDirectory) : ISettin
             }
 
             var upgraded = Upgrade(root);
-            var settings = upgraded.Root.Deserialize(AppJsonSerializerContext.Default.ChapterToolSettings)
+            var settings = upgraded.Root.Deserialize(SettingsJson.ChapterToolSettings)
                 ?? throw new JsonException("The settings document could not be deserialized.");
             var normalized = ChapterToolSettings.Normalize(settings);
 
@@ -155,7 +158,7 @@ public sealed class ChapterToolSettingsStore(string settingsDirectory) : ISettin
                 await JsonSerializer.SerializeAsync(
                     stream,
                     ChapterToolSettings.Normalize(settings),
-                    AppJsonSerializerContext.Default.ChapterToolSettings,
+                    SettingsJson.ChapterToolSettings,
                     cancellationToken);
                 await stream.FlushAsync(cancellationToken);
                 stream.Flush(flushToDisk: true);

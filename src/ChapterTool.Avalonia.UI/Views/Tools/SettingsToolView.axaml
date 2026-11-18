@@ -5,7 +5,8 @@
              xmlns:tools="clr-namespace:ChapterTool.Avalonia.UI.ViewModels.Tools"
              x:Class="ChapterTool.Avalonia.UI.Views.Tools.SettingsToolView"
              x:DataType="vm:SettingsToolViewModel"
-             x:CompileBindings="True">
+             x:CompileBindings="True"
+             AutomationProperties.AutomationId="SettingsTool">
   <UserControl.Styles>
     <Style Selector="TextBlock.tabHeader">
       <Setter Property="TextWrapping" Value="NoWrap" />
@@ -117,20 +118,62 @@
   </UserControl.Styles>
 
   <Grid RowDefinitions="*,Auto">
-    <TabControl Grid.Row="0">
-      <TabItem>
+    <TabControl x:Name="SettingsTabControl"
+                Grid.Row="0"
+                SelectedIndex="{Binding InitialSettingsTabIndex, Mode=OneWay}"
+                MinWidth="0"
+                AutomationProperties.AutomationId="Settings.Tabs">
+      <TabControl.Template>
+        <ControlTemplate TargetType="TabControl">
+          <Border BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Background="{TemplateBinding Background}">
+            <Grid RowDefinitions="Auto,*">
+              <ScrollViewer x:Name="SettingsTabStripScroll"
+                            Grid.Row="0"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Disabled">
+                <ItemsPresenter Name="PART_ItemsPresenter"
+                                ItemsPanel="{TemplateBinding ItemsPanel}" />
+              </ScrollViewer>
+              <Panel Grid.Row="1" ClipToBounds="True">
+                <ContentPresenter Name="PART_SelectedContentHost2"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  IsVisible="False" />
+                <ContentPresenter Name="PART_SelectedContentHost"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+              </Panel>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </TabControl.Template>
+      <TabControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="8" />
+        </ItemsPanelTemplate>
+      </TabControl.ItemsPanel>
+      <TabItem IsVisible="{Binding IsGeneralTabVisible}"
+               AutomationProperties.AutomationId="Settings.Tab.General">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.General}" />
         </TabItem.Header>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="8" Margin="16,12">
             <Grid ColumnDefinitions="1*,4*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
-              <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{DynamicResource Settings.UiLanguage}" />
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" IsVisible="{Binding IsUiLanguageVisible}" Text="{DynamicResource Settings.UiLanguage}" />
               <ComboBox x:Name="GeneralLanguageCombo"
                         Grid.Row="0"
                         Grid.Column="1"
+                        IsVisible="{Binding IsUiLanguageVisible}"
                         ItemsSource="{Binding Languages}"
-                        SelectedIndex="{Binding SelectedLanguageIndex}">
+                        SelectedIndex="{Binding SelectedLanguageIndex}"
+                        AutomationProperties.AutomationId="Settings.Language"
+                        AutomationProperties.Name="{DynamicResource Settings.UiLanguage}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate DataType="tools:LanguageOptionViewModel">
                     <TextBlock Text="{Binding DisplayName}" />
@@ -144,6 +187,8 @@
                        Grid.Column="1"
                        IsVisible="{Binding IsSaveDirectoryVisible}"
                        Text="{Binding SaveDirectory, Mode=TwoWay}"
+                       AutomationProperties.AutomationId="Settings.SavingPath"
+                       AutomationProperties.Name="{DynamicResource Settings.SaveDirectory}"
                        PlaceholderText="{DynamicResource Settings.EmptyUsesSource}">
                 <TextBox.InnerRightContent>
                   <StackPanel Orientation="Horizontal">
@@ -169,7 +214,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem IsVisible="{Binding IsExternalToolsVisible}">
+      <TabItem IsVisible="{Binding IsExternalToolsVisible}" AutomationProperties.AutomationId="Settings.Tab.ExternalTools">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.ExternalTools}" />
         </TabItem.Header>
@@ -226,7 +271,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem>
+      <TabItem AutomationProperties.AutomationId="Settings.Tab.Output">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.OutputPreferences}" />
         </TabItem.Header>
@@ -239,14 +284,18 @@
                       Grid.Column="1"
                       Classes="outputDefaultCombo"
                       ItemsSource="{Binding SaveFormatOptions}"
-                      SelectedIndex="{Binding DefaultSaveFormatIndex}" />
+                      SelectedIndex="{Binding DefaultSaveFormatIndex}"
+                      AutomationProperties.AutomationId="Settings.DefaultSaveFormat"
+                      AutomationProperties.Name="{DynamicResource Settings.DefaultSaveFormat}" />
             <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="{DynamicResource Settings.DefaultXmlLanguage}" />
             <ComboBox x:Name="DefaultXmlLanguageCombo"
                       Grid.Row="1"
                       Grid.Column="1"
                       Classes="outputDefaultCombo"
                       ItemsSource="{Binding XmlLanguageDisplayOptions}"
-                      SelectedItem="{Binding SelectedDefaultXmlLanguageDisplayOption, Mode=TwoWay}">
+                      SelectedItem="{Binding SelectedDefaultXmlLanguageDisplayOption, Mode=TwoWay}"
+                      AutomationProperties.AutomationId="Settings.DefaultXmlLanguage"
+                      AutomationProperties.Name="{DynamicResource Settings.DefaultXmlLanguage}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SelectorDisplayOption">
                   <TextBlock VerticalAlignment="Center" Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis" />
@@ -263,18 +312,22 @@
                       Grid.Column="1"
                       Classes="outputDefaultCombo"
                       ItemsSource="{Binding OutputTextEncodingOptions}"
-                      SelectedIndex="{Binding OutputTextEncodingIndex}" />
+                      SelectedIndex="{Binding OutputTextEncodingIndex}"
+                      AutomationProperties.AutomationId="Settings.OutputEncoding"
+                      AutomationProperties.Name="{DynamicResource Settings.OutputTextEncoding}" />
             <TextBlock Grid.Row="3" Grid.Column="0" Classes="label" Text="{DynamicResource Settings.EmitBom}" />
             <CheckBox Grid.Row="3"
                       Grid.Column="1"
                       IsChecked="{Binding EmitBom}"
-                      VerticalAlignment="Center" />
+                      VerticalAlignment="Center"
+                      AutomationProperties.AutomationId="Settings.EmitBom"
+                      AutomationProperties.Name="{DynamicResource Settings.EmitBom}" />
           </Grid>
         </StackPanel>
         </ScrollViewer>
       </TabItem>
 
-      <TabItem>
+      <TabItem AutomationProperties.AutomationId="Settings.Tab.Editing">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.Editing}" />
         </TabItem.Header>
@@ -290,7 +343,9 @@
               <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding DeleteRowsTimingOptions}" SelectedIndex="{Binding DeleteRowsTimingModeIndex}" />
               <TextBlock Grid.Row="2" Grid.Column="0" Classes="label" Text="{DynamicResource Settings.FrameDisplay}" />
               <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                <ComboBox x:Name="FrameDisplayModeCombo" Grid.Column="0" ItemsSource="{Binding FrameDisplayOptions}" SelectedIndex="{Binding FrameDisplayModeIndex}" />
+                <ComboBox x:Name="FrameDisplayModeCombo" Grid.Column="0" ItemsSource="{Binding FrameDisplayOptions}" SelectedIndex="{Binding FrameDisplayModeIndex}"
+                          AutomationProperties.AutomationId="Settings.FrameDisplayMode"
+                          AutomationProperties.Name="{DynamicResource Settings.FrameDisplay}" />
                 <TextBlock Grid.Column="1" IsVisible="{Binding IsDecimalFrameDisplayMode}" VerticalAlignment="Center" Text="{DynamicResource Settings.FrameDecimalPlaces}" />
                 <NumericUpDown Grid.Column="2" IsVisible="{Binding IsDecimalFrameDisplayMode}" Minimum="1" Maximum="6" Value="{Binding FrameDecimalPlaces}" />
               </Grid>
@@ -298,6 +353,7 @@
               <StackPanel Grid.Row="3" Grid.Column="1" Spacing="3">
                 <CheckBox x:Name="ShowRepeatingFrameDecimalsCheckBox"
                           AutomationProperties.Name="{DynamicResource Settings.ShowRepeatingFrameDecimals}"
+                          AutomationProperties.AutomationId="Settings.ShowRepeatingFrameDecimals"
                           IsChecked="{Binding ShowRepeatingFrameDecimals}"
                           IsEnabled="{Binding IsRepeatingFrameDecimalsEnabled}"
                           VerticalAlignment="Center" />
@@ -308,7 +364,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem>
+      <TabItem AutomationProperties.AutomationId="Settings.Tab.Appearance">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.Appearance}" />
         </TabItem.Header>
@@ -321,7 +377,9 @@
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         ItemsSource="{Binding Appearance.ThemePresets}"
-                        SelectedIndex="{Binding Appearance.SelectedThemePresetIndex}">
+                        SelectedIndex="{Binding Appearance.SelectedThemePresetIndex}"
+                        AutomationProperties.AutomationId="Settings.ThemePreset"
+                        AutomationProperties.Name="{DynamicResource Settings.Appearance.Preset}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ThemePresetOptionViewModel">
                     <TextBlock Text="{Binding DisplayName}" />
@@ -358,7 +416,9 @@
                           MinWidth="240"
                           HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Appearance.UiFontFamilies}"
-                          SelectedIndex="{Binding Appearance.SelectedUiFontFamilyIndex}">
+                          SelectedIndex="{Binding Appearance.SelectedUiFontFamilyIndex}"
+                          AutomationProperties.AutomationId="Settings.UiFontFamily"
+                          AutomationProperties.Name="{DynamicResource Settings.Appearance.UiFont}">
                   <ComboBox.ItemsPanel>
                     <ItemsPanelTemplate>
                       <VirtualizingStackPanel />
@@ -394,7 +454,9 @@
                           MinWidth="240"
                           HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Appearance.MonospaceFontFamilies}"
-                          SelectedIndex="{Binding Appearance.SelectedMonospaceFontFamilyIndex}">
+                          SelectedIndex="{Binding Appearance.SelectedMonospaceFontFamilyIndex}"
+                          AutomationProperties.AutomationId="Settings.MonospaceFontFamily"
+                          AutomationProperties.Name="{DynamicResource Settings.Appearance.MonospaceFont}">
                   <ComboBox.ItemsPanel>
                     <ItemsPanelTemplate>
                       <VirtualizingStackPanel />
@@ -428,7 +490,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem>
+      <TabItem AutomationProperties.AutomationId="Settings.Tab.Shortcuts">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.Shortcuts}" />
         </TabItem.Header>
@@ -451,6 +513,7 @@
                              IsEnabled="{Binding IsEditable}"
                              Classes.shortcutConflict="{Binding HasConflict}"
                              KeyDown="OnShortcutKeyDown"
+                             AutomationProperties.AutomationId="{Binding ActionId, StringFormat='Settings.Shortcut.{0}'}"
                              AutomationProperties.Name="{Binding DisplayName}"
                              ToolTip.Tip="{DynamicResource Settings.Shortcuts.CaptureHint}" />
                     <Button Grid.Column="2"
@@ -469,7 +532,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem>
+      <TabItem AutomationProperties.AutomationId="Settings.Tab.About">
         <TabItem.Header>
           <TextBlock Classes="tabHeader" Text="{DynamicResource Settings.About}" />
         </TabItem.Header>
@@ -494,14 +557,13 @@
 
     <Border x:Name="SettingsFooter"
             Grid.Row="1"
-            Height="48"
+            MinHeight="48"
             Padding="12,8"
             Background="{DynamicResource Brush.ToolBar}"
             BorderBrush="{DynamicResource Brush.Border2}"
             BorderThickness="0,1,0,0">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
         <Button x:Name="OpenSettingsFolderButton"
-                Grid.Column="0"
                 Classes="icon_button compact"
                 IsVisible="{Binding IsSettingsFolderVisible}"
                 Command="{Binding OpenSettingsFolderCommand}"
@@ -509,22 +571,26 @@
                 ToolTip.Tip="{DynamicResource Settings.OpenSettingsFolder}">
           <i:Icon Width="15" Height="15" Value="fa-solid fa-folder-open" />
         </Button>
-        <TextBlock Grid.Column="1"
-                   Classes="status"
+        <TextBlock Classes="status"
                    VerticalAlignment="Center"
+                   MaxWidth="80"
                    Text="{Binding StatusText}"
-                   TextTrimming="CharacterEllipsis" />
+                   TextTrimming="CharacterEllipsis"
+                   AutomationProperties.AutomationId="Settings.Status"
+                   AutomationProperties.Name="{Binding StatusText}" />
         <Button x:Name="ResetSettingsButton"
-                Grid.Column="3"
                 Classes="flat footerAction"
                 Content="{DynamicResource Settings.ResetDefaults}"
-                Command="{Binding ResetCommand}" />
+                Command="{Binding ResetCommand}"
+                AutomationProperties.AutomationId="Settings.Reset"
+                AutomationProperties.Name="{DynamicResource Settings.ResetDefaults}" />
         <Button x:Name="SaveSettingsButton"
-                Grid.Column="4"
                 Classes="flat primary footerAction"
                 Content="{DynamicResource Common.Save}"
-                Command="{Binding SaveCommand}" />
-      </Grid>
+                Command="{Binding SaveCommand}"
+                AutomationProperties.AutomationId="Settings.Save"
+                AutomationProperties.Name="{DynamicResource Common.Save}" />
+      </WrapPanel>
     </Border>
   </Grid>
 </UserControl>

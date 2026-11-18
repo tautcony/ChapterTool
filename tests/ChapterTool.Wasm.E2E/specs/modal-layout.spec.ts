@@ -1,5 +1,8 @@
-import { test, expect } from '../support/fixtures';
-import { chapters, commit, downloadText, loadBytes, loadFixture } from '../support/chapter-workspace';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '../support/fixtures';
+import type { Page, TestInfo } from '@playwright/test';
+import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
 
 const viewports = [
   { width: 1280, height: 800 }, { width: 1920, height: 1080 },
@@ -7,281 +10,399 @@ const viewports = [
   ...[320, 519, 520, 521, 759, 760, 761].map(width => ({ width, height: 640 })),
 ];
 
-async function inViewport(locator: import('@playwright/test').Locator, width: number, height: number) {
-  const box = await locator.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(height + 1);
+async function controls(page: Page) {
+  return (await readCanvasLayout(page)).controls.filter(control => control.visible);
 }
 
-test('M01 @smoke history is an independent native dialog on a short screen', async ({ readyPage: page }) => {
+function decodeUtf32BigEndianWithBom(bytes: Buffer): string {
+  expect(bytes.length % 4).toBe(0);
+  const characters: string[] = [];
+  for (let offset = 4; offset < bytes.length; offset += 4) {
+    characters.push(String.fromCodePoint(bytes.readUInt32BE(offset)));
+  }
+  return characters.join('');
+}
+
+async function loadFixture(page: Page, fixture: string) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+}
+
+async function loadBytes(page: Page, name: string, buffer: Buffer) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles({ name, mimeType: 'text/plain', buffer });
+}
+
+async function downloadText(page: Page, testInfo: TestInfo) {
+  const downloadPromise = page.waitForEvent('download', { timeout: 10_000 });
+  await clickCanvasControl(page, 'SaveButton');
+  const download = await downloadPromise;
+  expect(await download.failure()).toBeNull();
+  const path = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(path);
+  return { filename: download.suggestedFilename(), content: await readFile(path) };
+}
+
+async function openExpressionTool(page: Page) {
+  await clickCanvasControl(page, 'ChapterGrid', { button: 'right' });
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Expression.Tool.Open')).toBe(true);
+  const layout = await readCanvasLayout(page);
+  const contextMenu = layout.controls.find(item => item.id === 'ChapterGrid.ContextMenu' && item.visible);
+  const expressionItem = layout.controls.find(item => item.id === 'Expression.Tool.Open' && item.visible);
+  expect(contextMenu, 'visible grid context menu').toBeDefined();
+  expect(expressionItem, 'visible expression menu item').toBeDefined();
+  expect(contextMenu!.bounds, 'visible grid context menu bounds').not.toBeNull();
+  expect(expressionItem!.bounds, 'visible expression menu item bounds').not.toBeNull();
+  const menuBounds = contextMenu!.bounds!;
+  const itemBounds = expressionItem!.bounds!;
+  expect(itemBounds.x).toBeGreaterThanOrEqual(menuBounds.x);
+  expect(itemBounds.y).toBeGreaterThanOrEqual(menuBounds.y);
+  expect(itemBounds.x + itemBounds.width).toBeLessThanOrEqual(menuBounds.x + menuBounds.width + 1);
+  expect(itemBounds.y + itemBounds.height).toBeLessThanOrEqual(menuBounds.y + menuBounds.height + 1);
+  await clickCanvasControl(page, 'Expression.Tool.Open');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(true);
+}
+
+async function chooseVisibleComboOption(page: Page, controlId: string, optionName: string) {
+  await clickCanvasControl(page, controlId);
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.type === 'ComboBoxItem' && item.name === optionName)).toBe(true);
+  const option = (await controls(page)).find(item => item.type === 'ComboBoxItem' && item.name === optionName);
+  expect(option?.bounds).not.toBeNull();
+  await page.mouse.click(option!.bounds!.x + option!.bounds!.width / 2,
+    option!.bounds!.y + option!.bounds!.height / 2);
+  await expect.poll(async () => (await controls(page)).find(item => item.id === controlId)?.value).toBe(optionName);
+}
+
+async function expectSurface(page: Page, id: string, width: number, height: number) {
+  const layout = await readCanvasLayout(page);
+  const surface = layout.controls.find(item => item.id === id && item.visible);
+  expect(surface, `visible tool surface ${id}`).toBeDefined();
+  expect(surface!.bounds).not.toBeNull();
+  expect(surface!.clipBounds).not.toBeNull();
+  expect(surface!.bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(surface!.bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(surface!.bounds!.x + surface!.bounds!.width).toBeLessThanOrEqual(width + 1);
+  expect(surface!.bounds!.y + surface!.bounds!.height).toBeLessThanOrEqual(height + 1);
+}
+
+async function waitForStableCanvas(page: Page, width: number, height: number) {
+  let previousLayout = '';
+  await expect.poll(async () => {
+    const layout = await readCanvasLayout(page);
+    const grid = layout.controls.find(item => item.id === 'ChapterGrid')?.bounds;
+    const currentLayout = JSON.stringify([layout.canvas.width, layout.canvas.height, grid]);
+    const isStable = previousLayout === currentLayout;
+    previousLayout = currentLayout;
+    return isStable && layout.canvas.width === width && layout.canvas.height === height;
+  }).toBe(true);
+}
+
+async function commitName(page: Page, oldName: string, value: string) {
+  const cell = (await controls(page)).find(control => control.id.startsWith('ChapterCell.Name.') && control.name === oldName);
+  expect(cell, `visible chapter name cell ${oldName}`).toBeDefined();
+  await typeIntoCanvasControl(page, cell!.id, value);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === value)).toBe(true);
+}
+
+test('M01 history is an independent tool on a short screen', async ({ readyPage: page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await loadFixture(page, 'minimal-ogm.txt');
-  await expect(page.getByRole('textbox', { includeHidden: true, name: 'Name 1', exact: true })).toBeVisible();
-  const grid = page.locator('.grid-wrap');
-  const before = await grid.boundingBox();
-  const opener = page.getByRole('button', { name: 'Edit history', exact: true });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  await expect(dialog).toBeVisible({ timeout: 4000 });
-  await expect(dialog).toHaveJSProperty('open', true);
-  expect(await grid.boundingBox()).toEqual(before);
-  const close = dialog.getByRole('button', { name: 'Close', exact: true }).first();
-  const box = await close.boundingBox();
-  expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(640);
-  await close.click();
-  await expect(dialog).toHaveCount(0);
-  await expect(opener).toBeFocused();
+  await waitForStableCanvas(page, 390, 640);
+  const before = (await readCanvasLayout(page)).controls.find(item => item.id === 'ChapterGrid')!.bounds;
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'HistoryButton')?.enabled).toBe(true);
+  await clickCanvasControl(page, 'HistoryButton');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'NarrowHistoryEntries')).toBe(true);
+  expect((await readCanvasLayout(page)).controls.find(item => item.id === 'ChapterGrid')!.bounds).toEqual(before);
+  const close = (await controls(page)).find(item => item.id === 'SecondarySurface.Close')!;
+  expect(close.bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(close.bounds!.y + close.bounds!.height).toBeLessThanOrEqual(640);
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'NarrowHistoryEntries')).toBe(false);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'HistoryButton' && item.focused)).toBe(true);
 });
 
-test('M02 dialogs preserve main geometry and reachable actions across viewport boundaries', async ({ readyPage: page }) => {
+test('M02 tools preserve main geometry and keep actions reachable across viewport boundaries', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  await expect(page.getByRole('button', { name: 'Expression editor', exact: true })).toBeVisible({ timeout: 4000 });
   for (const size of viewports) {
     await page.setViewportSize(size);
-    for (const title of ['Edit history', 'Expression', 'Advanced export options']) {
-      const opener = page.getByRole('button', { name: title === 'Expression' ? 'Expression editor' : title, exact: true });
-      await opener.scrollIntoViewIfNeeded();
-      const before = await page.locator('.grid-wrap').boundingBox();
-      await opener.click();
-      const dialog = page.getByRole('dialog', { name: title, exact: true });
-      await expect(dialog).toBeVisible();
-      await expect(page.getByRole('dialog')).toHaveCount(1);
-      expect(await page.locator('.grid-wrap').boundingBox()).toEqual(before);
-      await inViewport(dialog, size.width, size.height);
-      if (title === 'Expression') {
-        await dialog.getByLabel('Custom expression', { exact: true }).fill('return missing_function()');
-        await expect(dialog.getByTestId('expression-preview')).toContainText('Lua');
-        await expect(dialog.getByRole('button', { name: 'Apply changes', exact: true })).toBeDisabled();
-        const input = await dialog.getByLabel('Custom expression', { exact: true }).boundingBox();
-        expect(input!.width).toBeGreaterThan(150);
-      }
-      const footerActions = dialog.locator('.modal-footer button');
-      for (const action of await footerActions.all()) {
-        await inViewport(action, size.width, size.height);
-        // Firefox can round a 44 CSS pixel target just below 44 in its DOMRect.
-        expect((await action.boundingBox())!.height + 0.001).toBeGreaterThanOrEqual(44);
-      }
-      await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
-      await expect(dialog).toHaveCount(0);
-      await expect(opener).toBeFocused();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    await waitForStableCanvas(page, size.width, size.height);
+    const cases = [
+      {
+        opener: 'HistoryButton',
+        surface: size.width < 800 ? 'NarrowHistoryEntries' : 'HistoryEntries',
+        action: 'History.Undo',
+        open: () => clickCanvasControl(page, 'HistoryButton'),
+      },
+      {
+        opener: 'ChapterGrid',
+        surface: 'ExpressionTool',
+        action: 'Expression.Tool.Apply',
+        open: () => openExpressionTool(page),
+      },
+      {
+        opener: 'SettingsWindow',
+        surface: 'SettingsTool',
+        action: 'Settings.Save',
+        open: () => clickCanvasControl(page, 'SettingsWindow'),
+      },
+    ] as const;
+    for (const { opener, surface, action, open } of cases) {
+      const before = (await readCanvasLayout(page)).controls.find(item => item.id === 'ChapterGrid')!.bounds;
+      await open();
+      await expect.poll(async () => (await controls(page)).some(item => item.id === surface)).toBe(true);
+      expect((await readCanvasLayout(page)).controls.find(item => item.id === 'ChapterGrid')!.bounds).toEqual(before);
+      await expectSurface(page, surface, size.width, size.height);
+      const layout = await readCanvasLayout(page);
+      const target = layout.controls.find(item => item.id === action && item.visible);
+      expect(target).toBeDefined();
+      expect(target!.bounds).not.toBeNull();
+      expect(target!.clipBounds).not.toBeNull();
+      expect(target!.bounds!.height).toBeGreaterThan(0);
+      await page.keyboard.press('Escape');
+      await expect.poll(async () => (await controls(page)).some(item => item.id === surface || item.id === 'HistoryEntries' || item.id === 'NarrowHistoryEntries')).toBe(false);
+      await expect.poll(async () => (await controls(page)).some(item => item.id === opener && item.focused)).toBe(true);
     }
-    const bounds = await page.locator('.grid-zone').boundingBox();
-    const options = await page.locator('.options-zone').boundingBox();
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(options!.y);
-    expect(bounds!.height).toBeGreaterThanOrEqual(112);
   }
 });
 
 test('M07 history inspection keeps the document unchanged until explicit restoration', async ({ readyPage: page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await loadFixture(page, 'minimal-ogm.txt');
-  const name = chapters(page).getByRole('textbox', { includeHidden: true, name: 'Name 1', exact: true });
-  for (let index = 1; index <= 24; index++) await commit(name, `Edit ${index}`);
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  const history = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  const list = history.locator('.history-list');
-  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await expect(history.locator('.history-entry[aria-current="step"]')).toBeInViewport();
-  const entries = history.locator('.history-entry');
-  const count = await entries.count();
-  await entries.nth(count - 2).click();
-  await expect(name).toHaveValue('Edit 24');
-  await history.getByRole('button', { name: 'Restore to this node', exact: true }).click();
-  await expect(name).toHaveValue('Edit 23');
-  await expect(history.locator('.history-entry[aria-current="step"]')).toBeInViewport();
-  await history.locator('.modal-close').click();
-  await page.locator('#chaptertool-shell').focus();
-  await page.keyboard.press('Control+y');
-  await expect(name).toHaveValue('Edit 24');
+  for (let index = 1; index <= 24; index++) {
+    const cell = await findCanvasControlByName(page, index === 1 ? 'Opening' : `Edit ${index - 1}`);
+    await clickCanvasControl(page, cell.id, { clickCount: 2 });
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+    await page.keyboard.insertText(`Edit ${index}`);
+    await page.keyboard.press('Enter');
+  }
+  await clickCanvasControl(page, 'HistoryButton');
+  const tree = (await controls(page)).find(item => item.id === 'NarrowHistoryEntries')!;
+  await page.mouse.move(tree.bounds!.x + tree.bounds!.width / 2, tree.bounds!.y + tree.bounds!.height / 2);
+  await page.mouse.wheel(0, 1800);
+  let entries = (await controls(page)).filter(item => item.id.startsWith('History.Entry.'));
+  expect(entries.length).toBeGreaterThan(0);
+  const current = entries.at(-1)!;
+  expect(current.bounds!.y + current.bounds!.height).toBeLessThanOrEqual(tree.clipBounds!.y + tree.clipBounds!.height);
+  const previous = entries.at(-2);
+  expect(previous).toBeDefined();
+  await clickCanvasControl(page, previous!.id);
+  expect((await controls(page)).some(item => item.name === 'Edit 24')).toBe(true);
+  await clickCanvasControl(page, 'History.Restore');
+  expect((await controls(page)).some(item => item.name === 'Edit 23')).toBe(true);
+  entries = (await controls(page)).filter(item => item.id.startsWith('History.Entry.'));
+  expect(entries.some(item => item.name?.includes('Edit 23'))).toBe(true);
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await clickCanvasControl(page, 'HistoryButton');
+  await clickCanvasControl(page, 'History.Redo');
+  expect((await controls(page)).some(item => item.name === 'Edit 24')).toBe(true);
 });
 
 test('M08 cancellation restores an applied preset and no-change Apply stays disabled', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const opener = page.getByRole('button', { name: 'Expression editor', exact: true });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'Expression', exact: true });
-  const preset = dialog.getByLabel('Preset', { exact: true });
-  await preset.selectOption('offset-seconds');
-  const appliedExpression = await dialog.getByLabel('Custom expression', { exact: true }).inputValue();
-  await expect(dialog.getByRole('button', { name: 'Apply changes', exact: true })).toBeEnabled();
-  await dialog.getByRole('button', { name: 'Apply changes', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await opener.click();
-  await expect(preset).toHaveValue('offset-seconds');
-  await preset.selectOption('identity');
-  await expect(dialog.getByRole('button', { name: 'Apply changes', exact: true })).toBeDisabled();
-  await dialog.getByLabel('Custom expression', { exact: true }).fill('t / 2');
-  await expect(dialog.getByRole('button', { name: 'Apply changes', exact: true })).toBeEnabled();
+  await openExpressionTool(page);
+  await chooseVisibleComboOption(page, 'Expression.Tool.Preset', 'Offset seconds');
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(true);
+  const appliedExpression = (await controls(page)).find(item => item.id === 'Expression.Tool.Text')?.value;
+  expect(appliedExpression).toContain('t');
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(true);
+  await clickCanvasControl(page, 'Expression.Tool.Apply');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(false);
+  await openExpressionTool(page);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Preset')?.value).toBe('Offset seconds');
+  await chooseVisibleComboOption(page, 'Expression.Tool.Preset', 'Identity');
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(false);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(false);
+  await typeIntoCanvasControl(page, 'Expression.Tool.Text', 't / 2');
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(true);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Apply')?.enabled).toBe(true);
   await page.keyboard.press('Escape');
-  await opener.click();
-  await expect(preset).toHaveValue('offset-seconds');
-  await expect(dialog.getByLabel('Custom expression', { exact: true })).toHaveValue(appliedExpression);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(false);
+  await openExpressionTool(page);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Preset')?.value).toBe('Offset seconds');
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Text')?.value).toBe(appliedExpression);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  await expect(page.getByRole('dialog').locator('.history-entry')).toHaveCount(2);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(false);
+  await clickCanvasControl(page, 'HistoryButton');
+  expect((await controls(page)).filter(item => item.id.startsWith('History.Entry.'))).toHaveLength(2);
 });
 
-test('M03 modal focus, Escape, rapid cancellation and background isolation preserve the document', async ({ readyPage: page }, testInfo) => {
+test('M03 tools preserve focus, Escape, background isolation and export bytes', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const name = chapters(page).getByRole('textbox', { includeHidden: true, name: 'Name 1', exact: true });
-  await commit(name, 'Retained edit');
-  const baseline = await downloadText(page, testInfo);
-  const opener = page.getByRole('button', { name: 'Expression editor', exact: true });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'Expression', exact: true });
-  const input = dialog.getByLabel('Custom expression', { exact: true });
-  await expect(input).toHaveValue('t');
-  await input.fill('t / 2');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(opener).toBeFocused();
-  await opener.click();
-  await expect(input).toHaveValue('t');
-  await expect(dialog.getByTestId('expression-preview')).toBeVisible();
-  await expect(dialog.getByTestId('expression-preview')).not.toContainText('00:00:06.250');
-  await input.fill('return bad()');
-  await expect(dialog.getByTestId('expression-preview')).toContainText('Lua');
-  // Native focus stays inside the dialog during forward and reverse navigation.
-  if (testInfo.project.name === 'webkit' && process.platform === 'darwin') {
-    expect(await dialog.evaluate(el => el.matches(':modal'))).toBe(true);
-  } else {
-    for (const key of ['Tab', 'Shift+Tab', ...Array<string>(12).fill('Tab')]) {
-      await page.keyboard.press(key);
-      expect(await dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
-    }
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  await waitForStableCanvas(page, viewport!.width, viewport!.height);
+  const gridBounds = (await controls(page)).find(item => item.id === 'ChapterGrid')!.bounds!;
+  const name = await findCanvasControlByName(page, 'Opening');
+  await commitName(page, 'Opening', 'Retained edit');
+  const baselinePromise = downloadText(page, testInfo);
+  const baseline = await baselinePromise;
+  for (const [opener, surface] of [['PreviewWindow', 'PreviewTool'], ['LogWindow', 'LogsTool']] as const) {
+    await clickCanvasControl(page, opener);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === surface)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await controls(page)).some(item => item.id === surface)).toBe(false);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === opener && item.focused)).toBe(true);
   }
-  await dialog.locator('.modal-close').focus();
-  await page.keyboard.press('Control+z');
-  await page.locator('#chaptertool-shell').dispatchEvent('keydown', { key: 'z', ctrlKey: true });
-  const transfer = await page.evaluateHandle(() => {
-    const data = new DataTransfer();
-    data.items.add(new File(['CHAPTER01=00:00:00.000\nCHAPTER01NAME=Unwanted\n'], 'drop.txt'));
-    return data;
-  });
-  await page.locator('#chaptertool-shell').dispatchEvent('drop', { dataTransfer: transfer });
-  await transfer.dispose();
-  await expect(name).toHaveValue('Retained edit');
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await clickCanvasControl(page, 'ChapterGrid', { button: 'right' });
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Expression.Tool.Open')).toBe(true);
+  await clickCanvasControl(page, 'Expression.Tool.Open');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(true);
+  await typeIntoCanvasControl(page, 'Expression.Tool.Text', 't / 2');
+  await expect.poll(async () => (await controls(page)).some(item => item.name?.includes('00:00:06.250'))).toBe(true);
+  await page.keyboard.press('Escape');
+  expect((await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(false);
+  await clickCanvasControl(page, 'ChapterGrid', { button: 'right' });
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Expression.Tool.Open')).toBe(true);
+  await clickCanvasControl(page, 'Expression.Tool.Open');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(true);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Text')?.value).toBe('t');
+  await typeIntoCanvasControl(page, 'Expression.Tool.Text', 'return bad()');
+  expect((await controls(page)).some(item => item.id === 'Expression.Tool.Apply' && item.enabled)).toBe(false);
+  for (const key of ['Tab', 'Shift+Tab', ...Array<string>(12).fill('Tab')]) {
+    await page.keyboard.press(key);
+    expect((await controls(page)).some(item => item.focused)).toBe(true);
+  }
+  await page.mouse.click(gridBounds.x + gridBounds.width / 2, gridBounds.y + gridBounds.height / 2);
+  expect((await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(true);
+  const drop = await import('../support/layout-observer');
+  await drop.dragFileToCanvas(page, [{ name: 'drop.txt', mimeType: 'text/plain', buffer: Buffer.from('CHAPTER01=00:00:00.000\nCHAPTER01NAME=Unwanted\n') }]);
+  await page.keyboard.press('Escape');
+  expect((await controls(page)).some(item => item.name === 'Retained edit')).toBe(true);
+  expect((await controls(page)).some(item => item.name === 'Unwanted')).toBe(false);
+  const after = await downloadText(page, testInfo);
+  expect(after.content.equals(baseline.content)).toBe(true);
+  expect((await controls(page)).some(item => item.name === 'Retained edit')).toBe(true);
+});
+
+test('M04 output preferences stage bytes and chapter templates use separate content review', async ({ readyPage: page }, testInfo) => {
+  await loadFixture(page, 'minimal-ogm.txt');
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.id === 'SaveButton' && item.enabled && item.visible)).toBe(true);
+  const baseline = await downloadText(page, testInfo);
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  const originalEncoding = (await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value;
+  const originalBom = (await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked;
+  await clickCanvasControl(page, 'Settings.OutputEncoding');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe('UTF-32 BE');
+  await clickCanvasControl(page, 'Settings.EmitBom');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.CloseConfirmation.Discard')).toBe(true);
+  await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
+  await expect.poll(async () => {
+    const current = await controls(page);
+    return !current.some(item => item.id === 'Settings.CloseConfirmation.Discard' || item.id === 'SettingsTool')
+      && current.some(item => item.id === 'SaveButton' && item.enabled && item.visible);
+  }).toBe(true);
   const cancelled = await downloadText(page, testInfo);
   expect(cancelled.content.equals(baseline.content)).toBe(true);
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  await expect(page.getByRole('dialog').locator('.history-entry')).toHaveCount(2);
-  await page.keyboard.press('Escape');
+  await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(originalEncoding);
+  expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(originalBom);
+  await clickCanvasControl(page, 'Settings.OutputEncoding');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await clickCanvasControl(page, 'Settings.EmitBom');
+  await clickCanvasControl(page, 'Settings.Save');
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.id === 'Settings.Status' && /saved/i.test(item.name ?? ''))).toBe(true);
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'SettingsTool')).toBe(false);
+  const exported = await downloadText(page, testInfo);
+  expect([...exported.content.subarray(0, 4)]).toEqual([0x00, 0x00, 0xfe, 0xff]);
+  expect(decodeUtf32BigEndianWithBom(exported.content)).toContain('Opening');
+
+  const templateChooser = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'ChapterNameTemplateFile');
+  await (await templateChooser).setFiles({ name: 'names.txt', mimeType: 'text/plain', buffer: Buffer.from('Alpha\nBeta') });
+  await expect.poll(async () => {
+    const current = await controls(page);
+    return current.some(item => item.name?.includes('committed Opening; preview Alpha'))
+      && current.some(item => item.name?.includes('committed 第二章; preview Beta'));
+  }).toBe(true);
+  expect((await controls(page)).some(item => item.name?.includes('committed Opening; preview Alpha'))).toBe(true);
+  await clickCanvasControl(page, 'CancelContentPreview');
+  expect((await controls(page)).some(item => item.name === 'Opening')).toBe(true);
+  const apply = (await controls(page)).find(item => item.id === 'ApplyContentPreview');
+  expect(apply?.visible).not.toBe(true);
 });
 
-test('M04 output preferences stage bytes and templates use separate content review', async ({ readyPage: page }, testInfo) => {
+test('M06 tools share Escape, focus restoration and settings draft dismissal behavior', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const baseline = await downloadText(page, testInfo);
-  const storage = await page.evaluate(() => localStorage.getItem('chaptertool.wasm.settings'));
-  const opener = page.getByRole('button', { name: 'Advanced export options', exact: true });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'Advanced export options', exact: true });
-  await dialog.locator('#export-encoding').selectOption('1');
-  await dialog.locator('#export-bom').check();
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  expect(await page.evaluate(() => localStorage.getItem('chaptertool.wasm.settings'))).toBe(storage);
-  expect((await downloadText(page, testInfo)).content.equals(baseline.content)).toBe(true);
-  await opener.click();
-  await expect(dialog.locator('#export-encoding')).toHaveValue('0');
-  await dialog.locator('#export-encoding').selectOption('1');
-  await dialog.locator('#export-bom').check();
-  await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  const name = chapters(page).getByRole('textbox', { name: 'Name 1', exact: true });
-  const original = await name.inputValue();
-  await page.getByRole('button', { name: 'Naming and numbering', exact: true }).click();
-  const naming = page.getByRole('dialog', { name: 'Naming and numbering', exact: true });
-  await naming.locator('#content-template').setInputFiles({ name: 'names.txt', mimeType: 'text/plain', buffer: Buffer.from('Alpha\nBeta') });
-  await naming.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(naming.getByTestId('content-review')).toContainText('Alpha');
-  await expect(name).toHaveValue(original);
-  await naming.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(name).toHaveValue(original);
-  await page.getByRole('button', { name: 'Naming and numbering', exact: true }).click();
-  await naming.locator('#content-template').setInputFiles({ name: 'names.txt', mimeType: 'text/plain', buffer: Buffer.from('Alpha\nBeta') });
-  await naming.getByRole('button', { name: 'Preview', exact: true }).click();
-  await naming.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(chapters(page).getByRole('textbox', { name: 'Name 1', exact: true })).toHaveValue('Alpha');
-  const applied = await downloadText(page, testInfo);
-  expect([...applied.content.subarray(0, 2)]).toEqual([0xff, 0xfe]);
-  expect(applied.content.toString('utf16le')).toContain('Alpha');
-  await page.reload();
-  await expect(page.locator('#chaptertool-shell')).toHaveAttribute('data-app-ready', 'true');
-  await opener.click();
-  await expect(dialog.locator('#export-encoding')).toHaveValue('1');
-  await expect(dialog.locator('#export-bom')).toBeChecked();
-});
-
-test('M06 existing tools share Escape, focus restoration and draft dismissal behavior', async ({ readyPage: page }) => {
-  await loadFixture(page, 'minimal-ogm.txt');
-  for (const [openerName, title] of [['Settings', 'Settings'], ['View export text', 'View export text'], ['Log', 'Activity log']] as const) {
-    const opener = page.getByRole('button', { name: openerName, exact: true });
-    await opener.click();
-    const dialog = page.getByRole('dialog', { name: title, exact: true });
-    await expect(dialog).toHaveJSProperty('open', true);
+  for (const [opener, surface] of [['SettingsWindow', 'SettingsTool'], ['PreviewWindow', 'PreviewTool'], ['LogWindow', 'LogsTool']] as const) {
+    await clickCanvasControl(page, opener);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === surface)).toBe(true);
+    if (surface === 'SettingsTool') {
+      await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.Status' && item.name === 'Settings loaded')).toBe(true);
+    }
     await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(opener).toBeFocused();
+    await expect.poll(async () => (await controls(page)).some(item => item.id === surface)).toBe(false);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === opener && item.focused)).toBe(true);
   }
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-  await settings.getByRole('button', { name: 'Output preferences', exact: true }).click();
-  await settings.locator('#settings-encoding').selectOption('1');
-  await page.mouse.click(2, 2);
-  await expect(settings).toBeVisible();
-  await settings.locator('#settings-encoding').focus();
-  await page.keyboard.press('Escape');
-  await expect(settings.getByRole('alertdialog')).toBeVisible();
-  await settings.getByRole('button', { name: 'Discard', exact: true }).click();
-  await page.getByRole('button', { name: 'Advanced export options', exact: true }).click();
-  await expect(page.getByRole('dialog').locator('#export-encoding')).toHaveValue('0');
-  await page.keyboard.press('Escape');
-
-  await page.getByRole('button', { name: 'Expression editor', exact: true }).click();
-  const expression = page.getByRole('dialog', { name: 'Expression', exact: true });
-  const preset = expression.getByLabel('Preset', { exact: true });
-  const presetId = await preset.locator('option').nth(1).getAttribute('value');
-  await preset.selectOption(presetId!);
-  await expect(preset).toHaveValue(presetId!);
-  await expression.getByLabel('Custom expression', { exact: true }).fill('t / 2');
-  await page.mouse.click(2, 2);
-  await expect(expression).toBeVisible();
-  await expression.getByLabel('Custom expression', { exact: true }).focus();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Expression editor', exact: true }).click();
-  await expect(preset).toHaveValue('');
-  await expect(expression.getByLabel('Custom expression', { exact: true })).toHaveValue('t');
+  await clickCanvasControl(page, 'SettingsWindow');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.Status' && item.name === 'Settings loaded')).toBe(true);
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.OutputEncoding' && item.value !== undefined)).toBe(true);
+  await clickCanvasControl(page, 'Settings.OutputEncoding');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe('UTF-32 BE');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.CloseConfirmation.Discard')).toBe(true);
+  await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
+  await clickCanvasControl(page, 'SettingsWindow');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.Status' && item.name === 'Settings loaded')).toBe(true);
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.OutputEncoding' && item.value !== undefined)).toBe(true);
+  expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe('UTF-8');
   await page.keyboard.press('Escape');
 
-  const time = chapters(page).getByRole('textbox', { includeHidden: true, name: 'Time 2', exact: true });
-  await chapters(page).locator('tbody tr').nth(1).locator('td').first().click({ button: 'right' });
-  await page.getByRole('button', { name: /^Forward translation/ }).click();
-  const forward = page.getByRole('dialog', { name: 'Forward translation', exact: true });
-  await forward.getByLabel('Frames to shift', { exact: true }).fill('20');
+  const timeCell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:12.500'))!;
+  await page.mouse.click(timeCell.bounds!.x + timeCell.bounds!.width / 2, timeCell.bounds!.y + timeCell.bounds!.height / 2, { button: 'right' });
+  const isForwardTranslation = (name: string | null) => name?.toLocaleLowerCase().includes('forward translation') ?? false;
+  await expect.poll(async () => (await controls(page)).some(item => isForwardTranslation(item.name))).toBe(true);
+  const forward = (await controls(page)).find(item => isForwardTranslation(item.name))!;
+  expect(forward.enabled).toBe(true);
+  await clickCanvasControlByName(page, forward.name!);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'ForwardShiftTool')).toBe(true);
+  await typeIntoCanvasControl(page, 'ForwardShift.Frames', '20');
   await page.keyboard.press('Escape');
-  await expect(forward).toHaveCount(0);
-  await expect(time).toHaveValue('00:00:12.500');
+  expect((await controls(page)).some(item => item.id === 'ForwardShiftTool')).toBe(false);
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:12.500'))).toBe(true);
 });
 
-test('M05 long expression results scroll while footer actions remain reachable', async ({ readyPage: page }) => {
+test('M05 long expression candidate scrolls while tool actions remain reachable', async ({ readyPage: page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  const text = Array.from({ length: 80 }, (_, i) => `CHAPTER${String(i + 1).padStart(2, '0')}=00:00:${String(i).padStart(2, '0')}.000\nCHAPTER${String(i + 1).padStart(2, '0')}NAME=Chapter ${i + 1}`).join('\n');
-  // Use valid minute/second fields for all rows.
-  await loadBytes(page, 'many.txt', Buffer.from(text.replace(/00:00:(\d+)\.000/g, (_, seconds: string) => `00:${String(Math.floor(Number(seconds) / 60)).padStart(2, '0')}:${String(Number(seconds) % 60).padStart(2, '0')}.000`)));
-  await page.getByRole('button', { name: 'Expression editor', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Expression', exact: true });
-  await dialog.getByLabel('Custom expression', { exact: true }).fill('t / 2');
-  await expect(dialog.getByTestId('expression-preview')).toContainText('00:00:39.500');
-  expect(await dialog.locator('.expression-chapter').count()).toBeGreaterThanOrEqual(79);
-  const body = dialog.locator('.modal-body');
-  expect(await body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
-  await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await inViewport(dialog.getByRole('button', { name: 'Apply changes', exact: true }), 844, 390);
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(chapters(page).locator('tbody tr')).toHaveCount(80);
+  const text = Array.from({ length: 80 }, (_, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    const totalSeconds = index;
+    const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+    return `CHAPTER${number}=00:${minutes}:${seconds}.000\nCHAPTER${number}NAME=Chapter ${index + 1}`;
+  }).join('\n');
+  await loadBytes(page, 'many.txt', Buffer.from(text));
+  await openExpressionTool(page);
+  await typeIntoCanvasControl(page, 'Expression.Tool.Text', 't / 2');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.name?.includes('00:00:39.500'))).toBe(true);
+  expect((await readCanvasLayout(page)).controls.filter(item => /^\d+ · Chapter /.test(item.name ?? '')).length).toBeGreaterThanOrEqual(79);
+  const rows = (await controls(page)).find(item => item.id === 'ExpressionPreviewRows')!;
+  const apply = (await controls(page)).find(item => item.id === 'Expression.Tool.Apply')!;
+  expect(rows.bounds!.height).toBeGreaterThan(0);
+  expect(apply.clipBounds).not.toBeNull();
+  expect(apply.bounds!.y + apply.bounds!.height).toBeLessThanOrEqual(apply.clipBounds!.y + apply.clipBounds!.height);
+  await page.mouse.move(rows.bounds!.x + rows.bounds!.width / 2, rows.bounds!.y + rows.bounds!.height / 2);
+  await page.mouse.wheel(0, 2500);
+  expect((await controls(page)).find(item => item.id === 'Expression.Tool.Apply')!.visible).toBe(true);
+  await clickCanvasControl(page, 'Expression.Tool.Cancel');
+  const grid = (await readCanvasLayout(page)).controls.find(item => item.id === 'ChapterGrid')!.bounds!;
+  await page.mouse.move(grid.x + grid.width / 2, grid.y + grid.height / 2);
+  await page.mouse.wheel(0, 100_000);
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Number.') && item.name === '80')).toBe(true);
 });

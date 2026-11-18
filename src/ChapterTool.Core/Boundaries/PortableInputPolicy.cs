@@ -124,9 +124,9 @@ public static class PortableInputPolicy
     }
 
     private static bool IsBase64Character(char character) =>
-        character is >= 'A' and <= 'Z'
-            or >= 'a' and <= 'z'
-            or >= '0' and <= '9'
+        character is (>= 'A' and <= 'Z')
+            or (>= 'a' and <= 'z')
+            or (>= '0' and <= '9')
             or '+'
             or '/';
 }

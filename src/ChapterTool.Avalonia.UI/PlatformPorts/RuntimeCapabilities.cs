@@ -38,6 +38,8 @@ public interface IRuntimeCapabilities
     bool CanRunExternalProcesses { get; }
 
     bool CanOpenLocalPaths { get; }
+
+    bool CanChangeUiLanguage { get; }
 }
 
 public sealed record RuntimeCapabilities(
@@ -48,4 +50,7 @@ public sealed record RuntimeCapabilities(
     bool CanWriteClipboard,
     bool CanConfigureExternalTools,
     bool CanRunExternalProcesses,
-    bool CanOpenLocalPaths) : IRuntimeCapabilities;
+    bool CanOpenLocalPaths) : IRuntimeCapabilities
+{
+    public bool CanChangeUiLanguage { get; init; } = true;
+}

@@ -163,9 +163,10 @@ public sealed class ChapterEditingService(IChapterTimeFormatter timeFormatter) :
         var chapters = info.Chapters
             .Select(chapter => chapter.IsSeparator ? chapter with { DisplayNumber = 0 } : chapter with { DisplayNumber = ++number + effectiveShift })
             .ToList();
-        var diagnostics = effectiveShift == shift
-            ? Array.Empty<ChapterDiagnostic>()
-            :
+        ChapterDiagnostic[] diagnostics = [];
+        if (effectiveShift != shift)
+        {
+            diagnostics =
             [
                 new ChapterDiagnostic(
                     DiagnosticSeverity.Warning,
@@ -173,6 +174,7 @@ public sealed class ChapterEditingService(IChapterTimeFormatter timeFormatter) :
                     $"Chapter number shift {shift} would produce non-positive chapter numbers and was normalized to 0.",
                     Arguments: new Dictionary<string, object?>(StringComparer.Ordinal) { ["shift"] = shift })
             ];
+        }
         return new ChapterEditResult(info with { Chapters = chapters }, diagnostics);
     }
 
@@ -206,11 +208,7 @@ public sealed class ChapterEditingService(IChapterTimeFormatter timeFormatter) :
 
         try
         {
-            var chapters = info.Chapters.Select(chapter => chapter.IsSeparator ? chapter : chapter with
-            {
-                StartTime = TimeSpan.FromTicks(checked(chapter.StartTime.Ticks - converted.Value)),
-                EndTime = chapter.EndTime is { } end ? TimeSpan.FromTicks(checked(end.Ticks - converted.Value)) : null
-            }).Where(static chapter => chapter.IsSeparator || chapter.StartTime >= TimeSpan.Zero).ToArray();
+            var chapters = info.Chapters.Select(chapter => chapter.IsSeparator ? chapter : chapter with { StartTime = TimeSpan.FromTicks(checked(chapter.StartTime.Ticks - converted.Value)), EndTime = chapter.EndTime is { } end ? TimeSpan.FromTicks(checked(end.Ticks - converted.Value)) : null }).Where(static chapter => chapter.IsSeparator || chapter.StartTime >= TimeSpan.Zero).ToArray();
             return new ChapterEditResult(info with { Chapters = Renumber(chapters) }, []);
         }
         catch (OverflowException)
@@ -299,11 +297,15 @@ public sealed class ChapterEditingService(IChapterTimeFormatter timeFormatter) :
         return false;
     }
 
-    private static ChapterEditResult InvalidIndex(ChapterSet info, int index) =>
-        new(
-            info,
-            [new ChapterDiagnostic(DiagnosticSeverity.Error, ChapterDiagnosticCode.InvalidChapterIndex, $"Chapter index {index} is out of range.",
-                Arguments: new Dictionary<string, object?>(StringComparer.Ordinal) { ["index"] = index })]);
+    private static ChapterEditResult InvalidIndex(ChapterSet info, int index)
+    {
+        var diagnostic = new ChapterDiagnostic(
+            DiagnosticSeverity.Error,
+            ChapterDiagnosticCode.InvalidChapterIndex,
+            $"Chapter index {index} is out of range.",
+            Arguments: new Dictionary<string, object?>(StringComparer.Ordinal) { ["index"] = index });
+        return new(info, [diagnostic]);
+    }
 
     private static long ChapterFrame(Chapter chapter, FrameRateValue framesPerSecond)
     {

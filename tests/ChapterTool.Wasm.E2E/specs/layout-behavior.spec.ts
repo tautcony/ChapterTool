@@ -1,6 +1,9 @@
-import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../support/fixtures';
-import { chapters, downloadText, loadBytes, loadFixture } from '../support/chapter-workspace';
+import {
+  clickCanvasControl,
+  readCanvasLayout,
+  typeIntoCanvasControl,
+} from '../support/layout-observer';
 
 const viewports = [
   { name: 'default', width: 1280, height: 800 },
@@ -8,85 +11,63 @@ const viewports = [
   { name: 'narrow', width: 390, height: 844 },
   { name: 'narrow-short', width: 390, height: 640 },
   { name: 'landscape', width: 844, height: 390 },
+  { name: 'minimum-width', width: 320, height: 640 },
 ];
 
-type Viewport = typeof viewports[number];
-
-async function verifyLayoutStates(page: Page, testInfo: TestInfo, viewport: Viewport) {
-  await loadFixture(page, 'minimal-ogm.txt');
-  await page.setViewportSize({ width: viewport.width, height: viewport.height });
-  const grid = chapters(page);
-  await expect(grid).toBeVisible();
-  await expect(page.getByLabel('Format')).toBeVisible();
-  await expect(page.locator('.status-bar').getByRole('status')).toBeVisible();
-  await page.getByTestId('settings-open').click();
-  const settings = page.getByRole('dialog', { name: 'Settings' });
-  await expect(settings).toBeVisible();
-  const settingsBounds = await settings.boundingBox();
-  const viewportSize = page.viewportSize();
-  expect(settingsBounds).not.toBeNull();
-  expect(settingsBounds!.x).toBeGreaterThanOrEqual(0);
-  expect(settingsBounds!.y).toBeGreaterThanOrEqual(0);
-  expect(settingsBounds!.x + settingsBounds!.width).toBeLessThanOrEqual(viewportSize!.width);
-  expect(settingsBounds!.y + settingsBounds!.height).toBeLessThanOrEqual(viewportSize!.height);
-  await expect(settings.getByTestId('settings-cancel')).toBeInViewport();
-  await settings.getByTestId('settings-cancel').click();
-  await page.getByRole('button', { name: 'View export text', exact: true }).click();
-  const preview = page.getByRole('dialog', { name: 'View export text' });
-  await expect(preview).toBeVisible();
-  const previewBounds = await preview.boundingBox();
-  expect(previewBounds).not.toBeNull();
-  expect(previewBounds!.x + previewBounds!.width).toBeLessThanOrEqual(viewportSize!.width);
-  expect(previewBounds!.y + previewBounds!.height).toBeLessThanOrEqual(viewportSize!.height);
-  await preview.getByRole('button', { name: 'Close', exact: true }).first().click();
-  const downloaded = await downloadText(page, testInfo);
-  expect(downloaded.filename).toMatch(/\.txt$/i);
-
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(overflow, `Unexpected outer horizontal overflow at ${viewport.name}`).toBe(false);
-  await page.evaluate(() => document.fonts.ready);
-  for (const title of ['Edit history', 'Expression', 'Advanced export options', 'Settings']) {
-    await page.getByRole('button', { name: title === 'Expression' ? 'Expression editor' : title, exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: title, exact: true });
-    await expect(dialog).toBeVisible();
-    if (title === 'Expression') {
-      await dialog.getByLabel('Custom expression', { exact: true }).fill('t / 2');
-      await expect(dialog.getByTestId('expression-preview')).toContainText('00:00:06.250');
-      await dialog.getByLabel('Custom expression', { exact: true }).fill('return missing_function()');
-      await expect(dialog.getByRole('alert')).toBeVisible();
-      await expect(dialog.getByTestId('expression-preview')).toContainText('Lua');
-      await expect(dialog.getByRole('button', { name: 'Apply changes', exact: true })).toBeDisabled();
-    }
-    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
-    await expect(dialog).toHaveCount(0);
-  }
-}
-
-async function verifyLongExpressionLayout(page: Page, viewport: Viewport) {
-  const text = Array.from({ length: 80 }, (_, i) => {
-    const number = String(i + 1).padStart(2, '0');
-    const time = `00:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000`;
-    return `CHAPTER${number}=${time}\nCHAPTER${number}NAME=Chapter ${i + 1}`;
-  }).join('\n');
-  await loadBytes(page, 'many.txt', Buffer.from(text));
-  await page.setViewportSize(viewport);
-  await page.getByRole('button', { name: 'Expression editor', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Expression', exact: true });
-  await dialog.getByLabel('Custom expression', { exact: true }).fill('t / 2');
-  await expect(dialog.getByTestId('expression-preview')).toContainText('00:00:39.500');
-  await dialog.locator('.modal-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+function withinCanvas(rect: { x: number; y: number; width: number; height: number }, canvas: { width: number; height: number }): boolean {
+  return rect.x >= 0 && rect.y >= 0 && rect.width > 0 && rect.height > 0 &&
+    rect.x + rect.width <= canvas.width && rect.y + rect.height <= canvas.height;
 }
 
 for (const viewport of viewports) {
-  test(`layout actions and dialog bounds at ${viewport.name}`, async ({ readyPage: page }, testInfo) => {
-    await verifyLayoutStates(page, testInfo, viewport);
-  });
-}
+  test(`Avalonia canvas layout and real hit targets at ${viewport.name}`, async ({ readyPage: page }, testInfo) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const chooserPromise = page.waitForEvent('filechooser');
+    await clickCanvasControl(page, 'LoadButton');
+    const chooser = await chooserPromise;
+    await chooser.setFiles({
+      name: 'layout-input.ogm.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('CHAPTER01=00:00:00.000\nCHAPTER01NAME=Opening\nCHAPTER02=00:00:12.500\nCHAPTER02NAME=第二章\n'),
+    });
 
-for (const viewport of viewports.filter(size => ['narrow-short', 'landscape'].includes(size.name))) {
-  test(`long expression keeps footer reachable at ${viewport.name}`, async ({ readyPage: page }) => {
-    await verifyLongExpressionLayout(page, viewport);
+    await expect.poll(async () => {
+      const layout = await readCanvasLayout(page);
+      return layout.controls.filter(control => control.id.startsWith('ChapterCell.Name.') && control.visible).length;
+    }).toBe(2);
+
+    const layout = await readCanvasLayout(page);
+    expect(layout.canvas.width).toBe(viewport.width);
+    expect(layout.canvas.height).toBe(viewport.height);
+    const required = ['LoadButton', 'SaveButton', 'ChapterGrid', 'FrameRateBox', 'ExpressionText'];
+    for (const id of required) {
+      expect(layout.controls.some(control => control.id === id && control.visible), `${id} must be visible at ${viewport.name}`).toBe(true);
+    }
+    for (const control of layout.controls.filter(control => control.visible && control.bounds)) {
+      expect(control.clipBounds, `${control.id || control.name} must report its rendered clip`).not.toBeNull();
+      expect(withinCanvas(control.clipBounds!, layout.canvas), `${control.id || control.name} must have a positive viewport hit region`).toBe(true);
+    }
+
+    if (['default', 'wide', 'narrow'].includes(viewport.name)) {
+      const screenshotPath = testInfo.outputPath(`layout-${viewport.name}.png`);
+      await page.screenshot({ path: screenshotPath });
+      await testInfo.attach(`layout-${viewport.name}`, { path: screenshotPath, contentType: 'image/png' });
+    }
+
+    await clickCanvasControl(page, 'SettingsWindow');
+    await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'SettingsTool' && control.visible)).toBe(true);
+    const settings = await readCanvasLayout(page);
+    const settingsSurface = settings.controls.find(control => control.id === 'SettingsTool' && control.visible);
+    expect(settingsSurface?.clipBounds).not.toBeNull();
+    expect(withinCanvas(settingsSurface!.clipBounds!, settings.canvas)).toBe(true);
+    await clickCanvasControl(page, 'SecondarySurface.Close');
+    await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'SettingsTool' && control.visible)).toBe(false);
+
+    await clickCanvasControl(page, 'PreviewWindow');
+    await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'PreviewTool' && control.visible)).toBe(true);
+    await clickCanvasControl(page, 'SecondarySurface.Close');
+
+    await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
+    await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'ApplyContentPreview' && control.visible)).toBe(true);
   });
 }

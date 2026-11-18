@@ -80,21 +80,21 @@ dotnet run --project src/ChapterTool.CommandLine -- formats
 
 ## Browser App
 
-The Blazor WebAssembly app runs `ChapterTool.Core` in the browser. It supports byte-based imports, chapter editing, templates, multi-selection, previews, exports, drag and drop, settings, and `en-US`, `zh-CN`, and `ja-JP` localization.
+The Avalonia Browser app runs the shared Avalonia UI and `ChapterTool.Core` in WebAssembly. It supports byte-based imports, chapter editing, templates, multi-selection, previews, exports, drag and drop, and browser settings. The browser interface is English-only.
 
 Open the deployed app at [tautcony.github.io/ChapterTool](https://tautcony.github.io/ChapterTool/).
 
-Run it locally:
+Build the browser host locally:
 
 ```bash
-dotnet run --project src/ChapterTool.Wasm/ChapterTool.Wasm.csproj --launch-profile ChapterTool.Wasm
+dotnet build src/ChapterTool.Wasm/ChapterTool.Wasm.csproj
 ```
 
-The browser app does not run desktop tools or access local files after import. See [the WASM README](src/ChapterTool.Wasm/README.md) for its boundaries and deployment details.
+Run browser acceptance with `python scripts/ci/run.py --stage browser --browser-suite chromium`. The browser app does not run desktop tools or access local files after import. See [the browser host README](src/ChapterTool.Wasm/README.md) for its boundaries and deployment details.
 
 ## Node.js Package
 
-The `@chaptertool/node` package exposes the portable ChapterTool Core API to Node.js through .NET WebAssembly. It does not use Blazor or a browser user interface.
+The `@chaptertool/node` package exposes the portable ChapterTool Core API to Node.js through .NET WebAssembly. It has no browser user interface.
 
 Install it in a Node.js project:
 
@@ -171,7 +171,7 @@ See [`scripts/README.md`](scripts/README.md) for the script platform and depende
 | `src/ChapterTool.CommandLine` | Standalone `chaptertool` host, CLI commands, argument binding, workflow composition, and NuGet Tool package |
 | `src/ChapterTool.Avalonia.UI` | Shared Avalonia views, ViewModels, workflows, resources, and platform ports |
 | `src/ChapterTool.Avalonia` | Desktop Avalonia host and desktop adapter composition |
-| `src/ChapterTool.Wasm` | Blazor WebAssembly browser app for `ChapterTool.Core` |
+| `src/ChapterTool.Wasm` | Avalonia Browser WebAssembly host for the shared Avalonia UI |
 | `src/ChapterTool.Node` | Pure .NET WebAssembly host for the Node.js package |
 | `packages/chaptertool` | Node.js package entry point, type declarations, and runtime packaging |
 | `tests/` | Core, Infrastructure, Avalonia, and Headless Avalonia tests |

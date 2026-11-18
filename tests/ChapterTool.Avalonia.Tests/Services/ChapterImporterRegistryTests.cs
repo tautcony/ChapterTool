@@ -215,8 +215,8 @@ public sealed class ChapterImporterRegistryTests
 
     private sealed class FakeExternalToolLocator : IExternalToolLocator
     {
-        public ValueTask<ExternalToolLocation> LocateAsync(string toolName, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new ExternalToolLocation(false, null, ChapterDiagnosticCode.MissingDependency, toolName));
+        public ValueTask<ExternalToolLocation> LocateAsync(string toolId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new ExternalToolLocation(false, null, ChapterDiagnosticCode.MissingDependency, toolId));
     }
 
     private sealed class FakeProcessRunner : IProcessRunner

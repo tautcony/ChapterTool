@@ -65,9 +65,10 @@ def select_jobs(root: Path, changed: list[str], full: bool = False, master: bool
         return all_consumers or bool(dependencies(project, graph) & affected)
 
     tests = [project for project in graph if project.startswith("tests/") and project.endswith(".Tests.csproj") and consumes(project)]
-    browser = consumes("src/ChapterTool.Wasm/ChapterTool.Wasm.csproj") or any(
-        path.startswith(("tests/ChapterTool.Wasm.E2E/", LOCALES)) for path in substantive
-    )
+    only_locale_changes = bool(substantive) and all(path.startswith(LOCALES) for path in substantive)
+    browser = (consumes("src/ChapterTool.Wasm/ChapterTool.Wasm.csproj") and not only_locale_changes) or any(
+        path.startswith("tests/ChapterTool.Wasm.E2E/") for path in substantive
+    ) or (only_locale_changes and any(path == LOCALES + "en-US.axaml" for path in substantive))
     node = consumes("src/ChapterTool.Node/ChapterTool.Node.csproj") or any(path.startswith("packages/chaptertool/") for path in substantive)
     nuget = any(consumes(f"src/{name}/{name}.csproj") for name in ("ChapterTool.Core", "ChapterTool.CommandLine"))
     desktop_projects = dependencies("src/ChapterTool.Avalonia/ChapterTool.Avalonia.csproj", graph)

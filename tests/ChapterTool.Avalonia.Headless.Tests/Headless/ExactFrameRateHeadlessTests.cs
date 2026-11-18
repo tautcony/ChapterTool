@@ -4,7 +4,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using ChapterTool.Avalonia.Services;
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Core.Editing;
 using ChapterTool.Core.Importing;
@@ -22,8 +24,11 @@ public sealed class ExactFrameRateHeadlessTests
     {
         var source = new ChapterSet("Custom", "custom.txt", ChapterImportFormat.Ogm, FrameRateValue.Rational(25, 1),
             TimeSpan.FromSeconds(30),
-            [new Chapter(1, TimeSpan.Zero, "First"), new Chapter(2, TimeSpan.FromSeconds(10), "Second"),
-             new Chapter(3, TimeSpan.FromSeconds(20), "Third")]);
+            [
+                new Chapter(1, TimeSpan.Zero, "First"),
+                new Chapter(2, TimeSpan.FromSeconds(10), "Second"),
+                new Chapter(3, TimeSpan.FromSeconds(20), "Third")
+            ]);
         using var host = new MainWindowHeadlessTestHost(MainWindowHeadlessTestHost.ImportResult("custom.txt",
             new ChapterImportEntry("custom", "Custom", source)));
         await host.LoadAsync("custom.txt");
@@ -47,8 +52,11 @@ public sealed class ExactFrameRateHeadlessTests
     {
         var source = new ChapterSet("Custom", "custom.txt", ChapterImportFormat.Ogm, FrameRateValue.Rational(25, 1),
             TimeSpan.FromSeconds(30),
-            [new Chapter(1, TimeSpan.Zero, "First"), new Chapter(2, TimeSpan.FromSeconds(10), "Second"),
-             new Chapter(3, TimeSpan.FromSeconds(20), "Third")]);
+            [
+                new Chapter(1, TimeSpan.Zero, "First"),
+                new Chapter(2, TimeSpan.FromSeconds(10), "Second"),
+                new Chapter(3, TimeSpan.FromSeconds(20), "Third")
+            ]);
         using var host = new MainWindowHeadlessTestHost(MainWindowHeadlessTestHost.ImportResult("custom.txt",
             new ChapterImportEntry("custom", "Custom", source)));
         await host.LoadAsync("custom.txt");
@@ -204,7 +212,7 @@ public sealed class ExactFrameRateHeadlessTests
         Assert.True(host.ViewModel.HasFrameRateReview);
         Assert.NotEmpty(host.ViewModel.FrameRateReviewTooltip);
         Assert.Null(host.Window.FindControl<TextBlock>("FrameRateConversionReview"));
-        var actionGroup = host.RequiredControl<StackPanel>("ExpressionActions");
+        var actionGroup = host.RequiredControl<WrapPanel>("ExpressionActions");
         var optionsButton = host.RequiredControl<Button>("PreviewContentOptionsButton");
         var applyButton = host.RequiredControl<Button>("ApplyContentPreviewButton");
         var cancelButton = host.RequiredControl<Button>("CancelContentPreviewButton");
@@ -252,7 +260,9 @@ public sealed class ExactFrameRateHeadlessTests
         try
         {
             await File.WriteAllTextAsync(path, "Opening template\nScene template\n");
-            await host.ViewModel.LoadChapterNameTemplateFromPathAsync(path, TestContext.Current.CancellationToken);
+            await host.ViewModel.LoadChapterNameTemplateAsync(
+                await DesktopTextDocumentReader.ReadAsync(path, TestContext.Current.CancellationToken),
+                TestContext.Current.CancellationToken);
 
             Assert.True(host.ViewModel.IsContentPreviewPending);
             Assert.False(host.ViewModel.HasFrameRateReview);
@@ -328,6 +338,7 @@ public sealed class ExactFrameRateHeadlessTests
             new ChapterImportEntry("custom", "Custom", source)));
         await host.LoadAsync("custom.txt");
         var cursor = host.ViewModel.ToolSession.History.Snapshot!.CursorId;
+        var originalRowFrames = host.ViewModel.Rows[0].FramesInfo;
         host.RequiredControl<CheckBox>("RoundFramesBox").IsChecked = true;
         var grid = host.RequiredControl<DataGrid>("ChapterGrid");
         grid.SelectedItem = host.ViewModel.Rows[0];
@@ -342,6 +353,42 @@ public sealed class ExactFrameRateHeadlessTests
         await host.LayoutAsync();
 
         Assert.Equal(startTicks, host.ViewModel.Workspace.ContentSession!.Snapshot.Document.Tracks[0].Chapters[0].StartTicks);
+        Assert.Equal(originalRowFrames, host.ViewModel.Rows[0].FramesInfo);
         Assert.Equal(cursor, host.ViewModel.ToolSession.History.Snapshot!.CursorId);
+    }
+
+    [AvaloniaFact]
+    public async Task Enter_commits_frame_draft_when_grid_opens_following_editor()
+    {
+        var source = new ChapterSet("Custom", "custom.txt", ChapterImportFormat.Ogm, FrameRateValue.Rational(24, 1),
+            TimeSpan.FromSeconds(30),
+            [new Chapter(1, TimeSpan.Zero, "Opening", "0"), new Chapter(2, TimeSpan.FromSeconds(5), "Finale", "120")]);
+        using var host = new MainWindowHeadlessTestHost(MainWindowHeadlessTestHost.ImportResult("custom.txt",
+            new ChapterImportEntry("custom", "Custom", source)));
+        await host.LoadAsync("custom.txt");
+        var grid = host.RequiredControl<DataGrid>("ChapterGrid");
+        grid.SelectedItem = host.ViewModel.Rows[0];
+        grid.CurrentColumn = Assert.Single(grid.Columns, column => column.Tag?.ToString() == ChapterGridColumnIds.Frames);
+        grid.Focus();
+        host.Window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, string.Empty);
+        await host.LayoutAsync();
+
+        var editor = Assert.Single(grid.GetVisualDescendants().OfType<TextBox>(), box => box.Classes.Contains("gridEditor"));
+        editor.Text = "12";
+        host.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, string.Empty);
+        await host.LayoutAsync();
+        Assert.Equal("0", host.ViewModel.Rows[0].FramesInfo);
+
+        host.Window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, string.Empty);
+        await host.LayoutAsync();
+        editor = Assert.Single(grid.GetVisualDescendants().OfType<TextBox>(), box => box.Classes.Contains("gridEditor"));
+        Assert.Equal("0", editor.Text);
+        editor.Text = "24";
+        host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, string.Empty);
+        await host.LayoutAsync();
+
+        Assert.Equal("24", host.ViewModel.Rows[0].FramesInfo);
+        Assert.Equal(TimeSpan.FromSeconds(1).Ticks, host.ViewModel.Workspace.ContentSession!.Snapshot.Document.Tracks[0].Chapters[0].StartTicks);
+        Assert.Equal(2, host.ViewModel.ToolSession.History.Snapshot!.Nodes.Length);
     }
 }

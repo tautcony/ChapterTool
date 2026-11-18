@@ -38,7 +38,11 @@ public sealed class LanguageToolViewModel : ObservableViewModel, IDisposable
 
     public string SelectedLanguage
     {
-        get => selectedLanguage;
+        get
+        {
+            return selectedLanguage;
+        }
+
         set
         {
             if (SetProperty(ref selectedLanguage, AppLanguage.Normalize(value)))

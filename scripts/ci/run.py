@@ -44,7 +44,6 @@ def dotnet_tests(root: Path) -> list[str]:
 def resource_steps() -> list[Step]:
     return [
         Step("Sync locked Python tools", ["uv", "sync", "--locked", "--no-build", "--no-install-project", "--project", "scripts"]),
-        Step("Verify localization resources", ["uv", "run", "--no-sync", "--project", "scripts", "python", "scripts/localization/axaml-to-json.py", "--check"]),
         Step("Audit UI resources", ["uv", "run", "--no-sync", "--project", "scripts", "python", "scripts/diagnostics/audit-ui-resources.py"]),
         Step("Lint Python scripts", ["uv", "run", "--no-sync", "--project", "scripts", "ruff", "check", "scripts/"]),
         Step("Test CI runner", [sys.executable, "-m", "unittest", "discover", "-s", "scripts/ci/tests", "-v"]),
@@ -110,7 +109,26 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
     project = "src/ChapterTool.Wasm/ChapterTool.Wasm.csproj"
     steps = [
         Step("Restore WASM", ["dotnet", "restore", project]),
-        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "--output", "artifacts/wasm-e2e/publish", "-p:WasmBuildNative=false", "-p:WasmRunWasmOpt=false"]),
+        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
+        Step("Stage published browser site", ["node", "scripts/ci/stage-browser-publish.mjs"]),
+        Step("Prepare content-addressed browser fonts", ["node", "scripts/ci/prepare-browser-fonts.mjs"]),
+        Step("Publish updated WASM app module", [
+            "dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm",
+            "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", "-p:Version=23.31.0-cache-probe",
+            f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish-update'}",
+        ]),
+        Step("Stage updated browser app module", ["node", "scripts/ci/stage-browser-publish.mjs"], env={
+            "CHAPTERTOOL_WASM_PUBLISH_WWWROOT": "artifacts/wasm-e2e/publish-update/wwwroot",
+            "CHAPTERTOOL_WASM_STAGE_WWWROOT": "artifacts/wasm-e2e/publish-update-stage/wwwroot",
+        }),
+        Step("Prepare font-cache application-update artifact", ["node", "scripts/ci/prepare-font-cache-update-artifact.mjs"]),
+        Step("Test browser font delivery", [
+            "node", "--test", "scripts/ci/prepare-browser-fonts.test.mjs",
+            "scripts/ci/prepare-font-cache-update-artifact.test.mjs",
+            "scripts/ci/stage-browser-publish.test.mjs",
+            "tests/ChapterTool.Wasm.Tests/browser-font-cache.test.mjs",
+            "tests/ChapterTool.Wasm.Tests/browser-interop-async-contract.test.mjs",
+        ]),
         Step("Restore DocFX tool", ["dotnet", "tool", "restore"]),
         Step("Generate Core API Markdown", ["dotnet", "tool", "run", "docfx", "metadata", "src/ChapterTool.Core/docfx.json"]),
         Step("Install VitePress dependencies", ["npm", "ci"], root / "docs-site"),
@@ -134,6 +152,16 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
         steps.append(Step("Run Chromium E2E", [*args, "--project=chromium"], E2E))
     if suite == "pr" and "webkit" in engines:
         steps.append(Step("Run WebKit regressions", [*args, "--project=webkit", "modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], E2E, {"E2E_RUN_NAME": "webkit"}))
+    for cache_engine in (name for name in engines if name in ("chromium", "webkit")):
+        steps.append(Step(
+            f"Run persistent font-cache ({cache_engine})",
+            [*args, f"--project={cache_engine}", "persistent-font-cache.spec.ts"],
+            E2E,
+            {
+                "E2E_RUN_NAME": f"font-cache-{cache_engine}",
+                "CHAPTERTOOL_E2E_UPDATED_ARTIFACT_ROOT": "../../artifacts/wasm-e2e/publish-update-stage/wwwroot",
+            },
+        ))
     return steps
 
 
@@ -210,9 +238,10 @@ def run_step(step: Step, root: Path, dry_run: bool = False) -> None:
     print(f"\n[{step.key}] {step.name} ({step.cwd})\n  {subprocess.list2cmdline(step.args)}", flush=True)
     if dry_run:
         return
-    if step.key == "publish-release-wasm":
-        output = (root / "artifacts/wasm-e2e/publish").resolve()
-        if output != root.resolve() / "artifacts/wasm-e2e/publish":
+    if step.key in ("publish-release-wasm", "publish-updated-wasm-app-module"):
+        output_name = "publish" if step.key == "publish-release-wasm" else "publish-update"
+        output = (root / "artifacts/wasm-e2e" / output_name).resolve()
+        if output != root.resolve() / "artifacts/wasm-e2e" / output_name:
             raise ValueError("WASM publish output must stay in the workspace artifact directory.")
         if output.exists():
             shutil.rmtree(output)

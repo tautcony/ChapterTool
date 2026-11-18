@@ -1,8 +1,10 @@
-# 网页弹窗布局验收记录
+# 网页弹窗布局历史验收记录
 
-日期：2026-10-04。变更：[`fix-wasm-modal-layout`](../../openspec/changes/fix-wasm-modal-layout/proposal.md)。变更前基线：`90bb423`。本记录验证本地工作树的 Release 发布产物。
+日期：2026-10-04。变更：[`fix-wasm-modal-layout`](../../openspec/changes/archive/2026-10-09-fix-wasm-modal-layout/proposal.md)。变更前基线：`90bb423`。本记录验证当时工作树的 Release 发布产物。
 
 本文保留首次验收证据。固定 Linux 像素基线与比较命令已移除。当前布局由 E2E 与 Avalonia Headless 行为断言验证。
+
+本文记录 Blazor 浏览器界面的验收结果。当前浏览器使用共享 Avalonia UI。请使用 `tests/ChapterTool.Wasm.E2E/README.md` 和当前 E2E 测试验证浏览器布局。
 
 ## 实现结果
 
@@ -72,7 +74,6 @@ Firefox 的 DOMRect 可能将 44 CSS 像素表示为 43.999969。目标断言只
 ```text
 dotnet test tests/ChapterTool.Wasm.Tests/ChapterTool.Wasm.Tests.csproj --no-restore
 dotnet publish src/ChapterTool.Wasm/ChapterTool.Wasm.csproj --configuration Release --no-restore --output artifacts/wasm-e2e/publish
-uv run --project scripts scripts/localization/axaml-to-json.py --check
 ```
 
 在 `tests/ChapterTool.Wasm.E2E/` 执行：

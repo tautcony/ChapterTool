@@ -13,9 +13,8 @@ namespace ChapterTool.Avalonia.UI.Workflows;
 /// </summary>
 internal sealed class LoadSaveWorkflow(
     ChapterWorkspace workspace,
-    IChapterLoadService loadService,
     IChapterSaveService saveService,
-    IChapterSourceLoader? sourceLoader = null)
+    IChapterSourceLoader sourceLoader)
 {
     public async ValueTask<LoadWorkflowResult> LoadAsync(
         string path,
@@ -30,8 +29,8 @@ internal sealed class LoadSaveWorkflow(
         ChapterSourceDocument source,
         Action<ChapterImportProgress> reportProgress,
         CancellationToken cancellationToken,
-        Func<bool>? hasSessionLoss = null,
-        Func<CancellationToken, ValueTask<bool>>? confirmReplacement = null)
+        Func<SessionReplacementRequest?>? createReplacementRequest = null,
+        Func<SessionReplacementRequest, CancellationToken, ValueTask<SessionReplacementResult>>? confirmReplacement = null)
     {
         var operationRevision = workspace.BeginLoadOperation();
         if (string.IsNullOrWhiteSpace(source.DisplayName))
@@ -62,9 +61,10 @@ internal sealed class LoadSaveWorkflow(
         var session = ClipSessionTransitions.FromLoad(result.Groups[0]);
         var document = EditableChapterDocumentAdapter.FromChapterImportSource(result.Groups[0]);
         var expectedToken = workspace.CaptureContentToken();
-        while (hasSessionLoss?.Invoke() == true && confirmReplacement is not null)
+        var replacementRequest = createReplacementRequest?.Invoke();
+        while (replacementRequest is not null && confirmReplacement is not null)
         {
-            if (!await confirmReplacement(cancellationToken))
+            if ((await confirmReplacement(replacementRequest, cancellationToken)).Action == SessionReplacementAction.Cancel)
             {
                 return new LoadWorkflowResult(LoadWorkflowState.Cancelled, result, null);
             }
@@ -75,6 +75,7 @@ internal sealed class LoadSaveWorkflow(
             }
 
             expectedToken = workspace.CaptureContentToken();
+            replacementRequest = createReplacementRequest?.Invoke();
         }
 
         return workspace.TryCommitLoad(operationRevision, source, session, document, expectedToken)
@@ -178,19 +179,7 @@ internal sealed class LoadSaveWorkflow(
         ChapterSourceDocument source,
         IChapterImportProgressReporter? progress,
         CancellationToken cancellationToken)
-    {
-        if (sourceLoader is not null)
-        {
-            return sourceLoader.LoadAsync(source, progress, cancellationToken);
-        }
-
-        return source is LocalPathChapterSource local
-            ? loadService.LoadAsync(local.NormalizedPath, progress, cancellationToken)
-            : ValueTask.FromResult(ChapterImportResult.Failed(new ChapterDiagnostic(
-                DiagnosticSeverity.Error,
-                ChapterDiagnosticCode.UnsupportedInput,
-                "This host cannot load buffered chapter sources.")));
-    }
+        => sourceLoader.LoadAsync(source, progress, cancellationToken);
 
     private sealed class ChapterImportProgressForwarder(Action<ChapterImportProgress> report) : IChapterImportProgressReporter
     {

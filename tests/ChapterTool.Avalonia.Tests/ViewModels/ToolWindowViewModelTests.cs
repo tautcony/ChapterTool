@@ -5,6 +5,7 @@ using ChapterTool.Avalonia.UI.PlatformPorts.SessionPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.ViewModels.Tools;
 using ChapterTool.Contracts.Configuration;
+using ChapterTool.Contracts.PlatformPorts;
 using ChapterTool.Core.Editing;
 using ChapterTool.Core.Exporting;
 using ChapterTool.Core.Importing;
@@ -19,6 +20,58 @@ namespace ChapterTool.Avalonia.Tests.ViewModels;
 
 public sealed class ToolWindowViewModelTests
 {
+    [Fact]
+    public async Task StandardCatalogProvidesStableToolsAndRoutesHistoryCloseThroughCloseTool()
+    {
+        var catalog = StandardToolCatalogFactory.Create();
+        Assert.Equal(
+            [
+                ToolIds.Preview,
+                ToolIds.Log,
+                ToolIds.Settings,
+                ToolIds.Language,
+                ToolIds.Expression,
+                ToolIds.TemplateNames,
+                ToolIds.Zones,
+                ToolIds.ForwardShift,
+                ToolIds.History
+            ],
+            catalog.Descriptors.Select(static descriptor => descriptor.Id));
+        Assert.True(catalog.TryGet(ToolIds.Settings, out var settings));
+        Assert.True(settings.RequiresCloseConfirmation);
+        Assert.True(catalog.TryGet(ToolIds.Expression, out var expression));
+        Assert.True(expression.IsModal);
+        Assert.True(catalog.TryGet(ToolIds.History, out var history));
+        Assert.True(history.IsModal);
+
+        var owner = CreateOwner();
+        await owner.LoadCommand.ExecuteAsync("movie.txt");
+        var closeCount = 0;
+        var context = new ToolCreationContext(
+            owner.ToolSession,
+            owner.Localizer,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            string.Empty,
+            null!,
+            null!,
+            CloseTool: () => closeCount++);
+        var historyViewModel = new HistoryToolViewModel(
+            owner.ToolSession.History,
+            owner.Localizer,
+            context.CloseTool);
+
+        await historyViewModel.CloseCommand.ExecuteAsync();
+
+        Assert.Equal(1, closeCount);
+        historyViewModel.Dispose();
+    }
+
     [Fact]
     public async Task TextToolRefreshAndClearUseCallbacks()
     {
@@ -43,9 +96,40 @@ public sealed class ToolWindowViewModelTests
         owner.SaveFormat = ChapterExportFormat.Json;
         var vm = new TextToolViewModel(() => "{\"name\":\"Intro\",\"time\":1}", new TextToolOptions { FormatSelector = new TextToolFormatSelector(owner.ToolSession.ExportPreferences) });
 
-        Assert.Contains(Environment.NewLine, vm.Text, StringComparison.Ordinal);
+        Assert.Contains("\n", vm.Text, StringComparison.Ordinal);
+        Assert.Equal("{\n  \"name\": \"Intro\",\n  \"time\": 1\n}", vm.Text.ReplaceLineEndings("\n"));
         Assert.Contains(vm.Lines.SelectMany(line => line.Spans), span => span.Kind == TextToolSpanKind.Name);
         Assert.Contains(vm.Lines.SelectMany(line => line.Spans), span => span.Kind == TextToolSpanKind.Number);
+    }
+
+    [Fact]
+    public async Task TextToolPublicViewModelFormatsSwitchesRefreshesAndCopiesJson()
+    {
+        var current = "{\"name\":\"First\",\"time\":1}";
+        var clipboard = new FakeClipboardService();
+        var preferences = new FakeExportPreferencePort { SaveFormat = ChapterExportFormat.Json };
+        var vm = new TextToolViewModel(
+            () => current,
+            new TextToolOptions
+            {
+                FormatSelector = new TextToolFormatSelector(preferences),
+                Clipboard = clipboard
+            });
+
+        Assert.Contains("\n  \"name\": \"First\"", vm.Text, StringComparison.Ordinal);
+        vm.SelectedFormatIndex = ChapterExportFormats.IndexOf(ChapterExportFormat.Txt);
+        Assert.Equal(TextToolKind.Plain, vm.Kind);
+        Assert.Equal(current, vm.Text);
+
+        vm.SelectedFormatIndex = ChapterExportFormats.IndexOf(ChapterExportFormat.Json);
+        current = "{\"name\":\"Refreshed\",\"time\":2}";
+        await vm.RefreshCommand.ExecuteAsync();
+        Assert.Contains("\"name\": \"Refreshed\"", vm.Text, StringComparison.Ordinal);
+        Assert.Contains("\"time\": 2", vm.Text, StringComparison.Ordinal);
+
+        await vm.CopyCommand.ExecuteAsync();
+        Assert.Equal(vm.Text, clipboard.Text);
+        Assert.Equal(ChapterExportFormat.Json, preferences.SaveFormat);
     }
 
     [Fact]
@@ -179,7 +263,7 @@ public sealed class ToolWindowViewModelTests
         var closeCount = 0;
         try
         {
-            var picker = new FakeFilePicker(scriptPath);
+            var picker = new FakeFilePicker(new ChapterTextDocument(Path.GetFileName(scriptPath), await File.ReadAllBytesAsync(scriptPath)));
             var expression = new ExpressionToolViewModel(owner.ToolSession.Expression, picker,
                 contentOperations: owner.ToolSession.ContentOperations, closeTool: () => closeCount++);
 
@@ -316,16 +400,19 @@ public sealed class ToolWindowViewModelTests
     }
 
     [Fact]
-    public async Task ExpressionToolBrowseScriptReportsMissingFileInStatus()
+    public async Task ExpressionToolBrowseScriptRejectsInvalidUtf8AndKeepsThePreviousDraft()
     {
         var owner = CreateOwner(new AppLocalizationManager("en-US"));
-        var missing = Path.Combine(Path.GetTempPath(), $"chaptertool-missing-{Guid.NewGuid():N}.lua");
-        var picker = new FakeFilePicker(missing);
+        owner.Expression = "t + 5";
+        owner.ExpressionSourceName = "previous.lua";
+        var picker = new FakeFilePicker(new ChapterTextDocument("invalid.lua", [0xC3, 0x28]));
         var expression = new ExpressionToolViewModel(owner.ToolSession.Expression, picker);
 
         await expression.BrowseScriptCommand.ExecuteAsync();
 
         Assert.Contains("Failed to load Lua script", expression.StatusText, StringComparison.Ordinal);
+        Assert.Equal("t + 5", expression.Expression);
+        Assert.Equal("previous.lua", expression.ExpressionSourceName);
         Assert.Null(expression.BrowseScriptCommand.ExecutionError);
     }
 
@@ -383,10 +470,10 @@ public sealed class ToolWindowViewModelTests
         var expressionEngine = new LuaExpressionScriptService();
         var logService = new ApplicationLogPanelProvider();
         return new MainWindowViewModel(
-            new FakeLoadService(new ChapterImportResult(
+            new DesktopChapterSourceLoader(new FakeLoadService(new ChapterImportResult(
                 true,
                 [new ChapterImportSource("movie.txt", [new ChapterImportEntry("0", "movie", new ChapterSet("movie.txt", "movie.txt", ChapterImportFormat.Ogm, FrameRateValue.Approximate(24m), TimeSpan.FromSeconds(10), [new Chapter(1, TimeSpan.FromSeconds(5), "Intro")]))])],
-                [])),
+                []))),
             new FakeSaveService(),
             new ChapterEditingService(formatter),
             new ChapterSegmentService(),
@@ -450,15 +537,15 @@ public sealed class ToolWindowViewModelTests
             ValueTask.FromResult(new ChapterExportResult(true, string.Empty, ".txt", []));
     }
 
-    private sealed class FakeFilePicker(string luaScriptPath) : IFilePickerService
+    private sealed class FakeFilePicker(ChapterTextDocument? luaScript) : IFilePickerService
     {
         public ValueTask<string?> PickSourceAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> PickMplsAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
 
-        public ValueTask<string?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
+        public ValueTask<ChapterTextDocument?> PickChapterNameTemplateAsync(CancellationToken cancellationToken) => ValueTask.FromResult<ChapterTextDocument?>(null);
 
-        public ValueTask<string?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>(luaScriptPath);
+        public ValueTask<ChapterTextDocument?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken) => ValueTask.FromResult(luaScript);
 
     }
 
@@ -471,6 +558,19 @@ public sealed class ToolWindowViewModelTests
         }
 
         public ChapterExportFormat SaveFormat { get; set; } = ChapterExportFormat.Txt;
+    }
+
+    private sealed class FakeClipboardService : IClipboardService
+    {
+        public string? Text { get; private set; }
+
+        public ValueTask<string?> GetTextAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Text);
+
+        public ValueTask SetTextAsync(string value, CancellationToken cancellationToken)
+        {
+            Text = value;
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class FakeNamingPreferencePort : INamingPreferencePort

@@ -2,7 +2,7 @@
 
 Use `@chaptertool/node` to read, edit, transform, and export chapter markers from a Node.js application. It is useful for media pipelines, batch conversion, and services that need chapter support without a desktop UI.
 
-The package runs the portable ChapterTool Core API through .NET WebAssembly. It does not use Blazor or require the .NET SDK on the consuming machine.
+The package runs the portable ChapterTool Core API through .NET WebAssembly. It does not require the .NET SDK on the consuming machine.
 
 ## Install And Use
 

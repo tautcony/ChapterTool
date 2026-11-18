@@ -1,91 +1,180 @@
 import { expect, test } from '../support/fixtures';
-import { chapterName, commit, loadFixture } from '../support/chapter-workspace';
+import { fileURLToPath } from 'node:url';
+import { clickCanvasControl, readCanvasLayout } from '../support/layout-observer';
+
+async function loadFixture(page: Parameters<typeof readCanvasLayout>[0], fixture: string) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+  await expect.poll(async () => {
+    const layout = await readCanvasLayout(page);
+    const loaded = layout.controls.some(item => item.id === 'StatusText' && /^Loaded \d+ chapters$/i.test(item.name ?? ''));
+    return loaded ? layout.controls.filter(item => item.id.startsWith('ChapterCell.Number.') && item.visible).length : 0;
+  }).toBeGreaterThan(0);
+}
+
+async function controls(page: Parameters<typeof readCanvasLayout>[0]) {
+  return (await readCanvasLayout(page)).controls.filter(control => control.visible);
+}
+
+async function control(page: Parameters<typeof readCanvasLayout>[0], id: string) {
+  const match = (await controls(page)).find(item => item.id === id);
+  expect(match, `visible AutomationId ${id}`).toBeDefined();
+  return match!;
+}
+
+async function editFirstChapterName(page: Parameters<typeof readCanvasLayout>[0], value: string) {
+  const cell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'Opening');
+  expect(cell, 'visible Opening name cell').toBeDefined();
+  await clickCanvasControl(page, cell!.id, { clickCount: 2 });
+  await expect.poll(async () => (await controls(page)).some(item => item.type === 'TextBox' && item.focused)).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type(value);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.visible && item.name === value)).toBe(true);
+}
 
 test('history inspection shows localized root and field details without moving the cursor, then redoes the chosen branch', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const name = await chapterName(page, 1);
-  await commit(name, 'First branch');
-  await page.locator('#chaptertool-shell').focus();
-  await page.keyboard.press('Control+z');
-  await expect(name).toHaveValue('Opening');
-  await commit(name, 'Second branch');
+  await editFirstChapterName(page, 'First branch');
+  await clickCanvasControl(page, 'ChapterGrid');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  expect((await controls(page)).some(item => item.name === 'Opening')).toBe(true);
+  await editFirstChapterName(page, 'Second branch');
 
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  const history = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  const defaultBounds = await history.evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: window.innerWidth, height: window.innerHeight };
-  });
-  expect(defaultBounds.left).toBeGreaterThanOrEqual(0);
-  expect(defaultBounds.right).toBeLessThanOrEqual(defaultBounds.width);
-  expect(defaultBounds.top).toBeGreaterThanOrEqual(0);
-  expect(defaultBounds.bottom).toBeLessThanOrEqual(defaultBounds.height);
-  const entries = history.locator('.history-entry');
-  await expect(entries).toHaveCount(3);
-  await expect(entries.filter({ hasText: 'Edit chapter' }).last()).toHaveAttribute('aria-current', 'step');
+  const backgroundGrid = await control(page, 'ChapterGrid');
+  await clickCanvasControl(page, 'HistoryButton');
+  let current = await controls(page);
+  expect(current.some(item => item.id === 'HistoryEntries')).toBe(true);
+  const historyEntries = () => controls(page).then(items => items.filter(item => item.id.startsWith('History.Entry.')));
+  const entries = await historyEntries();
+  expect(entries).toHaveLength(3);
+  expect(entries.map(item => item.name)).toContain('Initial document');
+  expect(entries.filter(item => item.name?.startsWith('Edit chapter'))).toHaveLength(2);
+  const historyBounds = await control(page, 'HistoryEntries');
+  expect(historyBounds.bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(historyBounds.bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(historyBounds.bounds!.x + historyBounds.bounds!.width).toBeLessThanOrEqual((await readCanvasLayout(page)).canvas.width);
+  expect(historyBounds.bounds!.y + historyBounds.bounds!.height).toBeLessThanOrEqual((await readCanvasLayout(page)).canvas.height);
 
-  await entries.nth(0).click();
-  await expect(history.locator('.history-root-rows')).toContainText('Opening');
-  await expect(name).toHaveValue('Second branch');
-  await expect(entries.filter({ hasText: 'Edit chapter' }).last()).toHaveAttribute('aria-current', 'step');
+  await clickCanvasControl(page, entries[0].id);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.RootChapterList')).toBe(true);
+  current = await controls(page);
+  expect(current.some(item => item.id === 'History.RootChapterList')).toBe(true);
+  expect(current.some(item => item.name === 'Opening')).toBe(true);
+  expect(current.filter(item => item.id.startsWith('ChapterCell.Name.')).some(item => item.name === 'Second branch')).toBe(false);
+  expect((await historyEntries()).filter(item => item.name?.startsWith('Edit chapter'))).toHaveLength(2);
 
-  await entries.nth(2).click();
-  await expect(history.getByRole('button', { name: 'Restore to this node', exact: true })).toBeInViewport();
-  await expect(history.locator('.history-change-table')).toContainText('Opening');
-  await expect(history.locator('.history-change-table')).toContainText('Second branch');
-  await history.locator('.history-filter select').selectOption('Modified');
-  await expect(history.locator('.history-change-row')).toHaveCount(2);
-  await expect(name).toHaveValue('Second branch');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'HistoryEntries')).toBe(false);
+  await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'Second branch')).toBe(true);
+  await clickCanvasControl(page, 'HistoryButton');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'HistoryEntries')).toBe(true);
 
-  await history.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(name).toHaveValue('Opening');
-  await expect(entries.filter({ hasText: 'Edit chapter' })).toHaveCount(2);
-  const redoChoices = history.getByLabel('Redo branch choices', { exact: true });
-  await expect(redoChoices.locator('option')).toHaveCount(2);
-  await redoChoices.selectOption({ index: 0 });
-  await expect(name).toHaveValue('Opening');
-  await expect(history.locator('.history-entry[aria-current="step"]')).toContainText('Initial document');
-  await history.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(name).toHaveValue('First branch');
-  await expect(history.locator('.history-entry[aria-current="step"]')).toContainText('Edit chapter');
+  const latest = (await historyEntries()).at(-1)!;
+  await clickCanvasControl(page, latest.id);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.ChangeFilter' && item.visible)).toBe(true);
+  current = await controls(page);
+  expect(current.some(item => item.id === 'History.Restore' && item.enabled)).toBe(true);
+  const changes = current.filter(item => item.id === 'History.HistoryChanges');
+  expect(changes.length).toBeGreaterThan(0);
+  expect(current.some(item => item.name === 'Opening')).toBe(true);
+  expect(current.some(item => item.name === 'Second branch')).toBe(true);
+  const changeFilter = current.find(item => item.id === 'History.ChangeFilter');
+  expect(changeFilter).toBeDefined();
+  const visibleOptions = async () => (await controls(page))
+    .filter(item => item.type === 'ComboBoxItem' && item.visible && item.name !== null && item.bounds !== null)
+    .sort((left, right) => (left.bounds?.y ?? 0) - (right.bounds?.y ?? 0));
+  const backgroundLayout = await readCanvasLayout(page);
+  expect(backgroundLayout.controls.some(item => item.id === 'ChapterGrid' && item.visible)).toBe(false);
+  expect(backgroundLayout.controls.some(item => item.id.startsWith('ChapterCell.Name.') && item.visible)).toBe(false);
+  await clickCanvasControl(page, 'History.ChangeFilter');
+  await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
+  const modifiedOption = (await visibleOptions()).find(item => item.name === 'Modified');
+  expect(modifiedOption?.bounds).not.toBeNull();
+  await page.mouse.click(
+    modifiedOption!.bounds!.x + modifiedOption!.bounds!.width / 2,
+    modifiedOption!.bounds!.y + modifiedOption!.bounds!.height / 2,
+  );
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'History.ChangeFilter')?.value).toContain('Modified');
+  await clickCanvasControl(page, 'History.ChangeFilter');
+  await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
+  await page.mouse.click(
+    backgroundGrid.bounds!.x + backgroundGrid.bounds!.width / 2,
+    backgroundGrid.bounds!.y + backgroundGrid.bounds!.height / 2,
+  );
+  current = await controls(page);
+  expect(current.some(item => item.id === 'HistoryEntries')).toBe(true);
+  expect(current.some(item => item.id === 'SecondarySurface.Close')).toBe(true);
+  if (!(await visibleOptions()).some(item => item.name === 'Modified')) {
+    await clickCanvasControl(page, 'History.ChangeFilter');
+    await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
+  }
+  await page.keyboard.press('Enter');
+  current = await controls(page);
+  expect(current.some(item => item.id === 'HistoryEntries')).toBe(true);
+  expect(current.find(item => item.id === 'History.ChangeFilter')?.value).toContain('Modified');
+  expect(current.some(item => item.id === 'History.HistoryChanges')).toBe(true);
+
+  await clickCanvasControl(page, 'History.Undo');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.RedoChoices' && item.enabled)).toBe(true);
+  expect((await controls(page)).some(item => item.name === 'Initial document')).toBe(true);
+  const redoChoices = await control(page, 'History.RedoChoices');
+  expect(redoChoices.enabled).toBe(true);
+  await clickCanvasControl(page, 'History.RedoChoices');
+  await expect.poll(async () => (await visibleOptions()).length).toBeGreaterThan(0);
+  const firstRedoOption = (await visibleOptions()).find(item => item.name === 'Edit chapter · Name');
+  expect(firstRedoOption?.bounds).not.toBeNull();
+  await page.mouse.click(
+    firstRedoOption!.bounds!.x + firstRedoOption!.bounds!.width / 2,
+    firstRedoOption!.bounds!.y + firstRedoOption!.bounds!.height / 2,
+  );
+  await clickCanvasControl(page, 'History.RedoChoice');
+  expect((await controls(page)).some(item => item.id.startsWith('History.Entry.'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'SecondarySurface.Close')).toBe(false);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'HistoryButton' && item.focused)).toBe(true);
+  await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'First branch')).toBe(true);
 });
 
 test('narrow history details retain reachable restore and modal keyboard focus', async ({ readyPage: page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await loadFixture(page, 'minimal-ogm.txt');
-  const name = await chapterName(page, 1);
-  await commit(name, 'Narrow history edit');
-  const opener = page.getByRole('button', { name: 'Edit history', exact: true });
-  await opener.click();
+  await editFirstChapterName(page, 'Narrow history edit');
+  await clickCanvasControl(page, 'HistoryButton');
 
-  const history = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  const narrowBounds = await history.evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: window.innerWidth, height: window.innerHeight };
-  });
-  expect(narrowBounds.left).toBeGreaterThanOrEqual(0);
-  expect(narrowBounds.right).toBeLessThanOrEqual(narrowBounds.width);
-  expect(narrowBounds.top).toBeGreaterThanOrEqual(0);
-  expect(narrowBounds.bottom).toBeLessThanOrEqual(narrowBounds.height);
-  const entries = history.locator('.history-entry');
-  const historyTab = history.getByRole('tab', { name: 'History', exact: true });
-  const detailsTab = history.getByRole('tab', { name: 'Details', exact: true });
-  await expect(detailsTab).toBeVisible();
-  await historyTab.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(detailsTab).toHaveAttribute('aria-selected', 'true');
-  await expect(detailsTab).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(historyTab).toHaveAttribute('aria-selected', 'true');
-  await expect(historyTab).toBeFocused();
-  await entries.nth(0).click();
-  await expect(history.locator('#history-details')).toBeVisible();
-  const restore = history.getByRole('button', { name: 'Restore to this node', exact: true });
-  await expect(restore).toBeEnabled();
-  await expect(restore).toBeInViewport();
-  await restore.click();
-  await expect(name).toHaveValue('Opening');
+  let current = await controls(page);
+  const entries = current.filter(item => item.id.startsWith('History.Entry.'));
+  expect(entries.length).toBeGreaterThan(0);
+  const historyBounds = await control(page, 'NarrowHistoryEntries');
+  expect(historyBounds.bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(historyBounds.bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(historyBounds.bounds!.x + historyBounds.bounds!.width).toBeLessThanOrEqual((await readCanvasLayout(page)).canvas.width);
+  expect(historyBounds.bounds!.y + historyBounds.bounds!.height).toBeLessThanOrEqual((await readCanvasLayout(page)).canvas.height);
+  expect(current.some(item => item.id === 'History.HistoryTab')).toBe(true);
+  expect(current.some(item => item.id === 'History.DetailsTab')).toBe(true);
+  await clickCanvasControl(page, 'History.DetailsTab');
+  current = await controls(page);
+  expect(current.some(item => item.id === 'History.DetailsTab' && item.focused)).toBe(true);
+  await clickCanvasControl(page, 'History.HistoryTab');
+  current = await controls(page);
+  expect(current.some(item => item.id === 'History.HistoryTab' && item.focused)).toBe(true);
+
+  const root = entries.find(item => item.name === 'Initial document')!;
+  await clickCanvasControl(page, root.id);
+  await clickCanvasControl(page, 'History.DetailsTab');
+  current = await controls(page);
+  expect(current.some(item => item.name === 'Initial document')).toBe(true);
+  expect(current.some(item => item.name === 'Opening')).toBe(true);
+  const restore = current.find(item => item.id === 'History.Restore' && item.enabled);
+  expect(restore).toBeDefined();
+  expect(restore!.bounds).not.toBeNull();
+  expect(restore!.clipBounds).not.toBeNull();
+  await clickCanvasControl(page, 'History.Restore');
+  await expect.poll(async () => (await controls(page)).some(item => item.name === 'Initial document' && item.visible)).toBe(true);
+  expect((await controls(page)).some(item => item.name === 'Opening')).toBe(true);
   await page.keyboard.press('Escape');
-  await expect(history).toHaveCount(0);
-  await expect(opener).toBeFocused();
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'SecondarySurface.Close')).toBe(false);
+  await expect.poll(async () => (await controls(page)).some(item => item.id === 'HistoryButton' && item.focused)).toBe(true);
 });

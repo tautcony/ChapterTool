@@ -58,7 +58,7 @@ If OpenSpec lists a change without valid artifacts, report it as an incomplete p
 ## WebAssembly Hosts
 
 - `src/ChapterTool.Wasm`
-  - Blazor WebAssembly browser app for `ChapterTool.Core`
+  - Avalonia Browser WebAssembly host for the shared Avalonia UI
 - `src/ChapterTool.Node`
   - pure .NET WebAssembly host for Node.js
 - `packages/chaptertool`

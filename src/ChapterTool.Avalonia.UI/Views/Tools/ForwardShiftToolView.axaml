@@ -3,19 +3,26 @@
              xmlns:tools="clr-namespace:ChapterTool.Avalonia.UI.ViewModels.Tools"
              x:Class="ChapterTool.Avalonia.UI.Views.Tools.ForwardShiftToolView"
              x:DataType="tools:ForwardShiftToolViewModel"
-             x:CompileBindings="True">
+             x:CompileBindings="True"
+             AutomationProperties.AutomationId="ForwardShiftTool">
   <Grid RowDefinitions="*,Auto">
     <Grid Grid.Row="0" Margin="16" RowDefinitions="Auto,*" RowSpacing="10">
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Top">
-        <TextBlock Grid.Column="0" Classes="toolLabel" Text="{DynamicResource Tool.ForwardShift.Title}" />
+        <TextBlock Grid.Column="0" Classes="toolLabel" Text="{DynamicResource Tool.ForwardShift.Title}"
+                   AutomationProperties.AutomationId="ForwardShift.Title"
+                   AutomationProperties.Name="{DynamicResource Tool.ForwardShift.Title}" />
         <NumericUpDown Grid.Column="1"
                        MinWidth="160"
                        Minimum="-1000000"
                        Maximum="1000000"
                        Increment="1"
-                       Value="{Binding Frames}" />
+                       Value="{Binding Frames}"
+                       AutomationProperties.AutomationId="ForwardShift.Frames"
+                       AutomationProperties.Name="{DynamicResource Modal.Frames}" />
       </Grid>
-      <TextBlock Grid.Row="1" Text="{Binding StatusText}" TextWrapping="Wrap" />
+      <TextBlock Grid.Row="1" Text="{Binding StatusText}" TextWrapping="Wrap"
+                 AutomationProperties.AutomationId="ForwardShift.Status"
+                 AutomationProperties.Name="{Binding StatusText}" />
     </Grid>
     <Border Grid.Row="1" Classes="toolFooter">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
@@ -24,18 +31,21 @@
                 Content="{DynamicResource Menu.Preview}"
                 IsVisible="{Binding CanPreparePreview}"
                 Command="{Binding ApplyCommand}"
-                CommandParameter="{Binding}" />
+                CommandParameter="{Binding}"
+                AutomationProperties.AutomationId="ForwardShift.Preview" />
         <Button Classes="flat primary"
                 MinWidth="88"
                 Content="{DynamicResource Common.Apply}"
                 IsVisible="{Binding IsPreviewPending}"
                 IsEnabled="{Binding CanApplyPreview}"
-                Command="{Binding ConfirmApplyCommand}" />
+                Command="{Binding ConfirmApplyCommand}"
+                AutomationProperties.AutomationId="ForwardShift.Apply" />
         <Button Classes="flat"
                 MinWidth="88"
                 Content="{DynamicResource Common.Cancel}"
                 IsVisible="{Binding IsPreviewPending}"
-                Command="{Binding CancelPreviewCommand}" />
+                Command="{Binding CancelPreviewCommand}"
+                AutomationProperties.AutomationId="ForwardShift.Cancel" />
       </StackPanel>
     </Border>
   </Grid>

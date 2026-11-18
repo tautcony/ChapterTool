@@ -264,7 +264,7 @@
   <x:String x:Key="Settings.About.RepositoryUrl" xml:space="preserve">https://github.com/tautcony/ChapterTool</x:String>
   <x:String x:Key="Settings.AboutBody" xml:space="preserve">ChapterTool Core 浏览器工作台：在 WebAssembly 中导入、编辑、投影并导出章节数据。</x:String>
   <x:String x:Key="Settings.AboutLicense" xml:space="preserve">核心功能遵循项目许可证提供。</x:String>
-  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Blazor WebAssembly · .NET 10</x:String>
+  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Avalonia Browser · .NET 10</x:String>
   <x:String x:Key="Settings.Appearance" xml:space="preserve">外观</x:String>
   <x:String x:Key="Settings.Appearance.FontPreviewSample" xml:space="preserve">Aa 章节字幕 0123456789 !? [] {}</x:String>
   <x:String x:Key="Settings.Appearance.MonospaceFont" xml:space="preserve">等宽字体</x:String>
@@ -320,6 +320,7 @@
   <x:String x:Key="Settings.Status.Ready" xml:space="preserve">设置已载入</x:String>
   <x:String x:Key="Settings.Status.Reset" xml:space="preserve">已恢复默认值</x:String>
   <x:String x:Key="Settings.Status.Saved" xml:space="preserve">设置已保存</x:String>
+  <x:String x:Key="Settings.Status.SaveFailed" xml:space="preserve">设置未能保存，当前修改仍会保留</x:String>
   <x:String x:Key="Settings.Tolerance" xml:space="preserve">帧精度容差</x:String>
   <x:String x:Key="Settings.ToolNote" xml:space="preserve">本浏览器工作台无法配置本机可执行文件路径。</x:String>
   <x:String x:Key="Settings.ToolStatus.Discovery" xml:space="preserve">未配置，将使用 PATH 或平台发现</x:String>
@@ -397,6 +398,10 @@
   <x:String x:Key="Status.SelectedClip" xml:space="preserve">已选择剪辑：{0}</x:String>
   <x:String x:Key="Status.SelectedRows" xml:space="preserve">已选择 {0} 行。</x:String>
   <x:String x:Key="Status.ShellUnavailable" xml:space="preserve">Shell 服务不可用</x:String>
+  <x:String x:Key="Status.Clipboard.ReadUnavailable" xml:space="preserve">此浏览器无法读取剪贴板。</x:String>
+  <x:String x:Key="Status.Clipboard.ReadDenied" xml:space="preserve">浏览器拒绝了剪贴板读取权限。</x:String>
+  <x:String x:Key="Status.Clipboard.WriteUnavailable" xml:space="preserve">此浏览器无法写入剪贴板。</x:String>
+  <x:String x:Key="Status.Clipboard.WriteDenied" xml:space="preserve">浏览器拒绝了剪贴板写入权限。</x:String>
   <x:String x:Key="Status.Shifted" xml:space="preserve">已将章节前移 {0} 帧。</x:String>
   <x:String x:Key="Status.TemplateFailed" xml:space="preserve">无法读取模板文件。</x:String>
   <x:String x:Key="Status.TemplateLoadFailed" xml:space="preserve">加载章节名称模板失败</x:String>

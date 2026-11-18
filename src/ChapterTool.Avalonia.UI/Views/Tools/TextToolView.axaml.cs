@@ -1,8 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 using Avalonia.Media;
 using System.ComponentModel;
 using ChapterTool.Avalonia.UI.ViewModels.Tools;
@@ -13,7 +11,6 @@ namespace ChapterTool.Avalonia.UI.Views.Tools;
 public sealed partial class TextToolView : UserControl
 {
     private TextToolViewModel? subscribedViewModel;
-    private UiOperationBoundary? uiOperationBoundary;
 
     public TextToolView()
     {
@@ -21,21 +18,6 @@ public sealed partial class TextToolView : UserControl
         DataContextChanged += OnDataContextChanged;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
-
-    private async void OnCopyClicked(object? sender, RoutedEventArgs args) =>
-        await (uiOperationBoundary ??= new UiOperationBoundary(ReportUnexpectedException)).RunAsync(async () =>
-    {
-        if (DataContext is not TextToolViewModel viewModel)
-        {
-            return;
-        }
-
-        var window = TopLevel.GetTopLevel(this);
-        if (window?.Clipboard is not null)
-        {
-            await window.Clipboard.SetTextAsync(viewModel.Text);
-        }
-    });
 
     private void OnDataContextChanged(object? sender, EventArgs args)
     {
@@ -47,7 +29,6 @@ public sealed partial class TextToolView : UserControl
         subscribedViewModel = DataContext as TextToolViewModel;
         if (subscribedViewModel is not null)
         {
-            uiOperationBoundary = new UiOperationBoundary(subscribedViewModel.ErrorHandler ?? ReportUnexpectedException);
             subscribedViewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
 
@@ -147,13 +128,4 @@ public sealed partial class TextToolView : UserControl
 
     private static IBrush Brush(string color) => new SolidColorBrush(Color.Parse(color));
 
-    private ValueTask ReportUnexpectedException(Exception exception)
-    {
-        if (subscribedViewModel?.ErrorHandler is { } handler)
-        {
-            return handler(exception);
-        }
-
-        return ValueTask.CompletedTask;
-    }
 }

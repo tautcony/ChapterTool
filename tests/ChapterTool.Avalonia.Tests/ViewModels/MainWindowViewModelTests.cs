@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ChapterTool.Avalonia.Services;
 using ChapterTool.Avalonia.UI.Localization;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
@@ -138,7 +139,12 @@ public sealed class MainWindowViewModelTests
         await vm.PreviewContentOptionsCommand.ExecuteAsync();
         Assert.True(vm.IsContentPreviewPending);
         var beforeHistory = vm.HistoryEntries.ToArray();
-        vm.SessionLossConfirmation = _ => ValueTask.FromResult(false);
+        SessionReplacementRequest? request = null;
+        vm.SessionReplacementConfirmation = (received, _) =>
+        {
+            request = received;
+            return ValueTask.FromResult(new SessionReplacementResult(SessionReplacementAction.Cancel));
+        };
 
         await vm.LoadCommand.ExecuteAsync("second.txt");
 
@@ -147,6 +153,11 @@ public sealed class MainWindowViewModelTests
         Assert.True(vm.IsContentPreviewPending);
         Assert.Equal(beforeHistory.Select(entry => entry.Id), vm.HistoryEntries.Select(entry => entry.Id));
         Assert.Equal("The current document session is unchanged.", vm.StatusText);
+        var capturedRequest = Assert.IsType<SessionReplacementRequest>(request);
+        Assert.Equal("second.txt", capturedRequest.SourceName);
+        Assert.True(capturedRequest.HasHistory);
+        Assert.True(capturedRequest.HasPendingContentPreview);
+        Assert.True(capturedRequest.HasUnexportedContent);
     }
 
     [Fact]
@@ -179,15 +190,16 @@ public sealed class MainWindowViewModelTests
         await vm.LoadCommand.ExecuteAsync("first.txt");
         var firstHistoryRoot = vm.HistoryEntries[0].Id;
         var confirmations = 0;
-        vm.SessionLossConfirmation = async _ =>
+        vm.SessionReplacementConfirmation = async (request, token) =>
         {
+            Assert.Equal("second.txt", request.SourceName);
             confirmations++;
             if (confirmations == 1)
             {
-                await vm.EditNameCommand.ExecuteAsync(new ChapterCellEdit(0, "Changed during confirmation"), _);
+                await vm.EditNameCommand.ExecuteAsync(new ChapterCellEdit(0, "Changed during confirmation"), token);
             }
 
-            return true;
+            return new SessionReplacementResult(SessionReplacementAction.Continue);
         };
 
         await vm.LoadCommand.ExecuteAsync("second.txt");
@@ -248,7 +260,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task Applied_expression_keeps_its_captured_script_and_publication_time_through_undo_redo()
     {
-        var vm = CreateViewModel();
+        var save = new FakeSaveService();
+        var vm = CreateViewModel(saveService: save);
         await vm.LoadCommand.ExecuteAsync("movie.txt");
         var candidate = vm.ToolSession.ContentOperations.PrepareExpression("t + 1");
 
@@ -277,6 +290,14 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("expression.apply", redoneNode.Operation!.Kind);
         Assert.Equal("t + 1", Assert.Single(redoneNode.Operation.Parameters, parameter => parameter.Name == "script").Value);
         Assert.Equal(retainedNodeCount, vm.ToolSession.History.Snapshot!.Nodes.Length);
+
+        var preview = vm.BuildPreview();
+        await vm.SaveCommand.ExecuteAsync();
+
+        Assert.Contains("CHAPTER01=00:00:01.000", preview, StringComparison.Ordinal);
+        Assert.DoesNotContain("CHAPTER01=00:00:02.000", preview, StringComparison.Ordinal);
+        Assert.NotNull(save.LastInfo);
+        Assert.Equal(TimeSpan.FromSeconds(1), save.LastInfo.Chapters[0].StartTime);
     }
 
     [Fact]
@@ -753,7 +774,7 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task ChapterNameTemplateReaderDetectsUtf8Bom()
+    public async Task ChapterTextDocumentReaderDetectsUtf8Bom()
     {
         var path = Path.Combine(Path.GetTempPath(), "ChapterTool.Tests", Guid.NewGuid().ToString("N"), "names.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -761,7 +782,7 @@ public sealed class MainWindowViewModelTests
 
         try
         {
-            var text = await ChapterNameTemplateReader.ReadAsync(path, TestContext.Current.CancellationToken);
+            var text = ChapterTextDocumentReader.Decode(new ChapterTextDocument("names.txt", await File.ReadAllBytesAsync(path)));
 
             Assert.Equal("Opening\nMiddle", text);
             Assert.DoesNotContain("\uFEFF", text, StringComparison.Ordinal);
@@ -773,7 +794,7 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task LoadChapterNameTemplateFromPathUpdatesNamingState()
+    public async Task LoadChapterNameTemplateFromDocumentUpdatesNamingState()
     {
         var directory = Path.Combine(Path.GetTempPath(), "ChapterTool.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -784,7 +805,7 @@ public sealed class MainWindowViewModelTests
 
         try
         {
-            await vm.LoadChapterNameTemplateFromPathAsync(path, TestContext.Current.CancellationToken);
+            await vm.LoadChapterNameTemplateAsync(await ReadTemplateDocumentAsync(path), TestContext.Current.CancellationToken);
 
             Assert.Equal("Opening\nMiddle\nFinale", vm.ChapterNameTemplateText);
             Assert.Equal("names.txt", vm.ChapterNameTemplateStatus);
@@ -814,7 +835,7 @@ public sealed class MainWindowViewModelTests
             await vm.LoadCommand.ExecuteAsync("movie.txt");
             var historyNodeCount = vm.ToolSession.History.Snapshot!.Nodes.Length;
 
-            await vm.LoadChapterNameTemplateFromPathAsync(path, TestContext.Current.CancellationToken);
+            await vm.LoadChapterNameTemplateAsync(await ReadTemplateDocumentAsync(path), TestContext.Current.CancellationToken);
 
             Assert.True(vm.IsContentPreviewPending);
             Assert.True(vm.CanApplyContentPreview);
@@ -833,7 +854,7 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task LoadChapterNameTemplateFromMissingPathKeepsPreviousTemplateState()
+    public async Task InvalidUtf8TemplateKeepsPreviousTemplateState()
     {
         var log = new ApplicationLogPanelProvider();
         var vm = CreateViewModel(logService: log);
@@ -841,8 +862,8 @@ public sealed class MainWindowViewModelTests
         vm.ChapterNameTemplateStatus = "keep.txt";
         vm.ChapterNameModeIndex = 2;
 
-        await vm.LoadChapterNameTemplateFromPathAsync(
-            Path.Combine(Path.GetTempPath(), "ChapterTool.Tests", Guid.NewGuid().ToString("N"), "missing.txt"),
+        await vm.LoadChapterNameTemplateAsync(
+            new ChapterTextDocument("invalid.txt", [0xC3, 0x28]),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("KeepMe", vm.ChapterNameTemplateText);
@@ -854,13 +875,13 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task LoadChapterNameTemplateFromMissingPathKeepsAutoGenerateNames()
+    public async Task InvalidUtf8TemplateKeepsAutoGenerateNames()
     {
         var vm = CreateViewModel();
         vm.AutoGenerateNames = true;
 
-        await vm.LoadChapterNameTemplateFromPathAsync(
-            Path.Combine(Path.GetTempPath(), "ChapterTool.Tests", Guid.NewGuid().ToString("N"), "missing.txt"),
+        await vm.LoadChapterNameTemplateAsync(
+            new ChapterTextDocument("invalid.txt", [0xC3, 0x28]),
             TestContext.Current.CancellationToken);
 
         Assert.True(vm.AutoGenerateNames);
@@ -984,6 +1005,31 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task Browser_source_read_failure_reports_diagnostic_and_preserves_document_and_history()
+    {
+        var vm = CreateViewModel(new FakeLoadService(
+            ImportResult("first.txt", Info(ChapterImportFormat.Ogm, "first.txt", new Chapter(1, TimeSpan.Zero, "Keep")))));
+        await vm.LoadCommand.ExecuteAsync("first.txt");
+        var sourcePath = vm.CurrentPath;
+        var rows = vm.Rows.Select(static row => (row.ChapterId, row.Name, row.TimeText)).ToArray();
+        var history = vm.HistoryEntries.Select(static entry => entry.Id).ToArray();
+
+        vm.ReportSourceReadFailure("Load",
+        [
+            new ChapterDiagnostic(
+                DiagnosticSeverity.Error,
+                ChapterDiagnosticCode.InputTooLarge,
+                "The selected file exceeds the browser input limit.",
+                "large.txt"),
+        ]);
+
+        Assert.Contains("exceeds the browser input limit", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(sourcePath, vm.CurrentPath);
+        Assert.Equal(rows, vm.Rows.Select(static row => (row.ChapterId, row.Name, row.TimeText)));
+        Assert.Equal(history, vm.HistoryEntries.Select(static entry => entry.Id));
+    }
+
+    [Fact]
     public async Task AppendMplsAfterSuccessfulLoadReportsAppendedStatus()
     {
         var load = new FakeLoadService(
@@ -1017,14 +1063,15 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task LoadChapterNameTemplateFromEmptyPathReturnsImmediately()
+    public async Task EmptyTemplateReportsFailureWithoutChangingNamingMode()
     {
         var vm = CreateViewModel();
         var initialStatus = vm.StatusText;
 
-        await vm.LoadChapterNameTemplateFromPathAsync(string.Empty, TestContext.Current.CancellationToken);
+        await vm.LoadChapterNameTemplateAsync(new ChapterTextDocument("empty.txt", []), TestContext.Current.CancellationToken);
 
-        Assert.Equal(initialStatus, vm.StatusText);
+        Assert.NotEqual(initialStatus, vm.StatusText);
+        Assert.Contains("Failed to load chapter name template", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal(0, vm.ChapterNameModeIndex);
     }
 
@@ -1040,7 +1087,7 @@ public sealed class MainWindowViewModelTests
         {
             var vm = CreateViewModel();
 
-            await vm.LoadChapterNameTemplateFromPathAsync(path, TestContext.Current.CancellationToken);
+            await vm.LoadChapterNameTemplateAsync(await ReadTemplateDocumentAsync(path), TestContext.Current.CancellationToken);
 
             Assert.Contains("Failed to load chapter name template", vm.StatusText, StringComparison.Ordinal);
             Assert.Equal(0, vm.ChapterNameModeIndex);
@@ -1430,6 +1477,32 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("24", save.LastInfo.Chapters[0].FramesInfo);
         Assert.Equal(FrameAccuracy.Accurate, save.LastInfo.Chapters[0].FrameAccuracy);
         Assert.NotNull(save.LastOptions);
+    }
+
+    [Fact]
+    public async Task MainExpressionPreviewCombinesPendingNamesAndOrderInOneCandidate()
+    {
+        var vm = CreateViewModel();
+        await vm.LoadCommand.ExecuteAsync("movie.txt");
+        vm.UseTemplateNames = true;
+        vm.ChapterNameTemplateText = "Opening\nFinale";
+        vm.OrderShift = 2;
+        vm.Expression = "t + 1";
+
+        vm.RefreshExpressionPreviewNow();
+
+        Assert.Equal("00:00:00.000", vm.Rows[0].TimeText);
+        Assert.Equal("Intro", vm.Rows[0].Name);
+        Assert.Equal("00:00:01.000", vm.Rows[0].PreviewTimeText);
+        Assert.Equal("Opening", vm.Rows[0].PreviewName);
+        Assert.Equal("3", vm.Rows[0].PreviewNumber);
+        Assert.True(vm.CanApplyContentPreview);
+
+        await vm.ApplyContentPreviewCommand.ExecuteAsync();
+
+        Assert.Equal("00:00:01.000", vm.Rows[0].TimeText);
+        Assert.Equal("Opening", vm.Rows[0].Name);
+        Assert.Equal(3, vm.Rows[0].Number);
     }
 
     [Fact]
@@ -1972,6 +2045,40 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task BrowserDownloadModeDoesNotResolveConfiguredOrSourceDirectories()
+    {
+        var configured = Path.GetFullPath("configured-out");
+        var sourcePath = Path.GetFullPath(Path.Combine("source-dir", "movie.txt"));
+        var save = new FakeSaveService();
+        var capabilities = new RuntimeCapabilities(
+            RuntimeSourceMode.LocalPath,
+            RuntimeOutputMode.BrowserDownload,
+            RuntimeSecondarySurfaceMode.InView,
+            CanReadClipboard: false,
+            CanWriteClipboard: false,
+            CanConfigureExternalTools: false,
+            CanRunExternalProcesses: false,
+            CanOpenLocalPaths: false);
+        var vm = CreateViewModel(saveService: save, capabilities: capabilities);
+        vm.SaveDirectory = configured;
+
+        await vm.LoadCommand.ExecuteAsync(sourcePath);
+        await vm.SaveCommand.ExecuteAsync();
+
+        Assert.Empty(vm.EffectiveSaveDirectoryDisplay);
+        Assert.Null(save.LastDirectory);
+        Assert.Equal(configured, vm.SaveDirectory);
+
+        var sourceOnlySave = new FakeSaveService();
+        var sourceOnlyVm = CreateViewModel(saveService: sourceOnlySave, capabilities: capabilities);
+        await sourceOnlyVm.LoadCommand.ExecuteAsync(sourcePath);
+        await sourceOnlyVm.SaveCommand.ExecuteAsync();
+
+        Assert.Empty(sourceOnlyVm.EffectiveSaveDirectoryDisplay);
+        Assert.Null(sourceOnlySave.LastDirectory);
+    }
+
+    [Fact]
     public async Task ExplicitSaveDirectoryDoesNotMutateConfiguredSaveDirectory()
     {
         var configured = Path.GetFullPath("out");
@@ -2117,14 +2224,20 @@ public sealed class MainWindowViewModelTests
     {
         var log = new ApplicationLogPanelProvider();
         var vm = CreateViewModel(logService: log);
+        vm.Expression = "t + 5";
+        vm.ExpressionSourceName = "previous.lua";
         var scriptPath = Path.Combine(Path.GetTempPath(), $"chaptertool-{Guid.NewGuid():N}.lua");
         await File.WriteAllTextAsync(scriptPath, "return (");
         try
         {
-            var diagnostic = await vm.ToolSession.Expression.LoadScriptAsync(scriptPath, CancellationToken.None);
+            var diagnostic = await vm.ToolSession.Expression.LoadScriptAsync(
+                new ChapterTextDocument(Path.GetFileName(scriptPath), await File.ReadAllBytesAsync(scriptPath)),
+                CancellationToken.None);
 
             Assert.NotNull(diagnostic);
             Assert.Equal(ChapterDiagnosticCode.InvalidExpressionLuaCompile, diagnostic.Code);
+            Assert.Equal("t + 5", vm.Expression);
+            Assert.Equal("previous.lua", vm.ExpressionSourceName);
             Assert.Contains(log.Entries, static entry =>
                 entry.Operation == "Lua expression script"
                 && entry.Message.StartsWith("Lua expression script diagnostic:", StringComparison.Ordinal)
@@ -2148,6 +2261,9 @@ public sealed class MainWindowViewModelTests
         return (node, outcome.Details!);
     }
 
+    private static async Task<ChapterTextDocument> ReadTemplateDocumentAsync(string path) =>
+        new(Path.GetFileName(path), await File.ReadAllBytesAsync(path));
+
     private static MainWindowViewModel CreateViewModel(
         IChapterLoadService? loadService = null,
         FakeSaveService? saveService = null,
@@ -2155,14 +2271,16 @@ public sealed class MainWindowViewModelTests
         IApplicationLogService? logService = null,
         IShellService? shellService = null,
         ISettingsStore<ChapterToolSettings>? settingsStore = null,
-        IAppLocalizer? localizer = null)
+        IAppLocalizer? localizer = null,
+        IRuntimeCapabilities? capabilities = null)
     {
         logService ??= new ApplicationLogPanelProvider();
         var formatter = new ChapterTimeFormatter();
         var expressionEngine = new LuaExpressionScriptService();
+        var effectiveLoadService = loadService ?? new FakeLoadService(ImportResult("movie.txt", Info(ChapterImportFormat.Ogm, "movie.txt", new Chapter(1, TimeSpan.Zero, "Intro"))));
 
         return new MainWindowViewModel(
-            loadService ?? new FakeLoadService(ImportResult("movie.txt", Info(ChapterImportFormat.Ogm, "movie.txt", new Chapter(1, TimeSpan.Zero, "Intro")))),
+            new DesktopChapterSourceLoader(effectiveLoadService),
             saveService ?? new FakeSaveService(),
             new ChapterEditingService(formatter),
             new ChapterSegmentService(),
@@ -2175,7 +2293,8 @@ public sealed class MainWindowViewModelTests
             expressionEngine,
             new ChapterExportService(formatter),
             shellService,
-            settingsStore);
+            settingsStore,
+            capabilities: capabilities);
     }
 
     private static ChapterSet Info(ChapterImportFormat sourceType, string sourceName, params Chapter[] chapters) =>

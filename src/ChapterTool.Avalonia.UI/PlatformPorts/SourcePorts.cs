@@ -9,6 +9,18 @@ public interface IChapterSourcePicker
     ValueTask<ChapterSourceDocument?> PickSourceAsync(CancellationToken cancellationToken);
 
     ValueTask<ChapterSourceDocument?> FromDropAsync(object drop, CancellationToken cancellationToken);
+
+    async ValueTask<ChapterSourceReadResult> PickSourceResultAsync(CancellationToken cancellationToken)
+    {
+        var source = await PickSourceAsync(cancellationToken);
+        return source is null ? new ChapterSourceReadResult(null, []) : ChapterSourceReadResult.FromSource(source);
+    }
+
+    async ValueTask<ChapterSourceReadResult> FromDropResultAsync(object drop, CancellationToken cancellationToken)
+    {
+        var source = await FromDropAsync(drop, cancellationToken);
+        return source is null ? new ChapterSourceReadResult(null, []) : ChapterSourceReadResult.FromSource(source);
+    }
 }
 
 public interface IChapterSourceLoader

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using ChapterTool.Avalonia.Services;
 using ChapterTool.Avalonia.UI.Localization;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
@@ -237,7 +238,7 @@ public sealed partial class LocalizationTests
         var expressionEngine = new LuaExpressionScriptService();
 
         return new MainWindowViewModel(
-            new FakeLoadService(),
+            new DesktopChapterSourceLoader(new FakeLoadService()),
             new FakeSaveService(),
             new ChapterEditingService(formatter),
             new ChapterSegmentService(),

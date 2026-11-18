@@ -12,9 +12,7 @@ public sealed partial class MainWindowViewModel
 {
     private void RefreshRows()
     {
-        var frameUpdate = CurrentInfo is null ? null : ClipEditingCoordinator.UpdateFrames(CurrentInfo,
-            SelectedFrameRateOption, EditingOptions.EffectiveFrameDecimalPlaces,
-            FrameAccuracyTolerance);
+        var frameUpdate = CurrentInfo is null ? null : ClipEditingCoordinator.UpdateFrames(CurrentInfo, SelectedFrameRateOption, EditingOptions.EffectiveFrameDecimalPlaces, FrameAccuracyTolerance);
         appliedFrameRateOption = frameUpdate?.AppliedOption;
         var display = frameUpdate?.FrameResult;
         DisplayFrameRate = display?.Rate.ToDecimal() ?? 0m;
@@ -33,11 +31,9 @@ public sealed partial class MainWindowViewModel
     }
 
     private IReadOnlyDictionary<(ChapterTrackId TrackId, ChapterId ChapterId), ExpressionChapterComparison>
-        BuildInlinePreviewComparisons(ChapterContentPreview? preview) => preview is { IsValid: true }
-            && Workspace.IsContentTokenCurrent(preview.BaseToken)
-            ? ExpressionPreviewProjector.Build(preview, displayFrameRate: EffectiveFrameRateOption.Rate,
-                frameDecimalPlaces: PreviewFrameDecimalPlaces)
-                .Chapters.ToDictionary(item => (item.TrackId, item.Id))
+        BuildInlinePreviewComparisons(ChapterContentPreview? preview) =>
+        preview is { IsValid: true } && Workspace.IsContentTokenCurrent(preview.BaseToken)
+            ? ExpressionPreviewProjector.Build(preview, displayFrameRate: EffectiveFrameRateOption.Rate, frameDecimalPlaces: PreviewFrameDecimalPlaces).Chapters.ToDictionary(item => (item.TrackId, item.Id))
             : new Dictionary<(ChapterTrackId TrackId, ChapterId ChapterId), ExpressionChapterComparison>();
 
     private void RefreshInlinePreviewRow(

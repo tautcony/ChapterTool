@@ -36,7 +36,7 @@ public sealed class AvaloniaSettingsCloseConfirmationHeadlessTests
         var owner = new Window { Width = 200, Height = 120 };
         owner.Show();
 
-        var confirmation = service.ConfirmCloseAsync(owner, TestContext.Current.CancellationToken);
+        var confirmation = service.ConfirmCloseAsync(owner, new SettingsCloseRequest(ToolIds.Settings), TestContext.Current.CancellationToken);
         Dispatcher.UIThread.RunJobs();
 
         var dialog = FindDialog(owner);
@@ -48,7 +48,7 @@ public sealed class AvaloniaSettingsCloseConfirmationHeadlessTests
 
         try
         {
-            return await confirmation;
+            return (await confirmation).Action;
         }
         finally
         {

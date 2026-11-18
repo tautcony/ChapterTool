@@ -6,6 +6,7 @@
              x:Name="RootView"
              x:DataType="vm:LogToolViewModel"
              x:CompileBindings="True"
+             AutomationProperties.AutomationId="LogsTool"
              Focusable="True"
              DataContextChanged="OnDataContextChanged"
              SizeChanged="OnSizeChanged"
@@ -80,7 +81,9 @@
       <TextBlock Grid.Column="0"
                  VerticalAlignment="Center"
                  Foreground="{DynamicResource Brush.FG2}"
-                 Text="{Binding EntryCountText}" />
+                 Text="{Binding EntryCountText}"
+                 AutomationProperties.AutomationId="Log.EntryCount"
+                 AutomationProperties.Name="{Binding EntryCountText}" />
 
       <TextBox x:Name="LogSearch"
                Grid.Column="1"
@@ -89,7 +92,8 @@
                HorizontalAlignment="Stretch"
                PlaceholderText="{DynamicResource Tool.Log.SearchPlaceholder}"
                Text="{Binding SearchText, Mode=TwoWay}"
-               AutomationProperties.Name="{DynamicResource Tool.Log.SearchPlaceholder}" />
+               AutomationProperties.Name="{DynamicResource Tool.Log.SearchPlaceholder}"
+               AutomationProperties.AutomationId="Log.Search" />
 
       <StackPanel Grid.Column="2"
                   Orientation="Horizontal"
@@ -100,6 +104,7 @@
                 Width="32"
                 Height="32"
                 AutomationProperties.Name="{DynamicResource Tool.Log.Filter}"
+                AutomationProperties.AutomationId="Log.Filter"
                 ToolTip.Tip="{DynamicResource Tool.Log.Filter}">
           <Grid Width="20" Height="20">
             <i:Icon Width="18" Height="18" Value="fa-solid fa-filter" />
@@ -159,6 +164,7 @@
                 Height="32"
                 IsVisible="{Binding HasSecondaryActions}"
                 AutomationProperties.Name="{DynamicResource Tool.Log.MoreActions}"
+                AutomationProperties.AutomationId="Log.MoreActions"
                 ToolTip.Tip="{DynamicResource Tool.Log.MoreActions}">
           <i:Icon Width="18" Height="18" Value="fa-solid fa-ellipsis" />
           <Button.Flyout>
@@ -175,7 +181,8 @@
                             IsVisible="{Binding CanExport}"
                             ItemsSource="{Binding ExportFormatOptions}"
                             SelectedItem="{Binding SelectedExportFormat, Mode=TwoWay}"
-                            AutomationProperties.Name="{DynamicResource Tool.Log.ExportFormat}">
+                            AutomationProperties.Name="{DynamicResource Tool.Log.ExportFormat}"
+                            AutomationProperties.AutomationId="Log.ExportFormat">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:LogExportFormatOption">
                         <TextBlock Text="{Binding DisplayName}" />
@@ -186,7 +193,8 @@
                           HorizontalAlignment="Left"
                           IsVisible="{Binding CanExport}"
                           Command="{Binding #RootView.((vm:LogToolViewModel)DataContext).ExportCommand}"
-                          AutomationProperties.Name="{DynamicResource Tool.Log.Export}">
+                          AutomationProperties.Name="{DynamicResource Tool.Log.Export}"
+                          AutomationProperties.AutomationId="Log.Export">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <i:Icon Width="13" Height="13" Value="fa-solid fa-download" />
                       <TextBlock Text="{DynamicResource Tool.Log.Export}" />
@@ -207,7 +215,8 @@
                           HorizontalAlignment="Left"
                           IsVisible="{Binding CanCopySelected}"
                           Command="{Binding #RootView.((vm:LogToolViewModel)DataContext).CopySummaryCommand}"
-                          AutomationProperties.Name="{DynamicResource Tool.Log.CopySummary}">
+                          AutomationProperties.Name="{DynamicResource Tool.Log.CopySummary}"
+                          AutomationProperties.AutomationId="Log.CopySummary">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <i:Icon Width="13" Height="13" Value="fa-solid fa-copy" />
                       <TextBlock Text="{DynamicResource Tool.Log.CopySummary}" />
@@ -217,7 +226,8 @@
                           HorizontalAlignment="Left"
                           IsVisible="{Binding CanCopySelected}"
                           Command="{Binding #RootView.((vm:LogToolViewModel)DataContext).CopyDetailsCommand}"
-                          AutomationProperties.Name="{DynamicResource Tool.Log.CopyDetails}">
+                          AutomationProperties.Name="{DynamicResource Tool.Log.CopyDetails}"
+                          AutomationProperties.AutomationId="Log.CopyDetails">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <i:Icon Width="13" Height="13" Value="fa-solid fa-file-lines" />
                       <TextBlock Text="{DynamicResource Tool.Log.CopyDetails}" />
@@ -227,7 +237,8 @@
                           HorizontalAlignment="Left"
                           IsVisible="{Binding HasRetainedEntries}"
                           Command="{Binding #RootView.((vm:LogToolViewModel)DataContext).ClearCommand}"
-                          AutomationProperties.Name="{DynamicResource Common.Clear}">
+                          AutomationProperties.Name="{DynamicResource Common.Clear}"
+                          AutomationProperties.AutomationId="Log.Clear">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <i:Icon Width="13" Height="13" Value="fa-solid fa-trash-can" />
                       <TextBlock Text="{DynamicResource Common.Clear}" />
@@ -276,7 +287,8 @@
                 <Grid ColumnDefinitions="4,Auto,*,Auto,28"
                       ColumnSpacing="8"
                       MinWidth="0"
-                      AutomationProperties.Name="{Binding AccessibleName}">
+                      AutomationProperties.Name="{Binding AccessibleName}"
+                      AutomationProperties.AutomationId="{Binding AutomationIdentity, StringFormat='Log.Entry.{0}'}">
                   <Border Grid.Column="0"
                           Width="4"
                           CornerRadius="2"
@@ -340,6 +352,7 @@
                           Command="{Binding #RootView.((vm:LogToolViewModel)DataContext).OpenDetailsCommand}"
                           CommandParameter="{Binding}"
                           AutomationProperties.Name="{Binding DetailsActionText}"
+                          AutomationProperties.AutomationId="{Binding AutomationIdentity, StringFormat='Log.Details.{0}'}"
                           ToolTip.Tip="{Binding DetailsActionText}">
                     <i:Icon Width="13" Height="13" Value="fa-solid fa-chevron-right" />
                   </Button>
@@ -392,7 +405,9 @@
                   MinWidth="0"
                   Background="{DynamicResource Brush.Contents}"
                   IsVisible="{Binding ShowDetails}"
-                  ClipToBounds="True">
+                  ClipToBounds="True"
+                  AutomationProperties.AutomationId="Log.DetailsPanel"
+                  AutomationProperties.Name="{Binding SelectedEntry.AccessibleName}">
             <Grid RowDefinitions="Auto,*" MinWidth="0" MinHeight="0">
               <Border x:Name="LogDetailsHeader"
                       Grid.Row="0"
@@ -456,6 +471,7 @@
                           Height="28"
                           Command="{Binding CloseDetailsCommand}"
                           AutomationProperties.Name="{DynamicResource Tool.Log.CloseDetails}"
+                          AutomationProperties.AutomationId="Log.Details.Close"
                           ToolTip.Tip="{DynamicResource Tool.Log.CloseDetails}">
                     <i:Icon Width="13" Height="13" Value="fa-solid fa-xmark" />
                   </Button>
@@ -510,6 +526,8 @@
       <TextBlock Classes="logMuted"
                  Text="{Binding StatusText}"
                  TextWrapping="Wrap"
+                 AutomationProperties.AutomationId="Log.Status"
+                 AutomationProperties.Name="{Binding StatusText}"
                  AutomationProperties.LiveSetting="Polite" />
     </Border>
   </Grid>

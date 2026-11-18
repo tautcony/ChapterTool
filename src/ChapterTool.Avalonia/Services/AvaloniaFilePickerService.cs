@@ -56,20 +56,24 @@ public sealed class AvaloniaFilePickerService(Window owner, IAppLocalizer locali
         return files.Count > 0 ? files[0].Path.LocalPath : null;
     }
 
-    public async ValueTask<string?> PickChapterNameTemplateAsync(CancellationToken cancellationToken)
+    public async ValueTask<ChapterTextDocument?> PickChapterNameTemplateAsync(CancellationToken cancellationToken)
     {
         var files = await owner.StorageProvider.OpenFilePickerAsync(CreateChapterNameTemplateOptions(localizer));
 
         cancellationToken.ThrowIfCancellationRequested();
-        return files.Count > 0 ? files[0].Path.LocalPath : null;
+        return files.Count > 0
+            ? await DesktopTextDocumentReader.ReadAsync(files[0].Path.LocalPath, cancellationToken)
+            : null;
     }
 
-    public async ValueTask<string?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken)
+    public async ValueTask<ChapterTextDocument?> PickLuaExpressionScriptAsync(CancellationToken cancellationToken)
     {
         var files = await owner.StorageProvider.OpenFilePickerAsync(CreateLuaExpressionScriptOptions(localizer));
 
         cancellationToken.ThrowIfCancellationRequested();
-        return files.Count > 0 ? files[0].Path.LocalPath : null;
+        return files.Count > 0
+            ? await DesktopTextDocumentReader.ReadAsync(files[0].Path.LocalPath, cancellationToken)
+            : null;
     }
 
     internal static FilePickerOpenOptions CreateSourceOptions(IAppLocalizer localizer) =>

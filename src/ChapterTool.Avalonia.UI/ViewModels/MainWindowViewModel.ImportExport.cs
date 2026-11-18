@@ -12,13 +12,15 @@ namespace ChapterTool.Avalonia.UI.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     /// <summary>
-    /// Loads a chapter name template from a path selected by the UI.
-    /// Owns file read, naming mode, status, and failure handling.
+    /// Loads a chapter name template selected by the host.
+    /// Owns decoding, naming mode, status, and failure handling.
     /// </summary>
-    public async ValueTask LoadChapterNameTemplateFromPathAsync(string path, CancellationToken cancellationToken)
+    public async ValueTask LoadChapterNameTemplateAsync(ChapterTextDocument document, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(path))
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.Content.Length == 0)
         {
+            SetStatus("Status.TemplateLoadFailed", ("path", document.FileName));
             return;
         }
 
@@ -29,21 +31,22 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            var text = await ChapterNameTemplateReader.ReadAsync(path, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var text = ChapterTextDocumentReader.Decode(document);
             if (string.IsNullOrWhiteSpace(text))
             {
-                SetStatus("Status.TemplateLoadFailed", ("path", Path.GetFileName(path)));
-                Log(LogLevel.Warning, $"Failed to load chapter name template from '{path}': file is empty", "Template",
-                    ("path", path), ("reason", "empty"));
+                SetStatus("Status.TemplateLoadFailed", ("path", document.FileName));
+                Log(LogLevel.Warning, $"Failed to load chapter name template from '{document.FileName}': file is empty", "Template",
+                    ("path", document.FileName), ("reason", "empty"));
                 return;
             }
 
             ChapterNameTemplateText = text;
-            ChapterNameTemplateStatus = Path.GetFileName(path);
+            ChapterNameTemplateStatus = document.FileName;
             ChapterNameModeIndex = 2;
             SetStatus("Status.TemplateLoaded", ("name", ChapterNameTemplateStatus));
-            Log(LogLevel.Information, $"Loaded chapter name template '{ChapterNameTemplateStatus}' from '{path}'", "Template",
-                ("path", path), ("name", ChapterNameTemplateStatus));
+            Log(LogLevel.Information, $"Loaded chapter name template '{ChapterNameTemplateStatus}'", "Template",
+                ("name", ChapterNameTemplateStatus));
 
             if (CurrentInfo is not null)
             {
@@ -59,9 +62,9 @@ public sealed partial class MainWindowViewModel
             ChapterNameTemplateText = previousText;
             ChapterNameTemplateStatus = previousStatus;
 
-            SetStatus("Status.TemplateLoadFailed", ("path", Path.GetFileName(path)));
-            Log(LogLevel.Warning, $"Failed to load chapter name template from '{path}': {exception.Message}", "Template",
-                technicalDetail: exception.Message, ("path", path));
+            SetStatus("Status.TemplateLoadFailed", ("path", document.FileName));
+            Log(LogLevel.Warning, $"Failed to load chapter name template '{document.FileName}': {exception.Message}", "Template",
+                technicalDetail: exception.Message, ("path", document.FileName));
         }
     }
 
@@ -101,7 +104,7 @@ public sealed partial class MainWindowViewModel
         {
             Progress = Math.Clamp(update.Fraction ?? Progress, 0, 0.98);
             SetProgressStatus(update.Phase);
-        }, cancellationToken, () => RequiresSessionLossConfirmation, ConfirmSessionLossAsync);
+        }, cancellationToken, () => CreateSessionReplacementRequest(source), ConfirmSessionReplacementAsync);
         switch (outcome.State)
         {
             case LoadWorkflowState.Stale:
@@ -211,7 +214,9 @@ public sealed partial class MainWindowViewModel
     }
 
     internal string? ResolveSaveDirectory(string? directoryOverride) =>
-        ChapterSaveDirectory.Resolve(directoryOverride, SaveDirectory, CurrentPath);
+        Capabilities.OutputMode == RuntimeOutputMode.Directory
+            ? ChapterSaveDirectory.Resolve(directoryOverride, SaveDirectory, CurrentPath)
+            : null;
 
     private ValueTask AppendMplsAsync(string path, CancellationToken cancellationToken) =>
         AppendSourceAsync(new LocalPathChapterSource(path), cancellationToken);

@@ -7,7 +7,8 @@
              x:DataType="tools:ExpressionToolViewModel"
              x:CompileBindings="True"
              Focusable="True"
-             KeyDown="OnKeyDown">
+             KeyDown="OnKeyDown"
+             AutomationProperties.AutomationId="ExpressionTool">
   <UserControl.Styles>
     <Style Selector="TextBlock.hint">
       <Setter Property="FontSize" Value="12" />
@@ -28,7 +29,8 @@
           <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{DynamicResource Tool.Expression.Preset}" />
           <ComboBox Grid.Column="2" MinWidth="180" ItemsSource="{Binding Presets}"
                     SelectedIndex="{Binding SelectedPresetIndex}" IsEnabled="{Binding CanEditExpression}"
-                    PlaceholderText="{DynamicResource ExpressionPreset.Custom}">
+                    PlaceholderText="{DynamicResource ExpressionPreset.Custom}"
+                    AutomationProperties.AutomationId="Expression.Tool.Preset">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="tools:ExpressionPresetViewModel">
                 <TextBlock Text="{Binding DisplayName}" />
@@ -41,10 +43,12 @@
                                      IsEnabled="{Binding CanEditExpression}" Text="{Binding Expression}"
                                      Localizer="{Binding Localizer}" AuthoringService="{Binding ExpressionAuthoringService}"
                                      FrameRate="{Binding ExpressionFrameRate}"
-                                     AutomationProperties.Name="{DynamicResource Label.Expression}" />
+                                     AutomationProperties.Name="{DynamicResource Label.Expression}"
+                                     AutomationProperties.AutomationId="Expression.Tool.Text" />
           <Button Grid.Column="1" Classes="icon_button" Width="32" Height="32" VerticalAlignment="Top"
                   ToolTip.Tip="{DynamicResource Tool.Expression.LoadLuaScript}"
                   AutomationProperties.Name="{DynamicResource Tool.Expression.LoadLuaScript}"
+                  AutomationProperties.AutomationId="Expression.Tool.LoadScript"
                   IsVisible="{Binding CanBrowseScript}" IsEnabled="{Binding CanEditExpression}"
                   Command="{Binding BrowseScriptCommand}">
             <i:Icon Value="fa-solid fa-file-code" FontSize="14" />
@@ -58,14 +62,18 @@
                    IsVisible="{Binding HasExcludedSeparators}" />
 
         <TextBlock Text="{Binding PreviewStateText}" TextWrapping="Wrap" IsVisible="{Binding ShowPreviewState}"
-                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ExpressionPreviewStatus" />
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="Expression.Tool.PreviewStatus" />
         <Button Classes="flat" Content="{DynamicResource Expression.Action.Refresh}"
-                Command="{Binding UpdatePreviewCommand}" IsVisible="{Binding CanRefreshPreview}" />
+                Command="{Binding UpdatePreviewCommand}" IsVisible="{Binding CanRefreshPreview}"
+                AutomationProperties.AutomationId="Expression.Tool.Refresh" />
 
         <StackPanel Spacing="4" IsVisible="{Binding HasPreviewResult}">
           <TextBlock Text="{Binding TimeChangeSummary}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                     AutomationProperties.LiveSetting="Polite" />
-          <TextBlock Classes="hint" Text="{Binding OtherChangeSummary}" />
+                     AutomationProperties.LiveSetting="Polite"
+                     AutomationProperties.AutomationId="Expression.Tool.TimeChangeSummary"
+                     AutomationProperties.Name="{Binding TimeChangeSummary}" />
+          <TextBlock Classes="hint" Text="{Binding OtherChangeSummary}"
+                     AutomationProperties.AutomationId="Expression.Tool.OtherChangeSummary" />
 
           <StackPanel Orientation="Horizontal" Spacing="14">
             <CheckBox Content="{DynamicResource Expression.Preview.AllChapters}"
@@ -80,18 +88,22 @@
                 <Border Padding="6" Margin="0,0,0,4" CornerRadius="4" Background="{DynamicResource Brush.Contents}" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border1}">
                   <Grid Classes="comparisonRow" ColumnSpacing="8" RowSpacing="3" AttachedToVisualTree="OnComparisonAttached">
                     <TextBlock Classes="chapterName" Text="{Binding NumberAndName}"
-                               TextWrapping="Wrap" FontWeight="SemiBold" />
+                               TextWrapping="Wrap" FontWeight="SemiBold"
+                               AutomationProperties.Name="{Binding NumberAndName}" />
                     <StackPanel Classes="beforeValue" Spacing="2">
                       <TextBlock Text="{DynamicResource Expression.Preview.Before}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding BeforeValue}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding BeforeValue}" TextWrapping="Wrap"
+                                 AutomationProperties.Name="{Binding BeforeValue}" />
                     </StackPanel>
                     <StackPanel Classes="afterValue" Spacing="2">
                       <TextBlock Text="{DynamicResource Expression.Preview.After}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding CandidateValue}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding CandidateValue}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                 AutomationProperties.Name="{Binding CandidateValue}" />
                     </StackPanel>
                     <StackPanel Classes="deltaValue" Spacing="2">
                       <TextBlock Text="{DynamicResource Expression.Preview.Delta}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding DeltaValue}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding DeltaValue}" TextWrapping="Wrap"
+                                 AutomationProperties.Name="{Binding DeltaValue}" />
                     </StackPanel>
                     <Expander Classes="frameDetails" HorizontalAlignment="Stretch" Header="{DynamicResource Expression.Preview.FrameDetails}">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
@@ -148,9 +160,10 @@
                    Text="{Binding FooterStatusText}" TextTrimming="CharacterEllipsis" />
         <Button Grid.Column="1" Classes="flat" Content="{DynamicResource Common.Cancel}"
                 MinWidth="88" IsEnabled="{Binding CanEditExpression}"
-                Command="{Binding CancelPreviewCommand}" />
+                Command="{Binding CancelPreviewCommand}" AutomationProperties.AutomationId="Expression.Tool.Cancel" />
         <Button Grid.Column="2" Classes="flat primary" Content="{DynamicResource Expression.Action.Apply}"
-                MinWidth="104" Command="{Binding ConfirmApplyCommand}" IsEnabled="{Binding CanApplyPreview}" />
+                MinWidth="104" Command="{Binding ConfirmApplyCommand}" IsEnabled="{Binding CanApplyPreview}"
+                AutomationProperties.AutomationId="Expression.Tool.Apply" />
       </Grid>
     </Border>
   </Grid>

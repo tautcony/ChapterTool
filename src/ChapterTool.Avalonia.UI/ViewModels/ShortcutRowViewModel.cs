@@ -54,7 +54,11 @@ public sealed class ShortcutRowViewModel : ObservableViewModel
 
     public string Gesture
     {
-        get => gesture;
+        get
+        {
+            return gesture;
+        }
+
         set
         {
             var normalized = string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
@@ -70,16 +74,7 @@ public sealed class ShortcutRowViewModel : ObservableViewModel
 
     public string DisplayGesture => ShortcutGestureText.FormatForDisplay(Gesture);
 
-    public string? Validation => !Action.IsEditable
-        ? null
-        : HasConflict
-            ? "This shortcut is already assigned"
-            : ShortcutGestureText.Validate(Gesture) switch
-    {
-        ShortcutGestureStatus.Malformed => "Invalid gesture",
-        ShortcutGestureStatus.Reserved => "A modifier is required",
-        _ => null
-    };
+    public string? Validation => !Action.IsEditable ? null : HasConflict ? "This shortcut is already assigned" : ShortcutGestureText.Validate(Gesture) switch { ShortcutGestureStatus.Malformed => "Invalid gesture", ShortcutGestureStatus.Reserved => "A modifier is required", _ => null };
 
     public bool IsValid => Validation is null;
 

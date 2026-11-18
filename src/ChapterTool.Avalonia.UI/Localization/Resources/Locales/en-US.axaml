@@ -264,7 +264,7 @@
   <x:String x:Key="Settings.About.RepositoryUrl" xml:space="preserve">https://github.com/tautcony/ChapterTool</x:String>
   <x:String x:Key="Settings.AboutBody" xml:space="preserve">ChapterTool Core browser workspace for importing, editing, projecting and exporting chapter data in WebAssembly.</x:String>
   <x:String x:Key="Settings.AboutLicense" xml:space="preserve">Core functionality is provided under the project license.</x:String>
-  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Blazor WebAssembly · .NET 10</x:String>
+  <x:String x:Key="Settings.AboutRuntime" xml:space="preserve">Avalonia Browser · .NET 10</x:String>
   <x:String x:Key="Settings.Appearance" xml:space="preserve">Appearance</x:String>
   <x:String x:Key="Settings.Appearance.FontPreviewSample" xml:space="preserve">Aa Chapters 0123456789 !? [] {}</x:String>
   <x:String x:Key="Settings.Appearance.MonospaceFont" xml:space="preserve">Monospace font</x:String>
@@ -320,6 +320,7 @@
   <x:String x:Key="Settings.Status.Ready" xml:space="preserve">Settings loaded</x:String>
   <x:String x:Key="Settings.Status.Reset" xml:space="preserve">Defaults restored</x:String>
   <x:String x:Key="Settings.Status.Saved" xml:space="preserve">Settings saved</x:String>
+  <x:String x:Key="Settings.Status.SaveFailed" xml:space="preserve">Settings could not be saved; your changes are still open</x:String>
   <x:String x:Key="Settings.Tolerance" xml:space="preserve">Frame accuracy tolerance</x:String>
   <x:String x:Key="Settings.ToolNote" xml:space="preserve">Native executable paths are not available in this browser workspace.</x:String>
   <x:String x:Key="Settings.ToolStatus.Discovery" xml:space="preserve">Not configured; PATH or platform discovery will be used</x:String>
@@ -397,6 +398,10 @@
   <x:String x:Key="Status.SelectedClip" xml:space="preserve">Selected clip: {0}</x:String>
   <x:String x:Key="Status.SelectedRows" xml:space="preserve">Selected {0} row(s).</x:String>
   <x:String x:Key="Status.ShellUnavailable" xml:space="preserve">Shell service is unavailable</x:String>
+  <x:String x:Key="Status.Clipboard.ReadUnavailable" xml:space="preserve">Clipboard reading is unavailable in this browser.</x:String>
+  <x:String x:Key="Status.Clipboard.ReadDenied" xml:space="preserve">The browser denied clipboard read access.</x:String>
+  <x:String x:Key="Status.Clipboard.WriteUnavailable" xml:space="preserve">Clipboard writing is unavailable in this browser.</x:String>
+  <x:String x:Key="Status.Clipboard.WriteDenied" xml:space="preserve">The browser denied clipboard write access.</x:String>
   <x:String x:Key="Status.Shifted" xml:space="preserve">Shifted chapters forward by {0} frame(s).</x:String>
   <x:String x:Key="Status.TemplateFailed" xml:space="preserve">Could not read template file.</x:String>
   <x:String x:Key="Status.TemplateLoadFailed" xml:space="preserve">Failed to load chapter name template</x:String>

@@ -10,7 +10,10 @@ namespace ChapterTool.Avalonia.Services;
 
 public sealed class AvaloniaSettingsCloseConfirmationService(IAppLocalizer localizer) : ISettingsCloseConfirmationService
 {
-    public async ValueTask<SettingsCloseAction> ConfirmCloseAsync(Window owner, CancellationToken cancellationToken)
+    public async ValueTask<SettingsCloseResult> ConfirmCloseAsync(
+        Window owner,
+        SettingsCloseRequest request,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -47,9 +50,9 @@ public sealed class AvaloniaSettingsCloseConfirmationService(IAppLocalizer local
             MinWidth = 82
         };
 
-        saveButton.Click += (_, _) => dialog.Close(SettingsCloseAction.Save);
-        discardButton.Click += (_, _) => dialog.Close(SettingsCloseAction.Discard);
-        cancelButton.Click += (_, _) => dialog.Close(SettingsCloseAction.Cancel);
+        saveButton.Click += (_, _) => dialog.Close(new SettingsCloseResult(SettingsCloseAction.Save));
+        discardButton.Click += (_, _) => dialog.Close(new SettingsCloseResult(SettingsCloseAction.Discard));
+        cancelButton.Click += (_, _) => dialog.Close(new SettingsCloseResult(SettingsCloseAction.Cancel));
 
         dialog.Content = new Grid
         {
@@ -79,8 +82,8 @@ public sealed class AvaloniaSettingsCloseConfirmationService(IAppLocalizer local
         Grid.SetRow(message, 0);
         Grid.SetRow(((Grid)dialog.Content).Children[1], 1);
 
-        var result = await dialog.ShowDialog<SettingsCloseAction?>(owner);
+        var result = await dialog.ShowDialog<SettingsCloseResult?>(owner);
         cancellationToken.ThrowIfCancellationRequested();
-        return result ?? SettingsCloseAction.Cancel;
+        return result ?? new SettingsCloseResult(SettingsCloseAction.Cancel);
     }
 }

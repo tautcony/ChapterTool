@@ -1,14 +1,23 @@
-using ChapterTool.Wasm;
-using ChapterTool.Wasm.Services;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using System.Runtime.Versioning;
+using Avalonia;
+using Avalonia.Browser;
+using Avalonia.Media;
+using Optris.Icons.Avalonia;
+using Optris.Icons.Avalonia.FontAwesome;
 
-var builder = WebAssemblyHostBuilder.CreateDefault(args);
-builder.RootComponents.Add<App>("#app");
-builder.RootComponents.Add<HeadOutlet>("head::after");
+namespace ChapterTool.Wasm;
 
-builder.Services.AddScoped<WasmChapterService>();
-builder.Services.AddScoped<WasmWorkspace>();
-builder.Services.AddScoped<WasmLocalizer>();
-
-await builder.Build().RunAsync();
+[SupportedOSPlatform("browser")]
+internal static class Program
+{
+    public static async Task Main()
+    {
+        IconProvider.Current.Register<FontAwesomeIconProvider>();
+        await Services.BrowserInterop.InitializeAsync();
+        var fontOptions = new FontManagerOptions();
+        Services.BrowserFontCollection.ConfigureFontManagerOptions(fontOptions, "en-US");
+        await AppBuilder.Configure<App>()
+            .With(fontOptions)
+            .StartBrowserAppAsync("out", new BrowserPlatformOptions());
+    }
+}

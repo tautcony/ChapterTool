@@ -22,6 +22,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
   </UserControl.Styles>
+  <Grid>
   <DockPanel x:Name="RootPanel" LastChildFill="True">
     <Border x:Name="StatusBar"
             DockPanel.Dock="Bottom"
@@ -39,6 +40,8 @@
                      FontSize="{DynamicResource ChapterTool.FontSize.Small}"
                      Foreground="{DynamicResource Brush.FG1}"
                      Text="{Binding StatusText}"
+                     AutomationProperties.AutomationId="StatusText"
+                     AutomationProperties.Name="{Binding StatusText}"
                      TextTrimming="CharacterEllipsis" />
           <TextBlock x:Name="OutputDirectoryBlock"
                      VerticalAlignment="Center"
@@ -76,25 +79,32 @@
       </Grid>
     </Border>
 
-    <Grid Margin="16"
-          RowDefinitions="Auto,*,Auto"
-          RowSpacing="12">
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
+    <Grid Margin="16">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+      <Grid x:Name="TopToolbarGrid"
+            Grid.Row="0"
+            ColumnDefinitions="Auto,*,Auto"
+            RowDefinitions="Auto"
+            ColumnSpacing="12"
+            RowSpacing="8">
+        <StackPanel x:Name="LoadSaveGroup" Grid.Column="0" Orientation="Horizontal" Spacing="12">
           <SplitButton x:Name="LoadButton"
                        Classes="flat"
                        AutomationProperties.AutomationId="LoadButton"
+                       AutomationProperties.Name="{DynamicResource Action.Load}"
                        Content="{DynamicResource Action.Load}"
                        Command="{Binding #RootView.BrowseAndLoadCommand}"
                        ToolTip.Tip="{Binding LoadButtonTooltip}">
             <SplitButton.Flyout>
               <MenuFlyout>
                 <MenuItem x:Name="ReloadMenuItem"
+                          AutomationProperties.AutomationId="LoadMenu.Reload"
                           Header="{DynamicResource Main.Reload}"
                           InputGesture="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadShortcutKeyGesture}"
                           ToolTip.Tip="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadButtonTooltip}"
                           Command="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadCommand}" />
                 <MenuItem x:Name="AppendLoadMenuItem"
+                          AutomationProperties.AutomationId="LoadMenu.AppendMpls"
                           Header="{DynamicResource Main.AppendMpls}"
                           IsEnabled="{Binding #RootView.((vm:MainWindowViewModel)DataContext).CanAppendMpls}"
                           Command="{Binding #RootView.AppendMplsCommand}" />
@@ -106,6 +116,7 @@
                   MinWidth="96"
                   MinHeight="40"
                   AutomationProperties.AutomationId="SaveButton"
+                  AutomationProperties.Name="{DynamicResource Common.Save}"
                   Content="{DynamicResource Common.Save}"
                   IsEnabled="{Binding CanSave}"
                   Command="{Binding SaveCommand}"
@@ -146,20 +157,29 @@
           </ComboBox.ContextMenu>
         </ComboBox>
 
-        <Grid Grid.Column="2"
-              RowDefinitions="Auto,Auto"
-              RowSpacing="6"
+        <Grid x:Name="TopToolbarActionsGroup"
+              Grid.Column="2"
+              ColumnDefinitions="*,Auto"
+              RowDefinitions="Auto"
+              ColumnSpacing="6"
               HorizontalAlignment="Right"
               MinWidth="208">
-          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <WrapPanel x:Name="TopToolbarActionButtons"
+                     Grid.Column="0"
+                     Orientation="Horizontal"
+                     HorizontalAlignment="Left">
             <CheckBox x:Name="RoundFramesBox"
                       Content="{DynamicResource Main.IntegerFrameDisplay}"
+                      AutomationProperties.AutomationId="RoundFramesBox"
+                      AutomationProperties.Name="{DynamicResource Main.IntegerFrameDisplay}"
                       IsChecked="{Binding RoundFrames}"
+                      Margin="0,0,8,6"
                       ToolTip.Tip="{DynamicResource Main.FrameAccuracyLegend}" />
             <Button x:Name="HistoryButton"
                     Classes="icon_button"
                     Width="32"
                     Height="32"
+                    Margin="0,0,8,6"
                     IsEnabled="{Binding CanOpenHistory}"
                     Command="{Binding HistoryCommand}"
                     AutomationProperties.AutomationId="HistoryButton"
@@ -171,6 +191,7 @@
                     Classes="icon_button"
                     Width="32"
                     Height="32"
+                    Margin="0,0,8,6"
                     AutomationProperties.AutomationId="PreviewWindow"
                     AutomationProperties.Name="{DynamicResource Action.Preview}"
                     Command="{Binding PreviewCommand}"
@@ -181,6 +202,7 @@
                     Classes="icon_button"
                     Width="32"
                     Height="32"
+                    Margin="0,0,8,6"
                     AutomationProperties.AutomationId="RefreshRows"
                     AutomationProperties.Name="{DynamicResource Action.Refresh}"
                     IsEnabled="{Binding CanRefreshRows}"
@@ -192,23 +214,27 @@
                     Classes="icon_button"
                     Width="32"
                     Height="32"
+                    Margin="0,0,8,6"
                     AutomationProperties.AutomationId="SettingsWindow"
                     AutomationProperties.Name="{DynamicResource Action.Settings}"
                     Command="{Binding SettingsCommand}"
                     ToolTip.Tip="{DynamicResource Action.Settings}">
               <i:Icon Value="fa-solid fa-gear" FontSize="14" />
             </Button>
-          </StackPanel>
-          <Grid Grid.Row="1"
+          </WrapPanel>
+          <Grid x:Name="TopToolbarFrameRateGroup"
+                Grid.Column="1"
                 ColumnDefinitions="*,Auto"
                 ColumnSpacing="6"
                 HorizontalAlignment="Right">
             <ComboBox x:Name="FrameRateBox"
                       Grid.Column="0"
                       Width="152"
+                      MinWidth="152"
                       HorizontalAlignment="Right"
                       ItemsSource="{Binding FrameRateDisplayOptions}"
                       SelectedIndex="{Binding SelectedFrameRateIndex, Mode=TwoWay}"
+                      AutomationProperties.AutomationId="FrameRateBox"
                       AutomationProperties.Name="{DynamicResource Label.FrameRate}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SelectorDisplayOption">
@@ -228,6 +254,7 @@
                     Height="32"
                     MinWidth="32"
                     Command="{Binding ChangeFpsCommand}"
+                    AutomationProperties.AutomationId="ChangeFpsButton"
                     AutomationProperties.Name="{DynamicResource Main.ChangeFps}"
                     ToolTip.Tip="{Binding FrameRateReviewTooltip}">
               <i:Icon Value="fa-solid fa-gauge-high" FontSize="14" />
@@ -242,16 +269,20 @@
                   AutoGenerateColumns="False"
                   CanUserReorderColumns="False"
                   CanUserResizeColumns="True"
+                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                   IsReadOnly="{Binding IsChapterGridReadOnly}"
                   SelectionMode="Extended"
                   GridLinesVisibility="All"
                   ItemsSource="{Binding Rows}"
                   BeginningEdit="OnChapterGridBeginningEdit"
+                  PreparingCellForEdit="OnChapterGridPreparingCellForEdit"
+                  CellEditEnding="OnChapterGridCellEditEnding"
                   CellEditEnded="OnChapterGridCellEditEnded"
                   AutomationProperties.AutomationId="ChapterGrid">
           <DataGrid.ContextMenu>
             <ContextMenu x:DataType="vm:MainWindowViewModel"
-                         DataContext="{Binding #RootView.DataContext}">
+                         DataContext="{Binding #RootView.DataContext}"
+                         AutomationProperties.AutomationId="ChapterGrid.ContextMenu">
               <MenuItem x:Name="InsertMenuItem" Header="{DynamicResource Main.Insert}" Tag="⎀" IsEnabled="{Binding CanEditRows}" Command="{Binding #RootView.InsertSelectedCommand}">
                 <MenuItem.Icon><i:Icon Width="16" Height="16" Value="fa-solid fa-plus" /></MenuItem.Icon>
               </MenuItem>
@@ -268,6 +299,12 @@
               </MenuItem>
               <MenuItem x:Name="OpenMediaMenuItem" Header="{DynamicResource Main.OpenRelatedMedia}" IsEnabled="{Binding CanOpenRelatedMedia}" Command="{Binding OpenRelatedMediaCommand}">
                 <MenuItem.Icon><i:Icon Width="16" Height="16" Value="fa-solid fa-link" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem x:Name="ExpressionToolMenuItem"
+                        Header="{DynamicResource Tool.Expression.Title}"
+                        Command="{Binding ExpressionCommand}"
+                        AutomationProperties.AutomationId="Expression.Tool.Open">
+                <MenuItem.Icon><i:Icon Width="16" Height="16" Value="fa-solid fa-code" /></MenuItem.Icon>
               </MenuItem>
               <MenuItem x:Name="ZonesMenuItem" Header="{DynamicResource Main.CreateZones}" Command="{Binding #RootView.OpenZonesCommand}">
                 <MenuItem.Icon><i:Icon Width="16" Height="16" Value="fa-solid fa-wand-magic-sparkles" /></MenuItem.Icon>
@@ -293,8 +330,11 @@
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <Grid>
                     <TextBlock HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center"
-                               IsVisible="{Binding ShowNormalNumber}" Text="{Binding Number}" />
+                               IsVisible="{Binding ShowNormalNumber}" Text="{Binding Number}"
+                               AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Number.{0}'}"
+                               AutomationProperties.Name="{Binding Number}" />
                     <StackPanel ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                                AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Number.{0}'}"
                                 AutomationProperties.Name="{Binding PreviewNumberAccessibleName}"
                                 Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4"
                                 IsVisible="{Binding ShowWideNumberPreview}">
@@ -303,6 +343,7 @@
                       <TextBlock Classes="previewTarget" Text="{Binding PreviewNumber}" />
                     </StackPanel>
                     <Grid ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                          AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Number.{0}'}"
                           AutomationProperties.Name="{Binding PreviewNumberAccessibleName}"
                           ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="1"
                           Margin="4,0,0,0" VerticalAlignment="Center"
@@ -323,8 +364,11 @@
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <Grid>
                     <TextBlock HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center"
-                               TextWrapping="NoWrap" IsVisible="{Binding ShowNormalTime}" Text="{Binding TimeText}" />
+                               TextWrapping="NoWrap" IsVisible="{Binding ShowNormalTime}" Text="{Binding TimeText}"
+                               AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Time.{0}'}"
+                               AutomationProperties.Name="{Binding TimeText}" />
                     <StackPanel ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                                AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterPreviewCell.Time.{0}'}"
                                 AutomationProperties.Name="{Binding PreviewTimeAccessibleName}"
                                 Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4"
                                 IsVisible="{Binding ShowWideTimePreview}">
@@ -333,6 +377,7 @@
                       <TextBlock Classes="previewTarget" Text="{Binding PreviewTimeText}" TextWrapping="NoWrap" />
                     </StackPanel>
                     <Grid ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                          AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterPreviewCell.Time.{0}'}"
                           AutomationProperties.Name="{Binding PreviewTimeAccessibleName}"
                           RowDefinitions="Auto,Auto" RowSpacing="1"
                           HorizontalAlignment="Stretch" VerticalAlignment="Center"
@@ -352,20 +397,25 @@
               <DataGridTemplateColumn.CellEditingTemplate>
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <TextBox Classes="gridEditor"
-                           Text="{Binding TimeText, Mode=TwoWay}" />
+                           Text="{Binding TimeText, Mode=TwoWay}"
+                           AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Time.{0}'}"
+                           AutomationProperties.Name="{Binding TimeText}" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellEditingTemplate>
             </DataGridTemplateColumn>
             <DataGridTemplateColumn Header="{DynamicResource Grid.Name}"
                                     Tag="{x:Static vm:ChapterGridColumnIds.Name}"
                                     Width="2.4*"
-                                    MinWidth="128">
+                                    MinWidth="160">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <Grid>
                     <TextBlock HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Left"
-                               IsVisible="{Binding ShowNormalName}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                               IsVisible="{Binding ShowNormalName}" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Name.{0}'}"
+                               AutomationProperties.Name="{Binding Name}" />
                     <Grid ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                          AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Name.{0}'}"
                           AutomationProperties.Name="{Binding PreviewNameAccessibleName}"
                           ColumnDefinitions="*,Auto,*" ColumnSpacing="4"
                           VerticalAlignment="Center" IsVisible="{Binding ShowWideNamePreview}">
@@ -376,6 +426,7 @@
                                  TextTrimming="CharacterEllipsis" HorizontalAlignment="Stretch" />
                     </Grid>
                     <Grid ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                          AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Name.{0}'}"
                           AutomationProperties.Name="{Binding PreviewNameAccessibleName}"
                           ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="1"
                           Margin="4,0,0,0" VerticalAlignment="Center"
@@ -390,7 +441,9 @@
               <DataGridTemplateColumn.CellEditingTemplate>
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <TextBox Classes="gridEditor"
-                           Text="{Binding Name, Mode=TwoWay}" />
+                           Text="{Binding Name, Mode=TwoWay}"
+                           AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Name.{0}'}"
+                           AutomationProperties.Name="{Binding Name}" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellEditingTemplate>
             </DataGridTemplateColumn>
@@ -409,6 +462,7 @@
                                                      VerticalAlignment="Center"
                                                      Presentation="{Binding FramePresentation}"
                                                      AutomationProperties.Name="{Binding FramePresentation.AccessibleDescription}"
+                                                     AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Frames.{0}'}"
                                                      IsVisible="{Binding ShowNormalFrames}" />
                     <StackPanel ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
                                 AutomationProperties.Name="{Binding PreviewFramesAccessibleName}"
@@ -456,7 +510,9 @@
               <DataGridTemplateColumn.CellEditingTemplate>
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <TextBox Classes="gridEditor"
-                           Text="{Binding FramesInfo, Mode=TwoWay}" />
+                           Text="{Binding FramesInfo, Mode=TwoWay}"
+                           AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Frames.{0}'}"
+                           AutomationProperties.Name="{Binding FramesInfo}" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellEditingTemplate>
             </DataGridTemplateColumn>
@@ -476,9 +532,13 @@
         </StackPanel>
       </Grid>
 
-      <Grid Grid.Row="2" RowDefinitions="Auto">
+      <ScrollViewer x:Name="AdvancedOptionsScroll"
+                    Grid.Row="2"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    MinWidth="0"
+                    MinHeight="0">
       <Grid x:Name="AdvancedOptionsGrid"
-            Grid.Row="0"
             ColumnDefinitions="*,3*,*"
             RowDefinitions="Auto,Auto,Auto"
             Grid.IsSharedSizeScope="True"
@@ -492,10 +552,12 @@
               Grid.Column="0"
               ColumnSpacing="6">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BottomOptionLabel" />
+            <ColumnDefinition Width="116" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Main.SaveFormat}" />
+          <TextBlock x:Name="FormatOptionsLabel" Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Main.SaveFormat}"
+                     AutomationProperties.AutomationId="ExportFormatLabel"
+                     AutomationProperties.Name="{DynamicResource Main.SaveFormat}" />
           <ComboBox x:Name="FormatBox"
                     Grid.Column="1"
                     HorizontalAlignment="Stretch"
@@ -510,11 +572,11 @@
               Grid.Column="1"
               ColumnSpacing="6">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BottomOptionLabel" />
+            <ColumnDefinition Width="116" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Label.ChapterName}" />
+          <TextBlock x:Name="ChapterNameOptionsLabel" Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Label.ChapterName}" />
           <ComboBox x:Name="ChapterNameModeBox"
                     Grid.Column="1"
                     MinWidth="96"
@@ -552,7 +614,7 @@
               Grid.Column="1"
               ColumnSpacing="6">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BottomOptionLabel" />
+            <ColumnDefinition Width="116" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock x:Name="OrderShiftLabel"
@@ -562,6 +624,7 @@
                      Text="{DynamicResource Main.OrderShift}" />
           <NumericUpDown x:Name="OrderShiftBox"
                          Grid.Column="1"
+                         MinWidth="104"
                          HorizontalAlignment="Stretch"
                          FontFamily="{DynamicResource ChapterTool.MonospaceFontFamily}"
                          Minimum="0"
@@ -581,10 +644,12 @@
               IsEnabled="{Binding IsXmlLanguageEnabled}"
               HorizontalAlignment="Stretch">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BottomOptionLabel" />
+            <ColumnDefinition Width="116" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Main.XmlLanguage}" />
+          <TextBlock x:Name="XmlLanguageOptionsLabel" Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Main.XmlLanguage}"
+                     AutomationProperties.AutomationId="XmlLanguageLabel"
+                     AutomationProperties.Name="{DynamicResource Main.XmlLanguage}" />
           <ComboBox x:Name="XmlLanguageBox"
                     Grid.Column="1"
                     HorizontalAlignment="Stretch"
@@ -608,26 +673,26 @@
               Classes="optionCell"
               Grid.Row="2"
               Grid.Column="0"
+              RowDefinitions="Auto"
               ColumnSpacing="6">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BottomOptionLabel" />
+            <ColumnDefinition Width="116" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Tool.Expression.Title}" />
+          <TextBlock x:Name="ExpressionOptionsLabel" Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Tool.Expression.Title}" />
           <controls:ExpressionEditor x:Name="ExpressionBox"
                                      Grid.Column="1"
                                      MinWidth="128"
                                      HorizontalAlignment="Stretch"
                                      IsMultilineExpandable="True"
-                                     MultilineExpansionChanged="OnExpressionEditorMultilineExpansionChanged"
                                      Text="{Binding Expression, Mode=TwoWay}"
                                      Localizer="{Binding Localizer}"
                                      AuthoringService="{Binding ExpressionAuthoringService}"
                                      FrameRate="{Binding ExpressionFrameRate}"
                                      ToolTip.Tip="{Binding ExpressionPreviewText}"
                                      AutomationProperties.AutomationId="ExpressionText" />
-          <StackPanel x:Name="ExpressionActions" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <WrapPanel x:Name="ExpressionActions" Grid.Column="2" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center">
             <Button x:Name="LoadExpressionButton"
                     Classes="icon_button"
                     Width="32"
@@ -657,16 +722,125 @@
             <Button x:Name="RefreshContentPreviewButton" Classes="flat" MinWidth="64" Height="32" VerticalAlignment="Center"
                     Content="{DynamicResource Expression.Preview.Update}" IsVisible="{Binding CanRefreshContentPreview}"
                     Command="{Binding RefreshContentPreviewCommand}" AutomationProperties.AutomationId="RefreshContentPreview" />
-          </StackPanel>
+          </WrapPanel>
         </Grid>
       </Grid>
+      </ScrollViewer>
       </Grid>
-      <ContentControl x:Name="SecondarySurface"
-                      Grid.Row="0"
-                      Grid.RowSpan="3"
-                      HorizontalContentAlignment="Stretch"
-                      VerticalContentAlignment="Stretch"
-                      IsVisible="False" />
+      <Border x:Name="SecondarySurfaceFrame"
+              Background="{DynamicResource Brush.Contents}"
+              BorderBrush="{DynamicResource Brush.Border2}"
+              BorderThickness="1"
+              ClipToBounds="True"
+              IsVisible="False">
+        <Grid RowDefinitions="Auto,*" MinWidth="0" MinHeight="0">
+          <Border Grid.Row="0"
+                  MinHeight="42"
+                  Background="{DynamicResource Brush.Contents}"
+                  BorderBrush="{DynamicResource Brush.Border2}"
+                  BorderThickness="0,0,0,1">
+            <Grid x:Name="SecondarySurfaceHeader" ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="SecondarySurfaceTitle"
+                         AutomationProperties.AutomationId="EmbeddedSurface.Title"
+                         Grid.Column="0"
+                         Margin="12,0,8,0"
+                         VerticalAlignment="Center"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource Brush.FG1}" />
+              <Button x:Name="SecondarySurfaceCloseButton"
+                      Grid.Column="1"
+                      Classes="icon_button"
+                      Width="36"
+                      Height="36"
+                      Margin="0,0,4,0"
+                      Command="{Binding #RootView.CloseEmbeddedToolCommand}"
+                      AutomationProperties.AutomationId="SecondarySurface.Close"
+                      AutomationProperties.Name="{DynamicResource Action.Close}"
+                      ToolTip.Tip="{DynamicResource Action.Close}">
+                <i:Icon Value="fa-solid fa-xmark" FontSize="14" />
+              </Button>
+            </Grid>
+          </Border>
+          <Border x:Name="SecondarySurfaceBody"
+                  Grid.Row="1"
+                  Background="{DynamicResource Brush.Contents}"
+                  ClipToBounds="True"
+                  MinWidth="0"
+                  MinHeight="0">
+            <ContentControl x:Name="SecondarySurface"
+                            MinWidth="0"
+                            MinHeight="0"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+          </Border>
+        </Grid>
+      </Border>
     </Grid>
   </DockPanel>
+    <Border x:Name="SessionReplacementOverlay"
+            IsVisible="False"
+            Background="#99000000">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="480"
+                Margin="20"
+                Padding="20"
+                Background="{DynamicResource Brush.Popup}"
+                BorderBrush="{DynamicResource Brush.PopupBorder}"
+                BorderThickness="1">
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="16">
+            <TextBlock x:Name="SessionReplacementMessage"
+                       Text="{DynamicResource SessionLoss.Message}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.FG1}" />
+            <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="8">
+              <Button x:Name="SessionReplacementContinueButton"
+                      Content="{DynamicResource SessionLoss.Continue}"
+                      MinWidth="100"
+                      AutomationProperties.AutomationId="SessionReplacementContinue" />
+              <Button x:Name="SessionReplacementCancelButton"
+                      Content="{DynamicResource Common.Cancel}"
+                      MinWidth="82"
+                      AutomationProperties.AutomationId="SessionReplacementCancel" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </ScrollViewer>
+    </Border>
+    <Border x:Name="SettingsCloseConfirmationOverlay"
+            IsVisible="False"
+            Background="#99000000">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="520"
+                Margin="20"
+                Padding="20"
+                Background="{DynamicResource Brush.Popup}"
+                BorderBrush="{DynamicResource Brush.PopupBorder}"
+                BorderThickness="1">
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="16">
+            <TextBlock Text="{DynamicResource Settings.Unsaved.Message}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.FG1}" />
+            <WrapPanel Grid.Row="1"
+                       ItemSpacing="8"
+                       LineSpacing="8"
+                       HorizontalAlignment="Right">
+              <Button x:Name="SettingsCloseSaveButton" Content="{DynamicResource Common.Save}" MinWidth="82"
+                      AutomationProperties.AutomationId="Settings.CloseConfirmation.Save" />
+              <Button x:Name="SettingsCloseDiscardButton" Content="{DynamicResource Settings.Unsaved.Discard}" MinWidth="82"
+                      AutomationProperties.AutomationId="Settings.CloseConfirmation.Discard" />
+              <Button x:Name="SettingsCloseCancelButton" Content="{DynamicResource Common.Cancel}" MinWidth="82"
+                      AutomationProperties.AutomationId="Settings.CloseConfirmation.Cancel" />
+            </WrapPanel>
+          </Grid>
+        </Border>
+      </ScrollViewer>
+    </Border>
+  </Grid>
 </UserControl>

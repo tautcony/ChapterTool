@@ -77,7 +77,7 @@ public sealed class AvaloniaWindowServiceHeadlessTests
             await host.ViewModel.EditNameCommand.ExecuteAsync(new ChapterCellEdit(0, $"Long history value {index} {new string('x', 180)}"));
         }
         using var service = CreateService(host, new FakeSettingsCloseConfirmationService(SettingsCloseAction.Cancel));
-        var request = new AuxiliaryToolRequest(host.ViewModel.ToolSession, host.Localizer, Capabilities: host.ViewModel.Capabilities, HostWindow: host.Window);
+        var request = new AuxiliaryToolRequest(host.ViewModel.ToolSession, host.Localizer, Capabilities: host.ViewModel.Capabilities);
         var returnFocus = Assert.IsType<Button>(host.MainView.FindControl<Button>("HistoryButton"));
         Assert.True(returnFocus.Focus());
 
@@ -305,6 +305,45 @@ public sealed class AvaloniaWindowServiceHeadlessTests
     }
 
     [AvaloniaFact]
+    public async Task Settings_close_failed_save_keeps_window_and_draft_open()
+    {
+        using var host = new MainWindowHeadlessTestHost(
+            appSettings: new AppSettings(Language: "en-US", SavingPath: "saved"),
+            themeSettings: new ThemeSettings("solarized-light"));
+        host.SettingsStore.SaveFailure = new IOException("save failed");
+        var confirmation = new FakeSettingsCloseConfirmationService(SettingsCloseAction.Save);
+        using var service = CreateService(host, confirmation);
+        await OpenSettingsAsync(service, host);
+        var window = SettingsWindow(service);
+        var settings = SettingsViewModel(window);
+
+        settings.SaveDirectory = "live";
+        var unhandledExceptions = new List<Exception>();
+        void CaptureUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs args)
+        {
+            unhandledExceptions.Add(args.Exception);
+            args.Handled = true;
+        }
+
+        Dispatcher.UIThread.UnhandledException += CaptureUnhandledException;
+        try
+        {
+            window.Close();
+            await DrainUiAsync();
+        }
+        finally
+        {
+            Dispatcher.UIThread.UnhandledException -= CaptureUnhandledException;
+        }
+
+        Assert.Equal(1, confirmation.Calls);
+        Assert.Empty(unhandledExceptions);
+        Assert.True(window.IsVisible);
+        Assert.True(settings.HasUnsavedChanges);
+        Assert.NotNull(settings.SaveCommand.ExecutionError);
+    }
+
+    [AvaloniaFact]
     public async Task Settings_close_without_changes_does_not_prompt()
     {
         using var host = new MainWindowHeadlessTestHost(appSettings: new AppSettings(Language: "en-US", SavingPath: "saved"));
@@ -415,6 +454,20 @@ public sealed class AvaloniaWindowServiceHeadlessTests
         using var service = CreateService(host, new FakeSettingsCloseConfirmationService(SettingsCloseAction.Cancel));
         await host.LayoutAsync();
 
+        Assert.Equal(
+            [
+                ToolIds.Preview,
+                ToolIds.Log,
+                ToolIds.Settings,
+                ToolIds.Language,
+                ToolIds.Expression,
+                ToolIds.TemplateNames,
+                ToolIds.Zones,
+                ToolIds.ForwardShift,
+                ToolIds.History
+            ],
+            StandardToolCatalogFactory.Create().Descriptors.Select(static descriptor => descriptor.Id));
+
         foreach (var toolId in new[]
                  {
                      ToolIds.Preview,
@@ -455,7 +508,8 @@ public sealed class AvaloniaWindowServiceHeadlessTests
             settingsDirectory: Path.GetTempPath(),
             expressionAuthoringService: host.ViewModel.ExpressionAuthoringService,
             clipboardServiceFactory: _ => new UnavailableClipboardService(),
-            toolCatalog: StandardToolCatalogFactory.Create());
+            toolCatalog: StandardToolCatalogFactory.Create(),
+            focusOwnerProvider: () => host.Window);
 
     private static async ValueTask OpenSettingsAsync(AvaloniaWindowService service, MainWindowHeadlessTestHost host)
     {
@@ -500,10 +554,13 @@ public sealed class AvaloniaWindowServiceHeadlessTests
     {
         public int Calls { get; private set; }
 
-        public ValueTask<SettingsCloseAction> ConfirmCloseAsync(Window owner, CancellationToken cancellationToken)
+        public ValueTask<SettingsCloseResult> ConfirmCloseAsync(
+            Window owner,
+            SettingsCloseRequest request,
+            CancellationToken cancellationToken)
         {
             Calls++;
-            return ValueTask.FromResult(action);
+            return ValueTask.FromResult(new SettingsCloseResult(action));
         }
     }
 

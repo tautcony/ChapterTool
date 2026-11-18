@@ -182,6 +182,9 @@ internal sealed class MainWindowClosePrompt : IMainWindowClosePrompt
         var dialog = new Window
         {
             Title = localizer.GetString("CloseGuard.Title"),
+            Width = 480,
+            MinWidth = 480,
+            MaxWidth = 480,
             CanResize = false,
             SizeToContent = SizeToContent.Height,
             Content = content,

@@ -77,7 +77,7 @@ public sealed class FfprobeMediaChapterReader(
     {
         try
         {
-            var output = JsonSerializer.Deserialize(json, AppJsonSerializerContext.Default.FfprobeChapterOutput);
+            var output = JsonSerializer.Deserialize(json, FfprobeJsonSerializerContext.Default.FfprobeChapterOutput);
             var rawChapters = output?.Chapters;
             if (rawChapters is null || rawChapters.Length == 0)
             {

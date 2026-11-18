@@ -346,8 +346,7 @@ public sealed class BdmvImporter : IChapterImporter
         evidenceOrder.Count == 0 ? 1 : evidenceOrder[0].Equals(name, StringComparison.OrdinalIgnoreCase) ? 0 : 1;
 
     private static int EvidencePriority(IReadOnlyList<string> evidence) =>
-        evidence.Any(static item => item.StartsWith("HDMV:", StringComparison.Ordinal)) ? 0 :
-        evidence.Any(static item => item.StartsWith("BDJO-", StringComparison.Ordinal)) ? 1 : 2;
+        evidence.Any(static item => item.StartsWith("HDMV:", StringComparison.Ordinal)) ? 0 : evidence.Any(static item => item.StartsWith("BDJO-", StringComparison.Ordinal)) ? 1 : 2;
 
     private static void Report(
         IChapterImportProgressReporter? progress,

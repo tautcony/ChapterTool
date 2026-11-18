@@ -13,7 +13,14 @@ public sealed partial class MainWindowViewModel
         }
 
         var settings = await SettingsStore.LoadAsync(cancellationToken);
+        ApplyLoadedSettings(settings);
+    }
+
+    public void ApplyLoadedSettings(ChapterTool.Contracts.Configuration.ChapterToolSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
         ToolSession.Preferences.ApplyLoadedSettings(settings.Application);
+        SetShortcutSettings(settings.Shortcuts);
         Log(LogLevel.Information,
             $"Settings loaded: savingPath='{SaveDirectory ?? string.Empty}', language='{UiLanguage}', " +
             $"defaultSaveFormat={SaveFormat}, frameDisplay={EditingOptions.FrameDisplay}, " +

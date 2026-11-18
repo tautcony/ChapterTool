@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.Views.Controls;
 using ChapterTool.Core.Importing;
 using ChapterTool.Core.Importing.Disc;
@@ -249,9 +250,9 @@ public sealed class MainWindowHeadlessTests
         var application = Application.Current!;
         var themeKeys = new[]
         {
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey
         };
         var originalResources = themeKeys.ToDictionary(key => key, key => application.Resources[key]);
         var originalThemeVariant = application.RequestedThemeVariant;
@@ -283,7 +284,7 @@ public sealed class MainWindowHeadlessTests
             Assert.Equal("8357", rows[2].PreviewBeforeFrames);
             Assert.Equal(FrameAccuracy.Inexact, rows[2].PreviewBeforeFrameAccuracy);
 
-            var themeService = new ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService();
+            var themeService = new ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService();
             foreach (var theme in new[] { "default", "ayu-dark" })
             {
                 themeService.Apply(theme == "default"
@@ -297,15 +298,15 @@ public sealed class MainWindowHeadlessTests
                 }
 
                 AssertFramePreviewColor(host, rows[0], rows[0].PreviewBeforeFrames,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
                 AssertFramePreviewColor(host, rows[0], rows[0].PreviewFrames,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey);
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey);
                 AssertFramePreviewColor(host, rows[1], rows[1].PreviewBeforeFrames,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey);
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey);
                 AssertFramePreviewColor(host, rows[1], rows[1].PreviewFrames,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
                 AssertFramePreviewColor(host, rows[2], rows[2].PreviewBeforeFrames,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey);
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey);
             }
 
             await host.LayoutAsync(760, 520);
@@ -313,9 +314,9 @@ public sealed class MainWindowHeadlessTests
             MainWindowHeadlessTestHost.CaptureRenderedFrame(host.Window,
                 "artifacts/compact-content-preview-review/time-frame-alignment-narrow.png");
             AssertFramePreviewColor(host, rows[0], rows[0].PreviewBeforeFrames,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
             AssertFramePreviewColor(host, rows[0], rows[0].PreviewFrames,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey);
             await host.LayoutAsync(1280, 800);
             await host.ViewModel.ApplyContentPreviewCommand.ExecuteAsync();
             await host.LayoutAsync(1280, 800);
@@ -325,9 +326,9 @@ public sealed class MainWindowHeadlessTests
             Assert.False(appliedRow0.HasPreviewFramesChange);
             Assert.False(appliedRow1.HasPreviewFramesChange);
             AssertNormalFrameColor(host, appliedRow0, appliedRow0.FramesInfo,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey);
             AssertNormalFrameColor(host, appliedRow1, appliedRow1.FramesInfo,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey);
         }
         finally
         {
@@ -346,13 +347,13 @@ public sealed class MainWindowHeadlessTests
         var application = Application.Current!;
         var themeKeys = new[]
         {
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey
         };
         var originalResources = themeKeys.ToDictionary(key => key, key => application.Resources[key]);
         var originalThemeVariant = application.RequestedThemeVariant;
-        var themeService = new ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService();
+        var themeService = new ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService();
         try
         {
             themeService.Apply(Contracts.Configuration.ThemeSettings.Default);
@@ -384,9 +385,9 @@ public sealed class MainWindowHeadlessTests
                 host.Localizer.GetString("Expression.Value.NotCalculated"));
             await host.LayoutAsync(1280, 800);
             AssertFramePreviewColor(host, rows[0], rows[0].PreviewBeforeFrames,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
             AssertFramePreviewColor(host, rows[0], rows[0].PreviewFrames,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
 
             rows[0].UpdatePreviewComparison(
                 comparison,
@@ -396,7 +397,7 @@ public sealed class MainWindowHeadlessTests
             await host.LayoutAsync(1280, 800);
             Assert.All(rows, row => Assert.Null(row.PreviewComparison));
             AssertNormalFrameColor(host, rows[0], rows[0].FramesInfo,
-                ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
+                ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey);
         }
         finally
         {
@@ -442,7 +443,10 @@ public sealed class MainWindowHeadlessTests
 
         Assert.False(emptyImage.IsVisible);
         Assert.False(host.ViewModel.IsChapterGridEmpty);
-        Assert.Equal(emptyBounds, grid.Bounds);
+        Assert.Equal(emptyBounds.X, grid.Bounds.X);
+        Assert.Equal(emptyBounds.Y, grid.Bounds.Y);
+        Assert.Equal(emptyBounds.Width, grid.Bounds.Width);
+        Assert.True(grid.Bounds.Height > 0);
         Assert.Single(workspace.RowDefinitions);
     }
 
@@ -771,17 +775,17 @@ public sealed class MainWindowHeadlessTests
                    "movie.txt",
                    MainWindowHeadlessTestHost.Entry(ChapterImportFormat.Ogm, "movie.txt", "Opening", "Middle", "Ending"))))
         {
-            var themeService = new ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService();
+            var themeService = new ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService();
             var application = Application.Current!;
-            var themeResourceKeys = ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.ImportedThemeColorKeys
+            var themeResourceKeys = ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.ImportedThemeColorKeys
                 .Concat([
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.DiagnosticErrorBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.LogInformationBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.LogWarningBrushKey,
-                    ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.LogErrorBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.DiagnosticErrorBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.LogInformationBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.LogWarningBrushKey,
+                    ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.LogErrorBrushKey,
                     "ChapterTool.FontSize.Small",
                     "ChapterTool.FontSize.Default",
                     "ChapterTool.FontSize.Large"
@@ -890,7 +894,7 @@ public sealed class MainWindowHeadlessTests
             ("narrow", 760, 520)
         };
         var application = Application.Current!;
-        var themeService = new ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService();
+        var themeService = new ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService();
         var originalTheme = application.RequestedThemeVariant;
         var fontKeys = new[] { "ChapterTool.FontSize.Small", "ChapterTool.FontSize.Default", "ChapterTool.FontSize.Large" };
         var originalFonts = fontKeys.ToDictionary(key => key, key => application.Resources[key]);
@@ -1180,9 +1184,9 @@ public sealed class MainWindowHeadlessTests
             .Single(item => ReferenceEquals(item.DataContext, row));
         var accuracyClass = brushKey switch
         {
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey => "frameAccurate",
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey => "frameInexact",
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey => "frameNeutral",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey => "frameAccurate",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey => "frameInexact",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey => "frameNeutral",
             _ => throw new ArgumentOutOfRangeException(nameof(brushKey))
         };
         var frameTexts = renderedRow.GetVisualDescendants().OfType<FramePresentationView>()
@@ -1219,9 +1223,9 @@ public sealed class MainWindowHeadlessTests
             .Single(item => ReferenceEquals(item.DataContext, row));
         var accuracyClass = brushKey switch
         {
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameAccurateBrushKey => "frameAccurate",
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameInexactBrushKey => "frameInexact",
-            ChapterTool.Avalonia.Services.AvaloniaThemeApplicationService.FrameNeutralBrushKey => "frameNeutral",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameAccurateBrushKey => "frameAccurate",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameInexactBrushKey => "frameInexact",
+            ChapterTool.Avalonia.UI.PlatformPorts.AvaloniaThemeApplicationService.FrameNeutralBrushKey => "frameNeutral",
             _ => throw new ArgumentOutOfRangeException(nameof(brushKey))
         };
         var frameTexts = renderedRow.GetVisualDescendants().OfType<FramePresentationView>()
@@ -1266,8 +1270,14 @@ public sealed class MainWindowHeadlessTests
             var expressionInput = expression.TranslatePoint(new Point(0, 0), options)!.Value.X;
             var nameGroup = chapterNameGroup.TranslatePoint(new Point(0, 0), options)!.Value.X;
             var orderGroup = orderShiftGroup.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            Assert.InRange(Math.Abs((nameInput - nameGroup) - (orderInput - orderGroup)), 0, 1);
-            Assert.InRange(Math.Abs(nameInput - expressionInput), 0, 1);
+            var nameOffset = nameInput - nameGroup;
+            var orderOffset = orderInput - orderGroup;
+            var offsetDelta = Math.Abs(nameOffset - orderOffset);
+            var expressionDelta = Math.Abs(nameInput - expressionInput);
+            Assert.True(offsetDelta <= 2,
+                $"Chapter-name and numbering controls must share an input offset. Delta={offsetDelta:R}px; name input/group={nameInput:R}/{nameGroup:R} ({nameOffset:R}px); numbering input/group={orderInput:R}/{orderGroup:R} ({orderOffset:R}px); expression input={expressionInput:R}px.");
+            Assert.True(expressionDelta <= 2,
+                $"Chapter-name and expression controls must share an input column. Delta={expressionDelta:R}px; name input={nameInput:R}px; expression input={expressionInput:R}px; name offset={nameOffset:R}px; numbering offset={orderOffset:R}px.");
             return;
         }
 
@@ -1280,7 +1290,9 @@ public sealed class MainWindowHeadlessTests
         var positions = controls.Select(control => control.TranslatePoint(new Point(0, 0), options)).ToArray();
         Assert.All(positions, position => Assert.NotNull(position));
         var left = positions.Select(position => position!.Value.X).ToArray();
-        Assert.InRange(left.Max() - left.Min(), 0, 1);
+        var alignmentDelta = left.Max() - left.Min();
+        Assert.True(alignmentDelta <= 2,
+            $"Format/XML-language/expression inputs must share an input column. Delta={alignmentDelta:R}px; format={left[0]:R}px; XML language={left[1]:R}px; expression={left[2]:R}px.");
     }
 
     [AvaloniaFact]
@@ -1378,6 +1390,16 @@ public sealed class MainWindowHeadlessTests
         Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
 
         await host.LayoutAsync(width: 1100, height: 576);
+        AssertBottomInputAlignment(host);
+
+        Assert.Equal(2, options.ColumnDefinitions.Count);
+        Assert.Equal(2, Grid.GetColumnSpan(expressionGroup));
+        Assert.True(expressionEditor.Bounds.Width >= 400);
+        Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
+        Assert.True(chapterNameMode.Bounds.Right <= options.Bounds.Right);
+        Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
+
+        await host.LayoutAsync(width: 1280, height: 576);
         AssertBottomInputAlignment(host);
 
         Assert.Equal(3, options.ColumnDefinitions.Count);

@@ -15,21 +15,30 @@ public sealed partial class MainWindowViewModel
         pendingContentPreview is { Operation: "Change chapter frame rate" }
         && frameRateReviewSource.HasValue;
 
-    public string FrameRateReviewTooltip => HasFrameRateReview && frameRateReviewSource is { } source
-        && frameRateReviewTarget is { } target
-        ? Localizer.Format(
-            "Main.FrameRateReview",
-            new Dictionary<string, object?>
+    public string FrameRateReviewTooltip
+    {
+        get
+        {
+            if (!HasFrameRateReview || frameRateReviewSource is not { } source || frameRateReviewTarget is not { } target)
             {
-                ["0"] = FormatReviewRate(source),
-                ["1"] = FormatReviewRate(target),
-                ["2"] = Localizer.GetString(!source.IsKnown
-                    ? "Main.FrameRateReviewUnknownSource"
-                    : frameRateReviewTimeChanges
-                        ? "Main.FrameRateReviewTimesChanged"
-                        : "Main.FrameRateReviewTimesUnchanged")
-            })
-        : Localizer.GetString("Main.ChangeFps");
+                return Localizer.GetString("Main.ChangeFps");
+            }
+
+            var timingKey = !source.IsKnown
+                ? "Main.FrameRateReviewUnknownSource"
+                : frameRateReviewTimeChanges
+                    ? "Main.FrameRateReviewTimesChanged"
+                    : "Main.FrameRateReviewTimesUnchanged";
+            return Localizer.Format(
+                "Main.FrameRateReview",
+                new Dictionary<string, object?>
+                {
+                    ["0"] = FormatReviewRate(source),
+                    ["1"] = FormatReviewRate(target),
+                    ["2"] = Localizer.GetString(timingKey)
+                });
+        }
+    }
 
     private void SetFrameRateReview(ChapterContentPreview preview, FrameRateValue sourceRate, FrameRateValue targetRate)
     {

@@ -97,6 +97,28 @@ public sealed class SettingsToolViewModelTests
     }
 
     [Fact]
+    public async Task FailedSettingsSaveRetainsDraftAndLeavesChapterSaveAvailable()
+    {
+        var store = new FakeSettingsStore(new AppSettings()) { FailSave = true };
+        var owner = CreateOwner();
+        await owner.LoadCommand.ExecuteAsync("source.mkv");
+        var viewModel = CreateViewModel(owner, store, null);
+        await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+        viewModel.SelectedLanguage = "ja-JP";
+
+        await viewModel.SaveCommand.ExecuteAsync();
+
+        Assert.True(viewModel.HasUnsavedChanges);
+        Assert.Equal("ja-JP", viewModel.SelectedLanguage);
+        Assert.NotEqual("Settings saved", viewModel.StatusText);
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
+        Assert.True(owner.CanSave);
+        Assert.True(owner.SaveCommand.CanExecute(null));
+        await owner.SaveCommand.ExecuteAsync();
+        Assert.True(owner.CanSave);
+    }
+
+    [Fact]
     public async Task LoadReportsUnexpectedApplyFailuresWithoutLeavingUnobservedTask()
     {
         var owner = CreateOwner();
@@ -832,7 +854,7 @@ public sealed class SettingsToolViewModelTests
         var expressionEngine = new LuaExpressionScriptService();
 
         return new MainWindowViewModel(
-            new FakeLoadService(),
+            new DesktopChapterSourceLoader(new FakeLoadService()),
             new FakeSaveService(),
             new ChapterEditingService(formatter),
             new ChapterSegmentService(),
@@ -860,6 +882,8 @@ public sealed class SettingsToolViewModelTests
 
         public int Saves { get; private set; }
 
+        public bool FailSave { get; set; }
+
         public void Configure(FakeThemeSettingsState? themeState, FakeFontSettingsState? fontState)
         {
             themeStore = themeState;
@@ -880,6 +904,11 @@ public sealed class SettingsToolViewModelTests
         public ValueTask SaveAsync(ChapterToolSettings settings, CancellationToken cancellationToken)
         {
             Saves++;
+            if (FailSave)
+            {
+                return ValueTask.FromException(new IOException("settings storage denied"));
+            }
+
             CurrentSettings = settings;
             themeStore?.SetCurrent(settings.Theme);
             fontStore?.SetCurrent(settings.Font, saved: true);

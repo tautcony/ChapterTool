@@ -35,8 +35,7 @@ public sealed class ChapterSegmentService
         }
 
         var offset = TimeSpan.Zero;
-        var rates = group.Entries.SelectMany(entry => entry.Segments.IsEmpty
-            ? [entry.ChapterSet.FrameRate] : entry.Segments.Select(static segment => segment.FrameRate)).Distinct().ToArray();
+        var rates = group.Entries.SelectMany(entry => entry.Segments.IsEmpty ? [entry.ChapterSet.FrameRate] : entry.Segments.Select(static segment => segment.FrameRate)).Distinct().ToArray();
         if (rates.Length != 1)
         {
             return new ChapterEditResult(Empty(), [new ChapterDiagnostic(DiagnosticSeverity.Error,

@@ -1,146 +1,138 @@
 import { expect, test } from '../support/fixtures';
-import { chapterName, chapters, commit, loadFixture } from '../support/chapter-workspace';
+import type { Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { clickCanvasControl, findCanvasControl, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
+
+async function loadFixture(page: Page, fixture: string) {
+  const chooserPromise = page.waitForEvent('filechooser');
+  await clickCanvasControl(page, 'LoadButton');
+  await (await chooserPromise).setFiles(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+}
+
+async function controls(page: Page) {
+  return (await readCanvasLayout(page)).controls.filter(control => control.visible);
+}
+
+async function rect(page: Page, id: string) {
+  const item = (await controls(page)).find(control => control.id === id);
+  expect(item, `visible AutomationId ${id}`).toBeDefined();
+  expect(item!.bounds).not.toBeNull();
+  return item!.bounds!;
+}
+
+function equalHeight(actual: number, expected: number, label: string) {
+  expect.soft(actual, label).toBeCloseTo(expected, 0);
+}
 
 test('invalid main expression diagnostics do not resize workflow zones', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const editor = page.locator('#main-expression-editor');
-  const grid = page.locator('.grid-wrap');
-  const options = page.locator('.options-zone');
-  const secondTime = chapters(page).getByRole('textbox', { name: 'Time 2', exact: true });
   for (const viewport of [
     { name: 'default', width: 1280, height: 800 },
     { name: 'wide', width: 1920, height: 1080 },
     { name: 'narrow', width: 390, height: 844 },
   ]) {
     await page.setViewportSize(viewport);
-    await editor.fill('');
-    await expect(editor).toHaveAttribute('aria-busy', 'false');
-    await expect(page.locator('.inline-expression [role="alert"]')).toBeHidden();
-    const beforeGrid = await grid.boundingBox();
-    const beforeOptions = await options.boundingBox();
-    await editor.fill('t +');
-    await expect(page.locator('.inline-expression [role="alert"]')).toBeVisible();
-    await expect(page.locator('.inline-expression [role="alert"]')).toContainText('unexpected');
-    await expect(editor).toHaveAttribute('aria-invalid', 'true');
-    await expect(editor).toHaveAttribute('aria-describedby', 'main-expression-diagnostics');
-    await expect(page.locator('.inline-expression-actions button').first()).toBeDisabled();
-    await expect(secondTime).toHaveValue('00:00:12.500');
+    await expect.poll(async () => {
+      const canvas = (await readCanvasLayout(page)).canvas;
+      return canvas.width === viewport.width && canvas.height === viewport.height;
+    }).toBe(true);
+    await typeIntoCanvasControl(page, 'ExpressionText', '');
+    await expect.poll(async () => (await controls(page)).some(control => control.id === 'ExpressionEditor.DiagnosticText')).toBe(false);
+    const beforeGrid = await rect(page, 'ChapterGrid');
+    const beforeOptions = await rect(page, 'AdvancedOptions');
+    await typeIntoCanvasControl(page, 'ExpressionText', 't +');
+    const expression = await findCanvasControl(page, 'ExpressionText');
+    let pointerX = expression.bounds!.x + 25;
+    await expect.poll(async () => {
+      pointerX = pointerX === expression.bounds!.x + 25 ? expression.bounds!.x + 27 : expression.bounds!.x + 25;
+      await page.mouse.move(pointerX, expression.bounds!.y + expression.bounds!.height / 2);
+      return (await controls(page)).some(control => control.id === 'ExpressionEditor.DiagnosticText');
+    }).toBe(true);
+    const diagnostic = (await controls(page)).find(control => control.id === 'ExpressionEditor.DiagnosticText')!;
+    expect(diagnostic.text ?? diagnostic.name ?? '').toContain('unexpected symbol');
+    expect((await controls(page)).some(control => control.id === 'ApplyContentPreview' && control.enabled)).toBe(false);
+    expect((await controls(page)).some(control => control.id.startsWith('ChapterCell.Time.') && control.name?.includes('00:00:12.500'))).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`diagnostic-${viewport.name}.png`), fullPage: true });
-    const afterGrid = await grid.boundingBox();
-    const afterOptions = await options.boundingBox();
-    expect.soft(afterGrid?.height, `${viewport.name}: grid height`).toBeCloseTo(beforeGrid!.height, 0);
-    expect.soft(afterOptions?.height, `${viewport.name}: options height`).toBeCloseTo(beforeOptions!.height, 0);
-    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await page.mouse.move(0, 0);
-    await editor.press('Tab');
-    await expect(page.locator('.inline-expression [role="alert"]')).toBeHidden();
-    await editor.focus();
-    await expect(page.locator('.inline-expression [role="alert"]')).toBeVisible();
-    await editor.fill('t / 2');
-    await expect(chapters(page).locator('tbody tr').nth(1).locator('.col-time')).toContainText('00:00:06.250');
-    expect.soft((await options.boundingBox())?.height, `${viewport.name}: valid options height`).toBeCloseTo(beforeOptions!.height, 0);
-    expect.soft((await grid.boundingBox())?.height, `${viewport.name}: valid grid height`).toBeCloseTo(beforeGrid!.height, 0);
-    await page.locator('.inline-expression-actions button').nth(1).click();
-    await expect(secondTime).toHaveValue('00:00:12.500');
-    expect.soft((await options.boundingBox())?.height, `${viewport.name}: discard options height`).toBeCloseTo(beforeOptions!.height, 0);
+    const afterGrid = await rect(page, 'ChapterGrid');
+    const afterOptions = await rect(page, 'AdvancedOptions');
+    equalHeight(afterGrid.height, beforeGrid.height, `${viewport.name}: grid height`);
+    equalHeight(afterOptions.height, beforeOptions.height, `${viewport.name}: options height`);
+    await clickCanvasControl(page, 'HistoryButton');
+    await expect.poll(async () => (await controls(page)).some(control => control.id === 'ExpressionEditor.DiagnosticText')).toBe(false);
+    await page.keyboard.press('Escape');
+    await clickCanvasControl(page, 'ExpressionText');
+    await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
+    await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(true);
+    expect((await controls(page)).some(control => control.id === 'ApplyContentPreview' && control.enabled)).toBe(true);
+    equalHeight((await rect(page, 'AdvancedOptions')).height, beforeOptions.height, `${viewport.name}: valid options height`);
+    equalHeight((await rect(page, 'ChapterGrid')).height, beforeGrid.height, `${viewport.name}: valid grid height`);
+    await clickCanvasControl(page, 'CancelContentPreview');
+    expect((await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(false);
+    equalHeight((await rect(page, 'AdvancedOptions')).height, beforeOptions.height, `${viewport.name}: discard options height`);
   }
 });
 
 test('undo and redo belong to edit history and keep their workflow', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  await expect(page.locator('.top-bar').getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
-  await expect(page.locator('.top-bar').getByRole('button', { name: 'Redo', exact: true })).toHaveCount(0);
-  await page.locator('#main-expression-editor').fill('t / 2');
-  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
-  const time = chapters(page).getByRole('textbox', { name: 'Time 2', exact: true });
-  await expect(time).toHaveValue('00:00:06.250');
-  await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-  const history = page.getByRole('dialog', { name: 'Edit history', exact: true });
-  await history.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(time).toHaveValue('00:00:12.500');
-  await history.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(time).toHaveValue('00:00:06.250');
+  await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
+  await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(true);
+  await clickCanvasControl(page, 'ApplyContentPreview');
+  await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(true);
+  await clickCanvasControl(page, 'HistoryButton');
+  await expect.poll(async () => (await controls(page)).some(control => control.id === 'History.Undo' && control.enabled)).toBe(true);
+  await clickCanvasControl(page, 'History.Undo');
+  await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:12.500'))).toBe(true);
+  await clickCanvasControl(page, 'History.Redo');
+  await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(true);
 });
 
-test('pending and stale main previews retain the workflow geometry', async ({ readyPage: page }) => {
+test('pending expression previews retain workflow geometry and cancel cleanly', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  const options = page.locator('.options-zone');
-  const editor = page.locator('#main-expression-editor');
-  const before = await options.boundingBox();
-  const pendingGeometry = page.evaluate(() => new Promise<number>(resolve => {
-    const editor = document.querySelector('#main-expression-editor')!;
-    const observer = new MutationObserver(() => {
-      if (editor.getAttribute('aria-busy') === 'true') {
-        observer.disconnect();
-        resolve(document.querySelector('.options-zone')!.getBoundingClientRect().height);
-      }
-    });
-    observer.observe(editor, { attributes: true, attributeFilter: ['aria-busy'] });
-  }));
-  await editor.fill('t / 2');
-  expect(await pendingGeometry).toBeCloseTo(before!.height, 0);
-  const secondTime = chapters(page).locator('tbody tr').nth(1).locator('.col-time');
-  await expect(secondTime).toContainText('00:00:06.250');
-  await page.locator('.inline-expression > button.secondary').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.locator('#expression-draft').fill('t * 2');
-  await dialog.locator('.expression-footer button.primary').click();
-  await expect(dialog).toBeHidden();
-  const refresh = page.locator('.inline-expression-actions button').first();
-  await expect(refresh).toHaveText('Update change preview');
-  expect((await options.boundingBox())?.height).toBeCloseTo(before!.height, 0);
-  await expect(secondTime.getByRole('textbox')).toHaveValue('00:00:25.000');
-  await refresh.click();
-  await expect(page.locator('.inline-expression-actions button').first()).toBeDisabled();
-  expect((await options.boundingBox())?.height).toBeCloseTo(before!.height, 0);
-  await page.locator('.inline-expression-actions button').nth(1).click();
-  await expect(secondTime.getByRole('textbox')).toHaveValue('00:00:25.000');
+  const before = await rect(page, 'AdvancedOptions');
+  await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
+  await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250'))).toBe(true);
+  await expect.poll(async () => (await controls(page)).some(control => control.id === 'ApplyContentPreview' && control.enabled)).toBe(true);
+  equalHeight((await rect(page, 'AdvancedOptions')).height, before.height, 'pending expression options height');
+  await clickCanvasControl(page, 'CancelContentPreview');
+  await expect.poll(async () => (await controls(page)).some(control => control.id === 'ApplyContentPreview' && control.visible)).toBe(false);
+  expect((await controls(page)).some(control => control.name?.includes('00:00:12.500'))).toBe(true);
+  equalHeight((await rect(page, 'AdvancedOptions')).height, before.height, 'discarded preview options height');
 });
 
-test('diagnostics keep layout and keyboard access after Chinese and Japanese language switches', async ({ readyPage: page }) => {
+test('document and field undo stay on their own histories after a cell commit', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
-  await page.setViewportSize({ width: 390, height: 844 });
-  const editor = page.locator('#main-expression-editor');
-  const options = page.locator('.options-zone');
-  for (const language of ['zh-CN', 'ja-JP', 'en-US']) {
-    await page.getByTestId('settings-open').click();
-    const settings = page.getByRole('dialog');
-    await settings.locator('#settings-ui-language').selectOption(language);
-    await settings.getByTestId('settings-apply').click();
-    await expect(page.locator('html')).toHaveAttribute('lang', language);
-    await editor.fill('');
-    await expect(editor).toHaveAttribute('aria-busy', 'false');
-    const before = await options.boundingBox();
-    await editor.fill('t +');
-    await expect(page.locator('#main-expression-diagnostics')).toBeVisible();
-    await expect(editor).toHaveAttribute('aria-describedby', 'main-expression-diagnostics');
-    expect((await options.boundingBox())?.height).toBeCloseTo(before!.height, 0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  }
-});
-
-test('document undo and redo prevent native text undo after a cell commit', async ({ readyPage: page }) => {
-  await loadFixture(page, 'minimal-ogm.txt');
-  const name = await chapterName(page, 1);
-  await commit(name, 'Changed opening');
-  await page.evaluate(() => {
-    document.addEventListener('keydown', event => {
-      if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) {
-        document.documentElement.dataset.historyShortcutPrevented = String(event.defaultPrevented);
-      }
-    }, true);
-  });
-  await page.locator('#chaptertool-shell').focus();
-  await page.keyboard.press('Control+z');
-  await expect(page.locator('html')).toHaveAttribute('data-history-shortcut-prevented', 'true');
-  await expect(name).toHaveValue('Opening');
-  await page.keyboard.press('Control+y');
-  await expect(page.locator('html')).toHaveAttribute('data-history-shortcut-prevented', 'true');
-  await expect(name).toHaveValue('Changed opening');
-  await name.focus();
-  await name.fill('Uncommitted draft');
-  await name.press('Control+z');
-  await expect(page.locator('html')).toHaveAttribute('data-history-shortcut-prevented', 'false');
-  await name.press('Escape');
-  await expect(name).toHaveValue('Changed opening');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === 'Opening')).toBe(true);
+  const opening = await findCanvasControlByName(page, 'Opening');
+  await clickCanvasControl(page, opening.id, { clickCount: 2 });
+  await expect.poll(async () => {
+    const editor = await findCanvasControlByName(page, 'Opening');
+    return editor !== undefined && editor.type === 'TextBox' && editor.focused;
+  }).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type('Changed opening');
+  await expect.poll(async () => (await findCanvasControlByName(page, 'Opening')).value).toBe('Changed opening');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === 'Changed opening')).toBe(true);
+  await clickCanvasControl(page, 'ChapterGrid');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === 'Opening')).toBe(true);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === 'Changed opening')).toBe(true);
+  const edited = await findCanvasControlByName(page, 'Changed opening');
+  await clickCanvasControl(page, edited.id, { clickCount: 2 });
+  await expect.poll(async () => {
+    const editor = await readCanvasLayout(page).then(layout => layout.controls.find(control => control.id === edited.id));
+    return editor !== undefined && editor.type === 'TextBox' && editor.focused;
+  }).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type('Uncommitted draft');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.find(control => control.id === edited.id)?.value).toBe('Uncommitted draft');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.find(control => control.id === edited.id)?.value).toBe('Uncommitted draf');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.find(control => control.id === edited.id)?.value).toBe('Uncommitted draft');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await controls(page)).some(control => control.name === 'Uncommitted draft')).toBe(true);
 });

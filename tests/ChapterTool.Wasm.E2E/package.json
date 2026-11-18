@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "prepare:site": "node scripts/prepare-site.mjs",
+    "test:prepare-site": "node --test scripts/prepare-site.test.mjs",
+    "test:published-server": "node --test scripts/serve-published.test.mjs",
+    "verify:font-artifact": "node scripts/verify-font-artifact.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test --config=playwright.config.ts",
     "test:e2e:dev": "playwright test --config=playwright.dev.config.ts",

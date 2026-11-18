@@ -80,8 +80,7 @@ public sealed record AuxiliaryToolRequest(
     IRuntimeCapabilities Capabilities,
     IFilePickerService? FilePicker = null,
     IClipboardService? Clipboard = null,
-    Action? CloseTool = null,
-    Window? HostWindow = null);
+    Action? CloseTool = null);
 
 public interface IAuxiliaryToolHost : IDisposable
 {
@@ -99,6 +98,12 @@ public interface IEmbeddedToolPresenter
 
     ToolId? ToolId { get; }
 
+    string? TitleResourceKey { get; }
+
+    bool IsModal { get; }
+
+    ValueTask CloseCurrentAsync(CancellationToken cancellationToken);
+
     event EventHandler? ContentChanged;
 }
 
@@ -108,22 +113,17 @@ public sealed class NoContentEmbeddedToolPresenter : IEmbeddedToolPresenter
 
     public ToolId? ToolId => null;
 
+    public string? TitleResourceKey => null;
+
+    public bool IsModal => false;
+
+    public ValueTask CloseCurrentAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
     public event EventHandler? ContentChanged
     {
         add { }
         remove { }
     }
-}
-
-public interface ISettingsCloseConfirmationPort
-{
-    ValueTask<SettingsCloseAction> ConfirmCloseAsync(ToolId toolId, CancellationToken cancellationToken);
-}
-
-public sealed class UnavailableSettingsCloseConfirmationPort : ISettingsCloseConfirmationPort
-{
-    public ValueTask<SettingsCloseAction> ConfirmCloseAsync(ToolId toolId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(SettingsCloseAction.Cancel);
 }
 
 public sealed record ToolSizeConstraints(
@@ -145,10 +145,10 @@ public sealed record ToolCreationContext(
     string SettingsDirectory,
     IExpressionAuthoringService ExpressionAuthoringService,
     IClipboardService Clipboard,
-    Window? HostWindow = null,
     IFilePickerService? FilePicker = null,
     IRuntimeCapabilities? Capabilities = null,
-    Action? CloseTool = null);
+    Action? CloseTool = null,
+    string? LogExportDirectory = null);
 
 public sealed record ToolDescriptor(
     ToolId Id,
@@ -213,7 +213,7 @@ public sealed class ToolCatalog : IToolCatalog
 }
 
 public sealed record WorkspaceHostServices(
-    IChapterLoadService LoadService,
+    IChapterSourceLoader SourceLoader,
     IChapterSaveService SaveService,
     IChapterEditingService EditingService,
     ChapterSegmentService SegmentService,
@@ -283,7 +283,7 @@ public sealed record AvaloniaHostComposition(
         ArgumentNullException.ThrowIfNull(AuxiliaryTools.Host);
         ArgumentNullException.ThrowIfNull(AuxiliaryTools.Presenter);
 
-        ArgumentNullException.ThrowIfNull(Workspace.LoadService);
+        ArgumentNullException.ThrowIfNull(Workspace.SourceLoader);
         ArgumentNullException.ThrowIfNull(Workspace.SaveService);
         ArgumentNullException.ThrowIfNull(Workspace.EditingService);
         ArgumentNullException.ThrowIfNull(Workspace.SegmentService);

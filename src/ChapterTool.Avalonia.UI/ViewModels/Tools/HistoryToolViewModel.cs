@@ -112,7 +112,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public HistoryRedoChoice? SelectedRedoChoice
     {
-        get => selectedRedoChoice;
+        get
+        {
+            return selectedRedoChoice;
+        }
+
         set
         {
             if (SetProperty(ref selectedRedoChoice, value))
@@ -126,7 +130,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public bool IsNarrowLayout
     {
-        get => isNarrowLayout;
+        get
+        {
+            return isNarrowLayout;
+        }
+
         private set
         {
             if (SetProperty(ref isNarrowLayout, value))
@@ -146,7 +154,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public HistoryEntryViewModel? SelectedEntry
     {
-        get => selectedEntry;
+        get
+        {
+            return selectedEntry;
+        }
+
         set
         {
             if (!SetProperty(ref selectedEntry, value))
@@ -165,7 +177,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public HistoryNodeDetails? Details
     {
-        get => details;
+        get
+        {
+            return details;
+        }
+
         private set
         {
             if (SetProperty(ref details, value))
@@ -190,7 +206,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public string? DetailError
     {
-        get => detailError;
+        get
+        {
+            return detailError;
+        }
+
         private set
         {
             if (SetProperty(ref detailError, value))
@@ -211,7 +231,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public string? NavigationStatus
     {
-        get => navigationStatus;
+        get
+        {
+            return navigationStatus;
+        }
+
         private set
         {
             if (SetProperty(ref navigationStatus, value))
@@ -314,7 +338,11 @@ public sealed class HistoryToolViewModel : ObservableViewModel, IDisposable
 
     public string SelectedChangeFilter
     {
-        get => selectedChangeFilter;
+        get
+        {
+            return selectedChangeFilter;
+        }
+
         set
         {
             if (SetProperty(ref selectedChangeFilter, value))

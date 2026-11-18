@@ -165,6 +165,12 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public bool IsSettingsFolderVisible => Capabilities.CanOpenLocalPaths;
 
+    public bool IsUiLanguageVisible => Capabilities.CanChangeUiLanguage;
+
+    public bool IsGeneralTabVisible => IsUiLanguageVisible || IsSaveDirectoryVisible;
+
+    public int InitialSettingsTabIndex => IsGeneralTabVisible ? 0 : IsExternalToolsVisible ? 1 : 2;
+
     public void Dispose()
     {
         localizer.CultureChanged -= cultureChangedHandler;
@@ -211,7 +217,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public string SelectedLanguage
     {
-        get => selectedLanguage;
+        get
+        {
+            return selectedLanguage;
+        }
+
         set
         {
             if (SetProperty(ref selectedLanguage, AppLanguage.Normalize(value)))
@@ -224,7 +234,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int SelectedLanguageIndex
     {
-        get => IndexOf(Languages, entry => string.Equals(entry.CultureName, SelectedLanguage, StringComparison.OrdinalIgnoreCase));
+        get
+        {
+            return IndexOf(Languages, entry => string.Equals(entry.CultureName, SelectedLanguage, StringComparison.OrdinalIgnoreCase));
+        }
+
         set
         {
             if (isRefreshingLanguages)
@@ -279,7 +293,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int DefaultSaveFormatIndex
     {
-        get => defaultSaveFormatIndex;
+        get
+        {
+            return defaultSaveFormatIndex;
+        }
+
         set
         {
             if (SetProperty(ref defaultSaveFormatIndex, Math.Clamp(value, 0, SaveFormats.Count - 1)))
@@ -291,7 +309,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int DefaultXmlLanguageIndex
     {
-        get => defaultXmlLanguageIndex;
+        get
+        {
+            return defaultXmlLanguageIndex;
+        }
+
         set
         {
             if (SetProperty(ref defaultXmlLanguageIndex, Math.Clamp(value, 0, XmlLanguageOptions.Count - 1)))
@@ -316,7 +338,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int OutputTextEncodingIndex
     {
-        get => outputTextEncodingIndex;
+        get
+        {
+            return outputTextEncodingIndex;
+        }
+
         set
         {
             if (SetProperty(ref outputTextEncodingIndex, Math.Clamp(value, 0, OutputEncodings.Count - 1)))
@@ -347,7 +373,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int FrameDisplayModeIndex
     {
-        get => frameDisplayModeIndex;
+        get
+        {
+            return frameDisplayModeIndex;
+        }
+
         set
         {
             if (SetProperty(ref frameDisplayModeIndex, Math.Clamp(value, 0, 2)))
@@ -368,7 +398,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public bool ShowRepeatingFrameDecimals
     {
-        get => showRepeatingFrameDecimals;
+        get
+        {
+            return showRepeatingFrameDecimals;
+        }
+
         set
         {
             if (SetProperty(ref showRepeatingFrameDecimals, value))
@@ -380,7 +414,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int FrameDecimalPlaces
     {
-        get => frameDecimalPlaces;
+        get
+        {
+            return frameDecimalPlaces;
+        }
+
         set
         {
             if (SetProperty(ref frameDecimalPlaces, FrameDisplayModes.NormalizeDecimalPlaces(value)))
@@ -392,7 +430,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public int DeleteRowsTimingModeIndex
     {
-        get => deleteRowsTimingModeIndex;
+        get
+        {
+            return deleteRowsTimingModeIndex;
+        }
+
         set
         {
             if (SetProperty(ref deleteRowsTimingModeIndex, Math.Clamp(value, 0, 1)))
@@ -404,7 +446,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public double FrameAccuracyToleranceSliderValue
     {
-        get => frameAccuracyToleranceSliderValue;
+        get
+        {
+            return frameAccuracyToleranceSliderValue;
+        }
+
         set
         {
             var bounded = Math.Clamp(value, 0.01d, 0.30d);
@@ -421,7 +467,11 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
 
     public bool SettingsLoadFailed
     {
-        get => snapshotCoordinator.LoadFailed;
+        get
+        {
+            return snapshotCoordinator.LoadFailed;
+        }
+
         private set
         {
             if (snapshotCoordinator.LoadFailed == value)
@@ -564,7 +614,21 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
         if (SettingsStoreForTesting is not null)
         {
             var settings = CurrentSettings();
-            await SettingsStoreForTesting.SaveAsync(settings, cancellationToken);
+            try
+            {
+                await SettingsStoreForTesting.SaveAsync(settings, cancellationToken);
+            }
+            catch (IOException)
+            {
+                StatusText = localizer.GetString("Settings.Status.SaveFailed");
+                return;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                StatusText = localizer.GetString("Settings.Status.SaveFailed");
+                return;
+            }
+
             snapshotCoordinator.Commit(settings);
             ShortcutsSaved?.Invoke(settings.Shortcuts);
             Appearance.ApplyThemeSettings(settings.Theme);

@@ -27,7 +27,7 @@ public sealed class AppCompositionRootIdentityHeadlessTests
         var hostComposition = composition.CreateHostComposition();
         var catalog = composition.CreateToolCatalog();
 
-        Assert.NotNull(hostComposition.Workspace.LoadService);
+        Assert.NotNull(hostComposition.Workspace.SourceLoader);
         Assert.NotNull(hostComposition.AuxiliaryTools.Host);
         Assert.NotNull(hostComposition.AuxiliaryTools.Presenter);
         Assert.Equal(9, catalog.Descriptors.Count);

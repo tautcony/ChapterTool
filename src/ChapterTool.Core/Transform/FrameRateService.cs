@@ -26,9 +26,7 @@ public sealed class FrameRateService : IFrameRateService
 
     /// <summary>Returns a catalog entry or a stable custom entry for the canonical rate.</summary>
     public FrameRateOption FindByRate(FrameRateValue frameRate) =>
-        !frameRate.IsKnown ? FrameRateOptions[0]
-            : FrameRateOptions.FirstOrDefault(entry => entry.IsValid && entry.Rate == frameRate)
-                ?? new FrameRateOption($"Custom:{frameRate.Kind}:{frameRate}", frameRate.ToString(), frameRate, true, -1);
+        !frameRate.IsKnown ? FrameRateOptions[0] : FrameRateOptions.FirstOrDefault(entry => entry.IsValid && entry.Rate == frameRate) ?? new FrameRateOption($"Custom:{frameRate.Kind}:{frameRate}", frameRate.ToString(), frameRate, true, -1);
 
     /// <summary>Finds a supported frame rate by its stable code and retains its exact rational rate.</summary>
     public FrameRateOption FindByCode(string code) =>
@@ -182,8 +180,7 @@ public sealed class FrameRateService : IFrameRateService
         }
 
         var rounded = frames.RoundAwayFromZero();
-        var accuracy = (frames - ExactFrameMath.Reduce(rounded, 1)).Abs().IsWithin(tolerance)
-            ? FrameAccuracy.Accurate : FrameAccuracy.Inexact;
+        var accuracy = (frames - ExactFrameMath.Reduce(rounded, 1)).Abs().IsWithin(tolerance) ? FrameAccuracy.Accurate : FrameAccuracy.Inexact;
         return new FrameDisplay(rounded.ToString(System.Globalization.CultureInfo.InvariantCulture), accuracy);
     }
 

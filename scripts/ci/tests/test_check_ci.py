@@ -77,6 +77,17 @@ class RunnerTests(unittest.TestCase):
             ci.preflight(options)
         check.assert_called_once_with(["dotnet", "--version"], text=True, timeout=30)
 
+    def test_browser_publish_demotes_only_the_known_datagrid_aggregate_warning(self):
+        steps = ci.browser_steps(ci.ROOT, "pr", False)
+        publish_steps = [step for step in steps
+                         if step.key in ("publish-release-wasm", "publish-updated-wasm-app-module")]
+        self.assertEqual(2, len(publish_steps))
+        for step in publish_steps:
+            self.assertIn("-p:WarningsNotAsErrors=IL2104", step.args)
+            self.assertFalse(any(argument.startswith("-p:WasmAppDir=") for argument in step.args))
+            self.assertFalse(any(argument == "-p:ILLinkTreatWarningsAsErrors=false"
+                                 or argument.startswith("-p:NoWarn=") for argument in step.args))
+
     def test_timeout_returns_failure(self):
         step = ci.Step("typecheck", ["npm", "run", "typecheck"])
         with patch.object(ci, "plan", return_value=[step]), patch.object(ci, "preflight"), \
@@ -134,6 +145,43 @@ class RunnerTests(unittest.TestCase):
             self.assertTrue(diagnostics.exists())
             run.assert_called_once()
 
+    def test_browser_publish_directories_are_distinct_and_stale_update_output_is_removed(self):
+        steps = ci.browser_steps(ci.ROOT, "pr", False)
+        primary = next(step for step in steps if step.key == "publish-release-wasm")
+        updated = next(step for step in steps if step.key == "publish-updated-wasm-app-module")
+        primary_dir = next(argument.split("=", 1)[1] for argument in primary.args
+                           if argument.startswith("-p:PublishDir="))
+        updated_dir = next(argument.split("=", 1)[1] for argument in updated.args
+                           if argument.startswith("-p:PublishDir="))
+        self.assertNotEqual(primary_dir, updated_dir)
+        self.assertTrue(primary_dir.endswith("/artifacts/wasm-e2e/publish"))
+        self.assertTrue(updated_dir.endswith("/artifacts/wasm-e2e/publish-update"))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "artifacts/wasm-e2e/publish-update"
+            output.mkdir(parents=True)
+            (output / "stale.wasm").touch()
+            step = ci.browser_steps(root, "pr", False)[4]
+            with patch.object(ci.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+                ci.run_step(step, root)
+            self.assertFalse(output.exists())
+            run.assert_called_once()
+
+    def test_browser_font_delivery_tests_follow_publish_and_asset_preparation(self):
+        steps = ci.browser_steps(ci.ROOT, "pr", False)
+        keys = [step.key for step in steps]
+        self.assertLess(keys.index("publish-release-wasm"), keys.index("prepare-content-addressed-browser-fonts"))
+        self.assertLess(keys.index("prepare-content-addressed-browser-fonts"), keys.index("test-browser-font-delivery"))
+        font_test = steps[keys.index("test-browser-font-delivery")]
+        self.assertEqual([
+            "node", "--test",
+            "scripts/ci/prepare-browser-fonts.test.mjs",
+            "scripts/ci/prepare-font-cache-update-artifact.test.mjs",
+            "scripts/ci/stage-browser-publish.test.mjs",
+            "tests/ChapterTool.Wasm.Tests/browser-font-cache.test.mjs",
+            "tests/ChapterTool.Wasm.Tests/browser-interop-async-contract.test.mjs",
+        ], font_test.args)
+
     def test_solution_membership_drives_separate_test_processes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -149,7 +197,10 @@ class RunnerTests(unittest.TestCase):
         steps = ci.browser_steps(ci.ROOT, "full", True)
         install = next(step for step in steps if step.name == "Install browser engines")
         self.assertEqual(["--with-deps", "chromium", "firefox", "webkit"], install.args[-4:])
-        self.assertEqual({}, steps[-1].env)
+        full = next(step for step in steps if step.key == "run-full-browser-acceptance")
+        self.assertEqual({}, full.env)
+        self.assertEqual(["run-persistent-font-cache-chromium", "run-persistent-font-cache-webkit"],
+                         [step.key for step in steps if step.key.startswith("run-persistent-font-cache-")])
 
     def test_engine_selection_keeps_full_coverage_in_isolated_jobs(self):
         for engine in ("chromium", "firefox", "webkit"):
@@ -157,16 +208,23 @@ class RunnerTests(unittest.TestCase):
                 steps = ci.browser_steps(ci.ROOT, "full", True, engine)
                 install = next(step for step in steps if step.key == "install-browser-engines")
                 self.assertEqual(["--with-deps", engine], install.args[-2:])
-                self.assertEqual(["npm", "run", "test:e2e", "--", f"--project={engine}"], steps[-1].args)
-                self.assertEqual({"E2E_RUN_NAME": engine}, steps[-1].env)
+                full = next(step for step in steps if step.key == "run-full-browser-acceptance")
+                self.assertEqual(["npm", "run", "test:e2e", "--", f"--project={engine}"], full.args)
+                self.assertEqual({"E2E_RUN_NAME": engine}, full.env)
+                cache = [step for step in steps if step.key.startswith("run-persistent-font-cache-")]
+                self.assertEqual(0 if engine == "firefox" else 1, len(cache))
+                if cache:
+                    self.assertEqual(f"run-persistent-font-cache-{engine}", cache[0].key)
 
     def test_pr_webkit_selection_does_not_run_chromium(self):
         steps = ci.browser_steps(ci.ROOT, "pr", False, "webkit")
         tests = [step for step in steps if "test:e2e" in step.args]
-        self.assertEqual(1, len(tests))
+        self.assertEqual(2, len(tests))
         self.assertEqual("run-webkit-regressions", tests[0].key)
         self.assertEqual(["modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], tests[0].args[-3:])
         self.assertEqual("webkit", tests[0].env["E2E_RUN_NAME"])
+        self.assertEqual("run-persistent-font-cache-webkit", tests[1].key)
+        self.assertEqual(["npm", "run", "test:e2e", "--", "--project=webkit", "persistent-font-cache.spec.ts"], tests[1].args)
 
     def test_isolated_project_build_needs_no_native_workload(self):
         options = ci.parser().parse_args(["--stage", "test-dotnet", "--test-project", "ChapterTool.Core.Tests"])

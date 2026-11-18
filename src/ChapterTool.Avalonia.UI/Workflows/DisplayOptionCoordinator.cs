@@ -14,8 +14,7 @@ internal sealed class DisplayOptionCoordinator(IAppLocalizer localizer, IFrameRa
 
     public void SetContentRate(FrameRateValue rate, ObservableCollection<SelectorDisplayOption> options)
     {
-        customRate = rate.IsKnown && frameRateService.Options.All(option => option.Rate != rate)
-            ? frameRateService.FindByRate(rate) : null;
+        customRate = rate.IsKnown && frameRateService.Options.All(option => option.Rate != rate) ? frameRateService.FindByRate(rate) : null;
         RefreshFrameRateDisplayOptions(options);
     }
 
@@ -98,8 +97,7 @@ internal sealed class DisplayOptionCoordinator(IAppLocalizer localizer, IFrameRa
     public void RefreshXmlLanguageDisplayOptions(ObservableCollection<SelectorDisplayOption> options) =>
         UpdateOptions(options, XmlLanguageDisplay.Options(localizer));
 
-    public int ComboIndexFor(FrameRateOption entry) => entry.MplsFrameRateCode == -1
-        ? frameRateService.Options.Count : entry.MplsFrameRateCode == 0 ? 0 : entry.IsValid ? entry.MplsFrameRateCode : -1;
+    public int ComboIndexFor(FrameRateOption entry) => entry.MplsFrameRateCode == -1 ? frameRateService.Options.Count : entry.MplsFrameRateCode == 0 ? 0 : entry.IsValid ? entry.MplsFrameRateCode : -1;
 
     public FrameRateOption? FrameRateOptionForComboIndex(int frameRateIndex)
     {

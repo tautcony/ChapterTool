@@ -204,7 +204,7 @@ public sealed partial class MainWindowViewModel
 
             pendingContentPreview = stalePreview.Operation switch
             {
-                "Apply expression" => PrepareExpressionOperation(Expression),
+                "Apply expression" => PrepareMainExpressionOperation(Expression),
                 "Change chapter frame rate" => PrepareFrameRateOperation(
                     ResolveSourceFrameRate(),
                     SelectedFrameRateOption.Rate),

@@ -1,4 +1,6 @@
-# 网页版浏览器 E2E 测试补齐方案
+# 网页版浏览器 E2E 测试补齐历史方案
+
+本文记录 2026-10-03 的 Blazor 浏览器测试方案和当时的实现状态。当前浏览器已切换为共享 Avalonia UI；本页中的 Blazor 页面、DOM 定位、发布命令和测试缺口不描述当前实现。请使用 [`tests/ChapterTool.Wasm.E2E/README.md`](../../tests/ChapterTool.Wasm.E2E/README.md)、实际 Playwright 配置和 OpenSpec 变更验收记录作为当前指南。
 
 ## 1. 结论与交付范围
 

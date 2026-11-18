@@ -44,7 +44,11 @@ public sealed class SettingsAppearanceViewModel : ObservableViewModel
 
     public int SelectedThemePresetIndex
     {
-        get => IndexOf(themePresets, option => string.Equals(option.Id, selectedThemePresetId, StringComparison.Ordinal));
+        get
+        {
+            return IndexOf(themePresets, option => string.Equals(option.Id, selectedThemePresetId, StringComparison.Ordinal));
+        }
+
         set
         {
             if (value >= 0 && value < themePresets.Count)
@@ -68,7 +72,11 @@ public sealed class SettingsAppearanceViewModel : ObservableViewModel
 
     public int SelectedUiFontFamilyIndex
     {
-        get => IndexOf(uiFontFamilies, option => string.Equals(option.FamilyName, selectedUiFontFamily, StringComparison.Ordinal));
+        get
+        {
+            return IndexOf(uiFontFamilies, option => string.Equals(option.FamilyName, selectedUiFontFamily, StringComparison.Ordinal));
+        }
+
         set
         {
             if (value >= 0 && value < uiFontFamilies.Count)

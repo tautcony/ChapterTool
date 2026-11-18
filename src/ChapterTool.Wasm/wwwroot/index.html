@@ -1,32 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ChapterTool Browser Workspace</title>
-    <base href="/" />
-    <link rel="preload" id="webassembly" />
-    <link rel="stylesheet" href="css/app.css" />
-    <script type="importmap"></script>
+    <base href="./" />
+    <meta name="chaptertool-font-manifest" content="" />
+    <meta name="chaptertool-dotnet-loader" content="_framework/dotnet.js" />
+    <link rel="stylesheet" href="css/browser-host.css" />
+    <script type="module" src="js/browser-startup.mjs"></script>
 </head>
-
 <body>
-    <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
-    </div>
-
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="." class="reload">Reload</a>
-        <span class="dismiss">🗙</span>
-    </div>
-    <script src="js/download.js"></script>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <main id="out" aria-busy="true">
+        <div class="browser-startup" role="status">Loading ChapterTool…</div>
+    </main>
 </body>
-
 </html>

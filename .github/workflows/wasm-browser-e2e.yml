@@ -33,6 +33,12 @@ jobs:
         run: python3 scripts/ci/run.py --stage browser --step restore-wasm
       - name: Publish Release WASM
         run: python3 scripts/ci/run.py --stage browser --step publish-release-wasm
+      - name: Stage published browser site
+        run: python3 scripts/ci/run.py --stage browser --step stage-published-browser-site
+      - name: Prepare content-addressed browser fonts
+        run: python3 scripts/ci/run.py --stage browser --step prepare-content-addressed-browser-fonts
+      - name: Test browser font delivery
+        run: python3 scripts/ci/run.py --stage browser --step test-browser-font-delivery
       - name: Restore DocFX tool
         run: python3 scripts/ci/run.py --stage browser --step restore-docfx-tool
       - name: Generate Core API Markdown
@@ -52,6 +58,13 @@ jobs:
         with:
           name: wasm-prepared-site
           path: artifacts/wasm-e2e/site/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload app-update font-cache fixture
+        uses: actions/upload-artifact@v7
+        with:
+          name: wasm-font-cache-update
+          path: artifacts/wasm-e2e/publish-update-stage/wwwroot/
           if-no-files-found: error
           retention-days: 14
 
@@ -80,6 +93,12 @@ jobs:
         with:
           name: wasm-prepared-site
           path: artifacts/wasm-e2e/site/
+      - name: Download app-update font-cache fixture
+        if: matrix.engine == 'chromium' || matrix.engine == 'webkit'
+        uses: actions/download-artifact@v8
+        with:
+          name: wasm-font-cache-update
+          path: artifacts/wasm-e2e/publish-update-stage/wwwroot/
       - name: Install browser test dependencies
         run: python3 scripts/ci/run.py --stage browser --step install-browser-test-dependencies
       - name: Install ${{ matrix.engine }}
@@ -93,6 +112,9 @@ jobs:
       - name: Run full ${{ matrix.engine }} acceptance without retries
         if: inputs.suite == 'full'
         run: python3 scripts/ci/run.py --stage browser --browser-suite full --browser-engine ${{ matrix.engine }} --step run-full-browser-acceptance
+      - name: Run persistent font-cache suite
+        if: matrix.engine == 'chromium' || matrix.engine == 'webkit'
+        run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --step run-persistent-font-cache-${{ matrix.engine }}
 
       - name: Upload browser diagnostics
         if: always()
