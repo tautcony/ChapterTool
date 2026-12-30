@@ -53,7 +53,7 @@ public sealed partial class MainView : UserControl
     private TaskCompletionSource<SessionReplacementResult>? sessionReplacementCompletion;
     private SettingsCloseConfirmationRequestedEventArgs? settingsCloseConfirmationRequest;
     private bool? topToolbarNarrow;
-    private bool? topToolbarClipVisible;
+    private bool topToolbarStacked;
     private bool? advancedOptionsSingleColumn;
     private bool? advancedOptionsTwoColumn;
 
@@ -193,22 +193,24 @@ public sealed partial class MainView : UserControl
     private void ApplyTopToolbarLayout(double width)
     {
         var clipVisible = ClipBox.IsVisible;
-        var isNarrow = ShouldUseNarrowTopToolbar(width, clipVisible);
-        if (topToolbarNarrow == isNarrow && topToolbarClipVisible == clipVisible)
+        var stacked = width <= 560;
+        var isNarrow = width <= 900 || ShouldUseNarrowTopToolbar(width, clipVisible);
+        if (topToolbarNarrow == isNarrow && topToolbarStacked == stacked)
         {
             return;
         }
 
         topToolbarNarrow = isNarrow;
-        topToolbarClipVisible = clipVisible;
+        topToolbarStacked = stacked;
+        TopToolbarGrid.Margin = stacked ? default : new Thickness(13, 0);
         if (isNarrow)
         {
-            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
-            TopToolbarGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            TopToolbarGrid.RowDefinitions = new RowDefinitions(stacked ? "Auto,Auto,Auto" : "Auto,Auto");
             SetGridPosition(LoadSaveGroup, 0, 0);
             SetGridPosition(ClipBox, 0, 1);
-            SetGridPosition(TopToolbarFrameRateGroup, 0, 2);
-            SetGridPosition(TopToolbarActionsGroup, 1, 0, 3);
+            SetGridPosition(TopToolbarFrameRateGroup, stacked ? 2 : 1, stacked ? 0 : 1, stacked ? 2 : 1);
+            SetGridPosition(TopToolbarActionsGroup, 1, 0, stacked ? 2 : 1);
             TopToolbarActionsGroup.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
             TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Stretch;
             ActionsDivider.IsVisible = false;
@@ -237,11 +239,6 @@ public sealed partial class MainView : UserControl
 
     private bool ShouldUseNarrowTopToolbar(double width, bool clipVisible)
     {
-        if (width <= 0)
-        {
-            return false;
-        }
-
         var loadSaveWidth = LoadSaveGroup.DesiredSize.Width;
         var roundFramesWidth = RoundFramesBox.DesiredSize.Width;
         var actionButtonsWidth = TopToolbarActionButtons.DesiredSize.Width;
@@ -1298,14 +1295,27 @@ public sealed partial class MainView : UserControl
         SetGridPosition(ExpressionActions, 0, 2);
         ExpressionBox.MinWidth = 128;
 
-        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*,*,*");
+        if (twoColumn)
+        {
+            AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*");
+            AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
+
+            SetGridPosition(FormatOptionsGroup, 0, 0);
+            SetGridPosition(ChapterNameOptionsGroup, 0, 1);
+            SetGridPosition(XmlLanguageOptionsGroup, 1, 0);
+            SetGridPosition(OrderShiftOptionsGroup, 1, 1);
+            SetGridPosition(ExpressionOptionsGroup, 2, 0, 2);
+            return;
+        }
+
+        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,3*,*");
         AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
 
         SetGridPosition(FormatOptionsGroup, 0, 0);
-        SetGridPosition(XmlLanguageOptionsGroup, 0, 1);
-        SetGridPosition(ChapterNameOptionsGroup, 0, 2);
-        SetGridPosition(OrderShiftOptionsGroup, 0, 3);
-        SetGridPosition(ExpressionOptionsGroup, 1, 0, 4);
+        SetGridPosition(ChapterNameOptionsGroup, 0, 1);
+        SetGridPosition(OrderShiftOptionsGroup, 0, 2);
+        SetGridPosition(XmlLanguageOptionsGroup, 1, 0);
+        SetGridPosition(ExpressionOptionsGroup, 1, 1, 2);
     }
 
     private static void SetGridPosition(Control control, int row, int column, int columnSpan = 1)

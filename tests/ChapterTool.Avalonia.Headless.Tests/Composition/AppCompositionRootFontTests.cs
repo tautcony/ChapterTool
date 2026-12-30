@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -19,61 +20,35 @@ public sealed class AppCompositionRootFontTests
     [AvaloniaFact]
     public void Browser_font_application_uses_registered_default_and_updates_both_ui_resources()
     {
-        var application = Application.Current
-            ?? throw new InvalidOperationException("Avalonia application was not initialized.");
-        var resourceKeys = new[]
-        {
-            AvaloniaFontApplicationService.UiFontFamilyKey,
-            AvaloniaFontApplicationService.MonospaceFontFamilyKey,
-            AvaloniaFontApplicationService.ShortcutFontFamilyKey,
-            AvaloniaFontApplicationService.DefaultFontFamilyKey,
-        };
-        var originalResources = resourceKeys
-            .Where(application.Resources.ContainsKey)
-            .ToDictionary(key => key, key => application.Resources[key]);
+        var resources = new ResourceDictionary();
+        FontFamily ResourceFamily(string key) => Assert.IsType<FontFamily>(resources[key]);
+        string ResourceFont(string key) => ResourceFamily(key).Name;
 
-        try
-        {
-            var catalog = new TestFontFamilyCatalog("Noto Sans", "Saved UI");
-            var service = new AvaloniaFontApplicationService(
-                catalog,
-                "Noto Sans",
-                BrowserFontCollection.MonospaceFamily,
-                BrowserFontCollection.FontFamilyFor);
+        var catalog = new TestFontFamilyCatalog("Noto Sans", "Saved UI");
+        var service = new AvaloniaFontApplicationService(
+            catalog,
+            "Noto Sans",
+            BrowserFontCollection.MonospaceFamily,
+            BrowserFontCollection.FontFamilyFor);
 
-            service.Apply(new FontSettings(string.Empty, string.Empty));
+        service.ApplyTo(resources, new FontSettings(string.Empty, string.Empty));
 
-            Assert.Equal("Noto Sans", ResourceFont(AvaloniaFontApplicationService.UiFontFamilyKey));
-            Assert.Equal("Noto Sans", ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
-            Assert.Equal(BrowserFontCollection.MonospaceFamily, ResourceFont(AvaloniaFontApplicationService.ShortcutFontFamilyKey));
-            Assert.NotEqual(FontFamily.Default.Name, ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.UiFontFamilyKey).Key?.ToString());
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.DefaultFontFamilyKey).Key?.ToString());
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.MonospaceFontFamilyKey).Key?.ToString());
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.ShortcutFontFamilyKey).Key?.ToString());
+        Assert.Equal("Noto Sans", ResourceFont(AvaloniaFontApplicationService.UiFontFamilyKey));
+        Assert.Equal("Noto Sans", ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
+        Assert.Equal(BrowserFontCollection.MonospaceFamily, ResourceFont(AvaloniaFontApplicationService.ShortcutFontFamilyKey));
+        Assert.NotEqual(FontFamily.Default.Name, ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.UiFontFamilyKey).Key?.ToString());
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.DefaultFontFamilyKey).Key?.ToString());
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.MonospaceFontFamilyKey).Key?.ToString());
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.ShortcutFontFamilyKey).Key?.ToString());
 
-            service.Apply(new FontSettings("Saved UI", string.Empty));
+        service.ApplyTo(resources, new FontSettings("Saved UI", string.Empty));
 
-            Assert.Equal("Saved UI", ResourceFont(AvaloniaFontApplicationService.UiFontFamilyKey));
-            Assert.Equal("Saved UI", ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
-            Assert.Equal(BrowserFontCollection.MonospaceFamily, ResourceFont(AvaloniaFontApplicationService.ShortcutFontFamilyKey));
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.UiFontFamilyKey).Key?.ToString());
-            Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.DefaultFontFamilyKey).Key?.ToString());
-        }
-        finally
-        {
-            foreach (var key in resourceKeys)
-            {
-                if (originalResources.TryGetValue(key, out var value))
-                {
-                    application.Resources[key] = value;
-                }
-                else
-                {
-                    application.Resources.Remove(key);
-                }
-            }
-        }
+        Assert.Equal("Saved UI", ResourceFont(AvaloniaFontApplicationService.UiFontFamilyKey));
+        Assert.Equal("Saved UI", ResourceFont(AvaloniaFontApplicationService.DefaultFontFamilyKey));
+        Assert.Equal(BrowserFontCollection.MonospaceFamily, ResourceFont(AvaloniaFontApplicationService.ShortcutFontFamilyKey));
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.UiFontFamilyKey).Key?.ToString());
+        Assert.Equal("fonts:chaptertool.browser", ResourceFamily(AvaloniaFontApplicationService.DefaultFontFamilyKey).Key?.ToString());
     }
 
     [AvaloniaFact]
@@ -138,9 +113,6 @@ public sealed class AppCompositionRootFontTests
         var application = Application.Current!;
         return Assert.IsType<FontFamily>(FindResource(application, key)).Name;
     }
-
-    private static FontFamily ResourceFamily(string key) =>
-        Assert.IsType<FontFamily>(FindResource(Application.Current!, key));
 
     private static object? FindResource(Application application, string key) =>
         application.TryGetResource(key, application.ActualThemeVariant, out var resource)

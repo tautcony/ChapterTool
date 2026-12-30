@@ -407,7 +407,7 @@
                       Grid.Row="0"
                       Padding="8,6"
                       Margin="6,5,6,1"
-                      MinHeight="42"
+                      MinHeight="48"
                       Background="{DynamicResource Brush.Contents}"
                       CornerRadius="0"
                       MinWidth="0">

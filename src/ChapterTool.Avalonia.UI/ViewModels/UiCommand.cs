@@ -42,7 +42,7 @@ public sealed class UiCommand(
     public Exception? ExecutionError
     {
         get;
-        private set
+        internal set
         {
             if (ReferenceEquals(field, value))
             {

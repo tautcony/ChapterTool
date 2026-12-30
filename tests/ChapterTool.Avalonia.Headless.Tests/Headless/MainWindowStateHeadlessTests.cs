@@ -205,7 +205,7 @@ public sealed class MainWindowStateHeadlessTests
         };
 
         Assert.InRange(Math.Abs(host.Window.Bounds.Width - width), 0, 1);
-        Assert.Equal(2, toolbar.RowDefinitions.Count);
+        Assert.Equal(3, toolbar.RowDefinitions.Count);
         foreach (var control in controls)
         {
             Assert.True(control.IsVisible, $"{control.Name} must remain visible at {width}px.");

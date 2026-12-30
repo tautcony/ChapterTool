@@ -1296,11 +1296,12 @@ public sealed class MainWindowHeadlessTests
     }
 
     [AvaloniaFact]
-    public void Default_width_matches_minimum_width()
+    public void Default_width_leaves_room_to_resize_to_minimum_width()
     {
         using var host = new MainWindowHeadlessTestHost();
 
-        Assert.Equal(host.Window.MinWidth, host.Window.Width);
+        Assert.Equal(760, host.Window.MinWidth);
+        Assert.Equal(920, host.Window.Width);
     }
 
     [AvaloniaFact]

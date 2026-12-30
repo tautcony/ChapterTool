@@ -618,13 +618,9 @@ public sealed class SettingsToolViewModel : ObservableViewModel, IDisposable
             {
                 await SettingsStoreForTesting.SaveAsync(settings, cancellationToken);
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                StatusText = localizer.GetString("Settings.Status.SaveFailed");
-                return;
-            }
-            catch (UnauthorizedAccessException)
-            {
+                SaveCommand.ExecutionError = exception;
                 StatusText = localizer.GetString("Settings.Status.SaveFailed");
                 return;
             }

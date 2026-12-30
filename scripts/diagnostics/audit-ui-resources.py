@@ -48,7 +48,7 @@ def main() -> int:
     root = (parser.parse_args().repo_root or Path(__file__).resolve().parents[2]).resolve()
     src = root / "src"
     definitions = [src / "ChapterTool.Avalonia.UI/Resources" / name for name in ("Themes.axaml", "SharedResources.axaml", "Styles.axaml")]
-    service = src / "ChapterTool.Avalonia/Services/AvaloniaThemeApplicationService.cs"
+    service = src / "ChapterTool.Avalonia.UI/PlatformPorts/AvaloniaThemeApplicationService.cs"
     for path in [*definitions, service]:
         if not path.is_file():
             raise FileNotFoundError(f"file not found: {path}")

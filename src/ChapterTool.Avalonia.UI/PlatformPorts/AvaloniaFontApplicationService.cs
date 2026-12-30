@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ChapterTool.Contracts.Configuration;
@@ -33,6 +34,11 @@ public sealed class AvaloniaFontApplicationService(
             return;
         }
 
+        ApplyTo(application.Resources, settings);
+    }
+
+    internal void ApplyTo(IResourceDictionary resources, FontSettings settings)
+    {
         var resolved = Resolve(settings);
         var uiFontFamily = !string.IsNullOrWhiteSpace(resolved.UiFontFamily)
             ? resolved.UiFontFamily
@@ -40,20 +46,20 @@ public sealed class AvaloniaFontApplicationService(
         var uiFont = string.IsNullOrWhiteSpace(uiFontFamily)
             ? FontFamily.Default
             : ResolveFontFamily(uiFontFamily);
-        application.Resources[UiFontFamilyKey] = uiFont;
+        resources[UiFontFamilyKey] = uiFont;
         if (!string.IsNullOrWhiteSpace(defaultUiFontFamily))
         {
-            application.Resources[DefaultFontFamilyKey] = uiFont;
+            resources[DefaultFontFamilyKey] = uiFont;
         }
 
         var monospaceFont = ResolveFontFamily(
             string.IsNullOrEmpty(resolved.MonospaceFontFamily)
                 ? defaultMonospaceFontFamily
                 : resolved.MonospaceFontFamily);
-        application.Resources[MonospaceFontFamilyKey] = monospaceFont;
+        resources[MonospaceFontFamilyKey] = monospaceFont;
         if (!string.IsNullOrWhiteSpace(defaultUiFontFamily))
         {
-            application.Resources[ShortcutFontFamilyKey] = ResolveFontFamily(defaultMonospaceFontFamily);
+            resources[ShortcutFontFamilyKey] = ResolveFontFamily(defaultMonospaceFontFamily);
         }
     }
 

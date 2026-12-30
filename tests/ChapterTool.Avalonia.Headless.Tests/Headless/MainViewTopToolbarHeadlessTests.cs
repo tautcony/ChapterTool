@@ -78,7 +78,7 @@ public sealed class MainViewTopToolbarHeadlessTests
             Assert.Equal(2, host.RequiredControl<Grid>("TopToolbarGrid").RowDefinitions.Count);
             Assert.Equal(1, Grid.GetRow(actionsGroup));
             Assert.Equal(1, Grid.GetColumn(frameRateGroup));
-            Assert.Equal(0, Grid.GetRow(frameRateGroup));
+            Assert.Equal(1, Grid.GetRow(frameRateGroup));
             Assert.True(loadOrigin.Value.Y < actionsGroupOrigin.Value.Y);
             Assert.InRange(Math.Abs(frameRateOrigin.Value.Y - actionsOrigin.Value.Y), 0, 12);
             Assert.True(actionsGroupOrigin.Value.Y < workspaceOrigin.Value.Y);

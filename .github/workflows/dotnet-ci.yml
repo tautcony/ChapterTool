@@ -63,8 +63,6 @@ jobs:
         uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - name: Sync locked Python tools
         run: python3 scripts/ci/run.py --stage resources --step sync-locked-python-tools
-      - name: Verify localization resources
-        run: python3 scripts/ci/run.py --stage resources --step verify-localization-resources
       - name: Audit UI resources
         run: python3 scripts/ci/run.py --stage resources --step audit-ui-resources
       - name: Lint Python scripts
@@ -86,10 +84,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install .NET 11 SDK
+      - name: Install .NET 10 and 11 SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:

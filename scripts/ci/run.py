@@ -109,12 +109,12 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
     project = "src/ChapterTool.Wasm/ChapterTool.Wasm.csproj"
     steps = [
         Step("Restore WASM", ["dotnet", "restore", project]),
-        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
+        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
         Step("Stage published browser site", ["node", "scripts/ci/stage-browser-publish.mjs"]),
         Step("Prepare content-addressed browser fonts", ["node", "scripts/ci/prepare-browser-fonts.mjs"]),
         Step("Publish updated WASM app module", [
             "dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm",
-            "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", "-p:Version=23.31.0-cache-probe",
+            "-m:1", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", "-p:Version=23.31.0-cache-probe",
             f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish-update'}",
         ]),
         Step("Stage updated browser app module", ["node", "scripts/ci/stage-browser-publish.mjs"], env={

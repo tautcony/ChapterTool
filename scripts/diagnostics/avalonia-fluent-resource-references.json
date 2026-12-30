@@ -1,12 +1,12 @@
 {
   "package": {
     "id": "Avalonia.Themes.Fluent",
-    "version": "12.1.4"
+    "version": "12.2.2"
   },
   "repository": "https://github.com/AvaloniaUI/Avalonia/",
-  "commit": "2d79ba55fae1b1e71c69f93a668080c9029e6a31",
+  "commit": "544998eebf83ef4682b3201b40118a5554f9a69d",
   "sourceDirectory": "src/Avalonia.Themes.Fluent",
-  "sourceTreeApi": "https://api.github.com/repos/AvaloniaUI/Avalonia/git/trees/2d79ba55fae1b1e71c69f93a668080c9029e6a31?recursive=1",
+  "sourceTreeApi": "https://api.github.com/repos/AvaloniaUI/Avalonia/git/trees/544998eebf83ef4682b3201b40118a5554f9a69d?recursive=1",
   "scannedFiles": [
     "src/Avalonia.Themes.Fluent/Accents/BaseColorsPalette.xaml",
     "src/Avalonia.Themes.Fluent/Accents/BaseResources.xaml",
@@ -103,7 +103,7 @@
     "DynamicResource",
     "StaticResource"
   ],
-  "scannedReferenceCount": 1262,
+  "scannedReferenceCount": 1328,
   "references": {
     "AccentButtonBackground": [
       "src/Avalonia.Themes.Fluent/Controls/Button.xaml"
@@ -236,8 +236,26 @@
     "ButtonSpinnerLeftThickness": [
       "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml"
     ],
+    "ButtonSpinnerPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml"
+    ],
     "ButtonSpinnerRightThickness": [
       "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml"
+    ],
+    "CalendarBorderThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/Calendar.xaml"
+    ],
+    "CalendarButtonBorderThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarButton.xaml",
+      "src/Avalonia.Themes.Fluent/Controls/CalendarDayButton.xaml"
+    ],
+    "CalendarButtonMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarButton.xaml",
+      "src/Avalonia.Themes.Fluent/Controls/CalendarDayButton.xaml"
+    ],
+    "CalendarButtonMinWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarButton.xaml",
+      "src/Avalonia.Themes.Fluent/Controls/CalendarDayButton.xaml"
     ],
     "CalendarDatePickerBackground": [
       "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
@@ -275,10 +293,16 @@
     "CalendarDatePickerCurrentDayFontSize": [
       "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
     ],
+    "CalendarDatePickerDropDownButtonWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
+    ],
     "CalendarDatePickerForeground": [
       "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
     ],
     "CalendarDatePickerMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
+    ],
+    "CalendarDatePickerPadding": [
       "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml"
     ],
     "CalendarDatePickerTextForegroundDisabled": [
@@ -368,10 +392,19 @@
       "src/Avalonia.Themes.Fluent/Controls/CalendarDayButton.xaml",
       "src/Avalonia.Themes.Fluent/Controls/CalendarItem.xaml"
     ],
+    "CalendarWeekNumberFontSize": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarItem.xaml"
+    ],
     "CaptionButtonBackground": [
       "src/Avalonia.Themes.Fluent/Controls/WindowDrawnDecorations.xaml"
     ],
     "CaptionButtonBorderBrush": [
+      "src/Avalonia.Themes.Fluent/Controls/WindowDrawnDecorations.xaml"
+    ],
+    "CaptionButtonCloseBackground": [
+      "src/Avalonia.Themes.Fluent/Controls/WindowDrawnDecorations.xaml"
+    ],
+    "CaptionButtonCloseBorderBrush": [
       "src/Avalonia.Themes.Fluent/Controls/WindowDrawnDecorations.xaml"
     ],
     "CaptionButtonForeground": [
@@ -602,6 +635,9 @@
     "CheckBoxMinHeight": [
       "src/Avalonia.Themes.Fluent/Controls/CheckBox.xaml"
     ],
+    "CheckBoxPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/CheckBox.xaml"
+    ],
     "CheckMarkPathData": [
       "src/Avalonia.Themes.Fluent/Controls/CheckBox.xaml",
       "src/Avalonia.Themes.Fluent/Controls/MenuItem.xaml"
@@ -773,6 +809,51 @@
     "ComboBoxThemeMinWidth": [
       "src/Avalonia.Themes.Fluent/Controls/ComboBox.xaml"
     ],
+    "CommandBarButtonCompactWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarButtonIsInOverflowMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarButtonLabelRightMinWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarButtonMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarButtonPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarButtonWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarOverflowButtonPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarSeparatorMargin": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarSeparatorMinHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarSeparatorOverflowHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarSeparatorOverflowMargin": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarSeparatorWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
+    "CommandBarToggleButtonPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml"
+    ],
     "ContentControlThemeFontFamily": [
       "src/Avalonia.Themes.Fluent/Controls/EmbeddableControlRoot.xaml",
       "src/Avalonia.Themes.Fluent/Controls/OverlayPopupHost.xaml",
@@ -811,6 +892,9 @@
       "src/Avalonia.Themes.Fluent/Controls/TextBox.xaml",
       "src/Avalonia.Themes.Fluent/Controls/TimePicker.xaml",
       "src/Avalonia.Themes.Fluent/Controls/ToggleButton.xaml"
+    ],
+    "DatePickerBorderThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
     ],
     "DatePickerButtonBackground": [
       "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
@@ -869,6 +953,9 @@
     "DatePickerHostPadding": [
       "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
     ],
+    "DatePickerPresenterWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
+    ],
     "DatePickerSpacerFill": [
       "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
     ],
@@ -893,6 +980,9 @@
       "src/Avalonia.Themes.Fluent/Controls/TimePicker.xaml"
     ],
     "DateTimeFlyoutButtonBorderThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/DateTimePickerShared.xaml"
+    ],
+    "DateTimePickerButtonHeight": [
       "src/Avalonia.Themes.Fluent/Controls/DateTimePickerShared.xaml"
     ],
     "DateTimePickerFlyoutButtonBackground": [
@@ -1099,6 +1189,7 @@
       "src/Avalonia.Themes.Fluent/Controls/MenuItem.xaml"
     ],
     "FluentMenuScrollViewer": [
+      "src/Avalonia.Themes.Fluent/Controls/CommandBar.xaml",
       "src/Avalonia.Themes.Fluent/Controls/ContextMenu.xaml",
       "src/Avalonia.Themes.Fluent/Controls/Menu.xaml",
       "src/Avalonia.Themes.Fluent/Controls/MenuFlyoutPresenter.xaml",
@@ -1175,6 +1266,9 @@
       "src/Avalonia.Themes.Fluent/Controls/Expander.xaml",
       "src/Avalonia.Themes.Fluent/Controls/FlyoutPresenter.xaml"
     ],
+    "GridSplitterThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/GridSplitter.xaml"
+    ],
     "GroupBoxBackground": [
       "src/Avalonia.Themes.Fluent/Controls/GroupBox.xaml"
     ],
@@ -1192,6 +1286,9 @@
     ],
     "GroupBoxPadding": [
       "src/Avalonia.Themes.Fluent/Controls/GroupBox.xaml"
+    ],
+    "HeaderedContentControlPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/HeaderedContentControl.xaml"
     ],
     "HorizontalMenuFlyoutItemMargin": [
       "src/Avalonia.Themes.Fluent/Controls/MenuItem.xaml"
@@ -1280,7 +1377,11 @@
     "KeyGestureConverter": [
       "src/Avalonia.Themes.Fluent/Controls/MenuItem.xaml"
     ],
+    "LabelPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/Label.xaml"
+    ],
     "LeftCornerRadiusFilterConverter": [
+      "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml",
       "src/Avalonia.Themes.Fluent/Controls/Expander.xaml",
       "src/Avalonia.Themes.Fluent/Controls/SplitButton.xaml"
     ],
@@ -1290,6 +1391,30 @@
     ],
     "ListBoxItemPadding": [
       "src/Avalonia.Themes.Fluent/Controls/ListBoxItem.xaml"
+    ],
+    "ManagedFileChooserNavBarButtonWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserNavBarControlHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserOverwritePromptMinWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserQuickLinksBoxShadow": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserQuickLinksItemHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserQuickLinksItemPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserQuickLinksPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
+    ],
+    "ManagedFileChooserQuickLinksWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/ManagedFileChooser.xaml"
     ],
     "MenuBarHeight": [
       "src/Avalonia.Themes.Fluent/Controls/Menu.xaml"
@@ -1422,6 +1547,9 @@
     "NavigationBarForeground": [
       "src/Avalonia.Themes.Fluent/Controls/NavigationPage.xaml"
     ],
+    "NavigationBarShadowBackground": [
+      "src/Avalonia.Themes.Fluent/Controls/NavigationPage.xaml"
+    ],
     "NavigationControlNavBarBackground": [
       "src/Avalonia.Themes.Fluent/Controls/DrawerPage.xaml"
     ],
@@ -1431,7 +1559,13 @@
     "NavigationPageBackIcon": [
       "src/Avalonia.Themes.Fluent/Controls/NavigationPage.xaml"
     ],
+    "NavigationPageCommandBarButtonPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/NavigationPage.xaml"
+    ],
     "NotificationCardBackgroundBrush": [
+      "src/Avalonia.Themes.Fluent/Controls/NotificationCard.xaml"
+    ],
+    "NotificationCardBoxShadow": [
       "src/Avalonia.Themes.Fluent/Controls/NotificationCard.xaml"
     ],
     "NotificationCardErrorBackgroundBrush": [
@@ -1450,6 +1584,9 @@
       "src/Avalonia.Themes.Fluent/Controls/NotificationCard.xaml"
     ],
     "NotificationCardWarningBackgroundBrush": [
+      "src/Avalonia.Themes.Fluent/Controls/NotificationCard.xaml"
+    ],
+    "NotificationCardWidth": [
       "src/Avalonia.Themes.Fluent/Controls/NotificationCard.xaml"
     ],
     "OverlayCornerRadius": [
@@ -1472,7 +1609,19 @@
     "PasswordBoxRevealButtonData": [
       "src/Avalonia.Themes.Fluent/Controls/TextBox.xaml"
     ],
+    "PipsPagerItemDotSize": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
+    "PipsPagerItemDotSizeActive": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
+    "PipsPagerItemHeight": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
     "PipsPagerItemTheme": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
+    "PipsPagerItemWidth": [
       "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
     ],
     "PipsPagerNavigationButtonBackground": [
@@ -1499,6 +1648,9 @@
     "PipsPagerNavigationButtonBorderBrushPressed": [
       "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
     ],
+    "PipsPagerNavigationButtonBorderThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
     "PipsPagerNavigationButtonForeground": [
       "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
     ],
@@ -1509,6 +1661,9 @@
       "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
     ],
     "PipsPagerNavigationButtonForegroundPressed": [
+      "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
+    ],
+    "PipsPagerNavigationButtonSize": [
       "src/Avalonia.Themes.Fluent/Controls/PipsPager.xaml"
     ],
     "PipsPagerNavigationButtonTheme": [
@@ -1700,6 +1855,9 @@
     "RadioButtonOuterEllipseStrokePressed": [
       "src/Avalonia.Themes.Fluent/Controls/RadioButton.xaml"
     ],
+    "RadioButtonPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/RadioButton.xaml"
+    ],
     "RefreshVisualizerBackground": [
       "src/Avalonia.Themes.Fluent/Controls/RefreshVisualizer.xaml"
     ],
@@ -1750,6 +1908,7 @@
       "src/Avalonia.Themes.Fluent/Controls/RepeatButton.xaml"
     ],
     "RightCornerRadiusFilterConverter": [
+      "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml",
       "src/Avalonia.Themes.Fluent/Controls/Expander.xaml",
       "src/Avalonia.Themes.Fluent/Controls/SplitButton.xaml"
     ],
@@ -2050,6 +2209,9 @@
     ],
     "SplitViewPaneAnimationOpenDuration": [
       "src/Avalonia.Themes.Fluent/Controls/SplitView.xaml"
+    ],
+    "StringCalendarWeekNumberHeader": [
+      "src/Avalonia.Themes.Fluent/Controls/CalendarItem.xaml"
     ],
     "StringDatePickerDayText": [
       "src/Avalonia.Themes.Fluent/Controls/DatePicker.xaml"
@@ -2627,10 +2789,16 @@
       "src/Avalonia.Themes.Fluent/Controls/TabItem.xaml",
       "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml"
     ],
+    "TabItemHeaderSpacing": [
+      "src/Avalonia.Themes.Fluent/Controls/TabItem.xaml"
+    ],
     "TabItemHeaderThemeFontWeight": [
       "src/Avalonia.Themes.Fluent/Controls/TabItem.xaml",
       "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml",
       "src/Avalonia.Themes.Fluent/Controls/TabbedPage.xaml"
+    ],
+    "TabItemIconVisualMargin": [
+      "src/Avalonia.Themes.Fluent/Controls/TabItem.xaml"
     ],
     "TabItemMargin": [
       "src/Avalonia.Themes.Fluent/Controls/TabControl.xaml"
@@ -2644,10 +2812,16 @@
     "TabItemVerticalPipeHeight": [
       "src/Avalonia.Themes.Fluent/Controls/TabItem.xaml"
     ],
+    "TabStripItemIconVisualMargin": [
+      "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml"
+    ],
     "TabStripItemMinHeight": [
       "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml"
     ],
     "TabStripItemPipeThickness": [
+      "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml"
+    ],
+    "TabStripItemSpacing": [
       "src/Avalonia.Themes.Fluent/Controls/TabStripItem.xaml"
     ],
     "TabbedPageTabControlTheme": [
@@ -2892,6 +3066,10 @@
     "TextControlForegroundPointerOver": [
       "src/Avalonia.Themes.Fluent/Controls/TextBox.xaml"
     ],
+    "TextControlInnerButtonMinWidth": [
+      "src/Avalonia.Themes.Fluent/Controls/ButtonSpinner.xaml",
+      "src/Avalonia.Themes.Fluent/Controls/TextBox.xaml"
+    ],
     "TextControlPlaceholderForeground": [
       "src/Avalonia.Themes.Fluent/Controls/AutoCompleteBox.xaml",
       "src/Avalonia.Themes.Fluent/Controls/CalendarDatePicker.xaml",
@@ -2982,6 +3160,9 @@
       "src/Avalonia.Themes.Fluent/Controls/TimePicker.xaml"
     ],
     "TimePickerHostPadding": [
+      "src/Avalonia.Themes.Fluent/Controls/TimePicker.xaml"
+    ],
+    "TimePickerPresenterWidth": [
       "src/Avalonia.Themes.Fluent/Controls/TimePicker.xaml"
     ],
     "TimePickerSpacerFill": [
@@ -3343,6 +3524,9 @@
     ],
     "VerticalSmallScrollThumbScaleTransform": [
       "src/Avalonia.Themes.Fluent/Controls/ScrollBar.xaml"
+    ],
+    "WindowDrawnDecorationsWindowBorderBoxShadow": [
+      "src/Avalonia.Themes.Fluent/Controls/WindowDrawnDecorations.xaml"
     ],
     "settings_regular": [
       "src/Avalonia.Themes.Fluent/Controls/PathIcon.xaml"

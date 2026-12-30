@@ -33,6 +33,8 @@ jobs:
           cache: npm
           cache-dependency-path: tests/ChapterTool.Wasm.E2E/package-lock.json
 
+      - name: Install .NET wasm-tools-net10 workload
+        run: dotnet workload install wasm-tools-net10
       - name: Restore WASM
         run: python3 scripts/ci/run.py --stage browser --step restore-wasm
       - name: Publish Release WASM
@@ -41,6 +43,12 @@ jobs:
         run: python3 scripts/ci/run.py --stage browser --step stage-published-browser-site
       - name: Prepare content-addressed browser fonts
         run: python3 scripts/ci/run.py --stage browser --step prepare-content-addressed-browser-fonts
+      - name: Prepare application update for font cache tests
+        run: >-
+          python3 scripts/ci/run.py --stage browser
+          --step publish-updated-wasm-app-module
+          --step stage-updated-browser-app-module
+          --step prepare-font-cache-application-update-artifact
       - name: Test browser font delivery
         run: python3 scripts/ci/run.py --stage browser --step test-browser-font-delivery
       - name: Restore DocFX tool

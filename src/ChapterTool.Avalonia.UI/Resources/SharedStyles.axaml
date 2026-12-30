@@ -46,11 +46,11 @@
     <Setter Property="MinHeight" Value="34" />
     <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Background" Value="{DynamicResource Brush.TableHeader}" />
-    <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Contents}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}" />
-    <Setter Property="SeparatorBrush" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}" />
+    <Setter Property="SeparatorBrush" Value="{DynamicResource Brush.Border1}" />
   </Style>
   <Style Selector="DataGridColumnHeader:pointerover">
     <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
@@ -60,14 +60,14 @@
     <Setter Property="Background" Value="{DynamicResource Brush.Active}" />
   </Style>
   <Style Selector="DataGridColumnHeader /template/ Path">
-    <Setter Property="Fill" Value="{DynamicResource Brush.FG2}" />
+    <Setter Property="Fill" Value="{DynamicResource Brush.FG1}" />
   </Style>
   <Style Selector="DataGridColumnHeader /template/ Rectangle#VerticalSeparator">
-    <Setter Property="Fill" Value="{DynamicResource Brush.Hairline}" />
+    <Setter Property="Fill" Value="{DynamicResource Brush.Border1}" />
     <Setter Property="Height" Value="14" />
   </Style>
   <Style Selector="DataGrid /template/ Rectangle#PART_ColumnHeadersAndRowsSeparator">
-    <Setter Property="Fill" Value="{DynamicResource Brush.Border2}" />
+    <Setter Property="Fill" Value="{DynamicResource Brush.Border1}" />
   </Style>
   <Style Selector="DataGridCell">
     <Setter Property="Background" Value="Transparent" />

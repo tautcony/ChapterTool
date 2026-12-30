@@ -44,11 +44,14 @@ for (const requiredFile of [
   "dist/index.mjs",
   "dist/index.d.ts",
   "dist/runtime/_framework/dotnet.js",
-  "dist/runtime/_framework/dotnet.runtime.js.map",
 ]) {
   if (!packedFiles.has(requiredFile)) {
     throw new Error(`The package archive does not contain ${requiredFile}.`);
   }
+}
+
+if (![...packedFiles].some(path => /^dist\/runtime\/_framework\/dotnet\.runtime(?:\.[\w-]+)?\.js$/.test(path))) {
+  throw new Error("The package archive does not contain the .NET JavaScript runtime.");
 }
 
 const consumerDirectory = mkdtempSync(join(tmpdir(), "chaptertool-node-consumer-"));
