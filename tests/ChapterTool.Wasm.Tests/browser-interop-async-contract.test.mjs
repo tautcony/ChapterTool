@@ -114,14 +114,18 @@ test("Task-backed startup bridge exports return promises and apply their effects
     assert.ok(fileResult instanceof Promise);
     const fileBytes = await fileResult;
     assert.ok(fileBytes instanceof Uint8Array);
-    assert.deepEqual(copyBytes(fileBytes), [...fontPayload]);
+    const fileBytesCopy = copyBytes(fileBytes);
+    assert.deepEqual([...fileBytesCopy], [...fontPayload]);
+    assert.notEqual(fileBytesCopy.buffer, fileBytes.buffer);
     await releaseFile(selected.id);
 
     const fontResult = getFontBytes(manifestUrl, descriptors[0].url);
     assert.ok(fontResult instanceof Promise);
     const loadedBytes = await fontResult;
     assert.ok(loadedBytes instanceof Uint8Array);
-    assert.deepEqual(copyBytes(loadedBytes), [...fontPayload]);
+    const loadedBytesCopy = copyBytes(loadedBytes);
+    assert.deepEqual([...loadedBytesCopy], [...fontPayload]);
+    assert.notEqual(loadedBytesCopy.buffer, loadedBytes.buffer);
     assert.equal(requests.filter(([url]) => url === manifestUrl).length, 2);
     assert.equal(requests.filter(([url]) => url === fontUrl).length, 1);
   } finally {

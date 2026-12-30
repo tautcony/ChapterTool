@@ -90,7 +90,7 @@ export async function getFontBytes(manifestUrl, fontUrl) {
 }
 
 export function copyBytes(bytes) {
-  return Array.from(bytes);
+  return bytes.slice();
 }
 
 function downloadBlob(fileName, blob) {
