@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -106,6 +107,20 @@ public sealed class AuxiliaryToolHeadlessTests
 
             Assert.True(viewModel.IsDetailsOpen);
             Assert.True(viewModel.ShowDetails);
+            Assert.True(search.Focus());
+            foreach (var character in "warning")
+            {
+                window.KeyTextInput(character.ToString());
+                await MainWindowHeadlessTestHost.ExecuteLayoutAsync(window);
+                Assert.True(search.IsKeyboardFocusWithin);
+                Assert.Same(warning, viewModel.SelectedEntry);
+                Assert.True(viewModel.ShowDetails);
+            }
+
+            Assert.Equal("warning", viewModel.SearchText);
+            search.Text = string.Empty;
+            await MainWindowHeadlessTestHost.ExecuteLayoutAsync(window);
+
             var detailsHeader = window.GetVisualDescendants().OfType<Border>()
                 .Single(control => control.Name == "LogDetailsHeader");
             Assert.Equal(48, detailsHeader.Bounds.Height);
@@ -143,6 +158,7 @@ public sealed class AuxiliaryToolHeadlessTests
             var closeName = localizer.GetString("Tool.Log.CloseDetails");
             var closeButton = window.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.IsVisible && string.Equals(AutomationProperties.GetName(button), closeName, StringComparison.Ordinal));
+            Assert.True(closeButton.Focus());
             closeButton.Command!.Execute(closeButton.CommandParameter);
             Dispatcher.UIThread.RunJobs();
             await MainWindowHeadlessTestHost.ExecuteLayoutAsync(window);

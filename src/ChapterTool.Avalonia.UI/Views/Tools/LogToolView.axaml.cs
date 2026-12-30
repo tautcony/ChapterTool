@@ -89,6 +89,11 @@ public sealed partial class LogToolView : UserControl
                 Dispatcher.UIThread.Post(() =>
                 {
                     ApplyResponsiveLayout();
+                    if (LogSearch.IsKeyboardFocusWithin || subscribedViewModel?.ShowDetails != detailsOpen)
+                    {
+                        return;
+                    }
+
                     if (detailsOpen)
                     {
                         FocusInspector();

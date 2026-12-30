@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../support/fixtures';
 import type { Page, TestInfo } from '@playwright/test';
-import { chooseCanvasControlOption, clickCanvasControl, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
+import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, readCanvasLayout } from '../support/layout-observer';
 
 async function controls(page: Page) {
   return (await readCanvasLayout(page)).controls.filter(control => control.visible);
@@ -111,35 +111,38 @@ test('frame-rate conversion reviews typed candidate values, then undo and redo t
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name === appliedCandidate)).toBe(true);
 });
 
-test('portable log inspector retains the selected browser record through filtering and exports exact visible records', async ({ readyPage: page }, testInfo) => {
+test('portable log inspector closes excluded records and exports exact visible records', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
   await clickCanvasControl(page, 'LogWindow');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'LogsTool')).toBe(true);
-  let entries = (await controls(page)).filter(item => item.id.startsWith('Log.Entry.'));
+  const entries = (await controls(page)).filter(item => item.id.startsWith('Log.Entry.'));
   expect(entries.length).toBeGreaterThan(0);
   const selected = entries[0];
   const detailsButton = (await controls(page)).find(item => item.id === `Log.Details.${selected.id.slice('Log.Entry.'.length)}`);
   expect(detailsButton).toBeDefined();
   await clickCanvasControl(page, detailsButton!.id);
-  let detailPanel = (await controls(page)).find(item => item.id === 'Log.DetailsPanel');
+  const detailPanel = (await controls(page)).find(item => item.id === 'Log.DetailsPanel');
   expect(detailPanel).toBeDefined();
   const retainedDetails = detailPanel!.name;
   expect(retainedDetails).toBe(selected.name);
   expect((await controls(page)).find(item => item.id === selected.id)?.selected).toBe(true);
 
-  await typeIntoCanvasControl(page, 'Log.Search', 'no-browser-log-matches-this');
+  await clickCanvasControl(page, 'Log.Search');
+  await page.keyboard.type('no-browser-log-matches-this');
   await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBe(0);
   expect((await controls(page)).find(item => item.id === 'Log.EntryCount')?.text).toContain('0');
-  detailPanel = (await controls(page)).find(item => item.id === 'Log.DetailsPanel');
-  expect(detailPanel?.name).toBe(retainedDetails);
-  const reset = await findCanvasControlByName(page, 'Reset filters');
-  await clickCanvasControl(page, reset.id);
-  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBeGreaterThan(0);
-  await clickCanvasControl(page, 'Log.Details.Close');
+  expect((await controls(page)).some(item => item.id === 'Log.DetailsPanel')).toBe(false);
+  await clickCanvasControlByName(page, 'Reset filters');
+  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBe(entries.length);
+  expect((await controls(page)).some(item => item.id.startsWith('Log.Entry.') && item.selected)).toBe(false);
 
-  entries = (await controls(page)).filter(item => item.id.startsWith('Log.Entry.'));
-  const search = entries[0].name?.slice(0, 5) ?? '';
-  await typeIntoCanvasControl(page, 'Log.Search', search);
+  await clickCanvasControl(page, detailsButton!.id);
+  await clickCanvasControl(page, 'Log.Search');
+  await page.keyboard.type('completed');
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'Log.Search')?.value).toBe('completed');
+  await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('Log.Entry.')).length).toBe(1);
+  expect((await controls(page)).find(item => item.id === 'Log.DetailsPanel')?.name).toBe(retainedDetails);
+  await clickCanvasControl(page, 'Log.Details.Close');
   expect((await controls(page)).find(item => item.id === selected.id)?.selected).toBe(true);
   const countText = (await controls(page)).find(item => item.id === 'Log.EntryCount')?.text ?? '';
   const visibleCount = Number(countText.match(/\d+/)?.[0]);
