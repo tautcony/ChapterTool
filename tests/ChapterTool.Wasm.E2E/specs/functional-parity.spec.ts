@@ -122,9 +122,11 @@ async function chooseOption(page: Page, comboId: string, optionName: string): Pr
 }
 
 async function typeControl(page: Page, id: string, value: string): Promise<void> {
-  await clickCanvasControl(page, id, { clickCount: 2 });
-  await page.keyboard.press(`${editModifier}+a`);
-  await page.keyboard.insertText(value);
+  await clickCanvasControl(page, id);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type(value);
+  await expect.poll(async () => (await findCanvasControl(page, id)).value).toBe(value);
 }
 
 test('P01 naming review commits once and settings cannot replay it', async ({ readyPage: page }, testInfo) => {
@@ -272,7 +274,7 @@ test('P12 row command prerequisites and clip shortcuts preserve bounds', async (
   await loadPath(page, 'unused', '00001_Hidan_no_Aria_AA.mpls', bytes);
   await expect.poll(() => selectedClip(page)).toBeTruthy();
   const firstClip = await selectedClip(page);
-  await page.keyboard.press('Tab');
+  await clickCanvasControl(page, 'ChapterGrid');
   await page.keyboard.press('PageUp');
   await expect.poll(() => selectedClip(page)).toBe(firstClip);
   await page.keyboard.press('PageDown');
@@ -356,29 +358,27 @@ test('P03 remapped browser shortcuts save and settings discard restores the save
   await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
   await clickCanvasControl(page, 'SettingsWindow');
   await clickCanvasControl(page, 'Settings.Tab.Shortcuts');
-  expect((await named(page, 'Settings.Shortcut.save'))).toContain('Ctrl+Alt+K');
+  await expect.poll(async () => (await controls(page)).find(item => item.id === 'Settings.Shortcut.save' && item.visible)?.value).toMatch(/^(Ctrl\+Alt\+K|⌃\+⌥\+K)$/);
 });
 
 test('P04 Lua file import, editor diagnostics, completion, and cancellation use the shared expression tool', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
   const before = await save(page, testInfo);
   const chooserPromise = page.waitForEvent('filechooser');
-  await clickCanvasControl(page, 'Expression.Tool.LoadScript');
+  await clickCanvasControl(page, 'Expression.LoadScript');
   const chooser = await chooserPromise;
-  await chooser.setFiles({ name: 'scale.lua', mimeType: 'text/plain', buffer: Buffer.from('local factor = 2\nreturn t / factor') });
-  await expect.poll(() => named(page, 'ExpressionText')).toContain('local factor');
+  await chooser.setFiles({ name: 'scale.lua', mimeType: 'text/plain', buffer: Buffer.from('local factor = 2; return t / factor') });
+  await expect.poll(() => findCanvasControl(page, 'ExpressionText').then(control => control.value)).toContain('local factor');
   await typeControl(page, 'ExpressionText', 'math.fl');
-  await page.keyboard.press('Control+Space');
-  await expect.poll(async () => (await controls(page)).some(control => control.name === 'math.floor' && control.visible)).toBe(true);
-  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await controls(page)).some(control => control.id === 'ExpressionEditor.CompletionList' && control.visible)).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await findCanvasControl(page, 'ExpressionText')).value).toContain('math.floor');
   await typeControl(page, 'ExpressionText', 't / 2');
-  await clickCanvasControl(page, 'PreviewContentOptions');
   await expect.poll(async () => (await controls(page)).some(control => control.name?.includes('00:00:06.250') === true)).toBe(true);
   await clickCanvasControl(page, 'CancelContentPreview');
   expect((await save(page, testInfo)).bytes.equals(before.bytes)).toBe(true);
   await typeControl(page, 'ExpressionText', 'return missing_function()');
-  await clickCanvasControl(page, 'PreviewContentOptions');
-  await expect.poll(async () => (await controls(page)).some(control => control.id === 'StatusText' && /expression|error|invalid/i.test(control.name ?? ''))).toBe(true);
+  await expect.poll(async () => (await findCanvasControl(page, 'ExpressionText')).toolTip).toMatch(/missing_function|error|invalid|nil/i);
   expect((await controls(page)).find(control => control.id === 'ApplyContentPreview')?.enabled).toBe(false);
   await clickCanvasControl(page, 'CancelContentPreview');
 });
@@ -418,16 +418,13 @@ test('P06 large rows and changed tools remain reachable at supported sizes', asy
     return `CHAPTER${number}=00:${minutes}:${seconds}.000\nCHAPTER${number}NAME=Chapter ${index + 1}`;
   }).join('\n');
   await loadPath(page, 'unused', 'large.txt', Buffer.from(content));
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    if ((await withPrefix(page, 'ChapterCell.Name.')).some(control => control.name === 'Chapter 1000')) break;
-    await page.mouse.wheel(0, 900);
-  }
+  const grid = (await findCanvasControl(page, 'ChapterGrid')).bounds!;
+  await page.mouse.move(grid.x + grid.width / 2, grid.y + grid.height / 2);
+  await page.mouse.wheel(0, 100_000);
+  await expect.poll(async () => (await withPrefix(page, 'ChapterCell.Name.')).some(control => control.name === 'Chapter 1000')).toBe(true);
   const last = (await withPrefix(page, 'ChapterCell.Name.')).find(control => control.name === 'Chapter 1000');
   if (!last) throw new Error('The last chapter row did not become visible after scrolling the Canvas grid.');
-  await clickControl(page, last, 2);
-  await page.keyboard.press(`${editModifier}+a`);
-  await page.keyboard.insertText('Last edited');
-  await page.keyboard.press('Enter');
+  await editCell(page, 'Name', (await withPrefix(page, 'ChapterCell.Name.')).findIndex(row => row.id === last.id), 'Last edited');
   expect((await save(page, testInfo)).bytes.toString('utf8')).toContain('Last edited');
 
   const sizes = [

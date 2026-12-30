@@ -446,7 +446,7 @@
             <DataGridTemplateColumn Header="{DynamicResource Grid.Name}"
                                     Tag="{x:Static vm:ChapterGridColumnIds.Name}"
                                     Width="2.4*"
-                                    MinWidth="160">
+                                    MinWidth="184">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:ChapterRowViewModel">
                   <Grid Margin="10,0">
@@ -505,6 +505,7 @@
                                                      AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterCell.Frames.{0}'}"
                                                      IsVisible="{Binding ShowNormalFrames}" />
                     <StackPanel ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                                AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterPreviewCell.Frames.{0}'}"
                                 AutomationProperties.Name="{Binding PreviewFramesAccessibleName}"
                                 Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4"
                                 IsVisible="{Binding ShowWideFramesPreview}">
@@ -523,6 +524,7 @@
                                                       Presentation="{Binding PreviewCandidateFramePresentation}" />
                     </StackPanel>
                     <Grid ToolTip.Tip="{DynamicResource Expression.Preview.ComparisonTooltip}"
+                          AutomationProperties.AutomationId="{Binding ChapterId, StringFormat='ChapterPreviewCell.Frames.{0}'}"
                           AutomationProperties.Name="{Binding PreviewFramesAccessibleName}"
                           RowDefinitions="Auto,Auto" RowSpacing="1"
                           HorizontalAlignment="Stretch" VerticalAlignment="Center"
@@ -759,6 +761,7 @@
                                      AutomationProperties.AutomationId="ExpressionText" />
           <WrapPanel x:Name="ExpressionActions" Grid.Column="2" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center">
             <Button x:Name="LoadExpressionButton"
+                    AutomationProperties.AutomationId="Expression.LoadScript"
                     Classes="icon_button"
                     Width="32"
                     Height="32"

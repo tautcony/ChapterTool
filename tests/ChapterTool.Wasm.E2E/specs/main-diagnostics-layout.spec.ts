@@ -102,16 +102,18 @@ test('pending expression previews retain workflow geometry and cancel cleanly', 
 test('document and field undo stay on their own histories after a cell commit', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
   await expect.poll(async () => (await controls(page)).some(control => control.name === 'Opening')).toBe(true);
-  const opening = await findCanvasControlByName(page, 'Opening');
+  const opening = await findCanvasControl(page, 'ChapterCell.Name.1');
   await clickCanvasControl(page, opening.id, { clickCount: 2 });
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.id === opening.id && item.type === 'TextBox' && item.visible)).toBe(true);
+  await clickCanvasControl(page, opening.id);
   await expect.poll(async () => {
-    const editor = await findCanvasControlByName(page, 'Opening');
+    const editor = await findCanvasControl(page, 'ChapterCell.Name.1');
     return editor !== undefined && editor.type === 'TextBox' && editor.focused;
   }).toBe(true);
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+End');
   await page.keyboard.type('Changed opening');
-  await expect.poll(async () => (await findCanvasControlByName(page, 'Opening')).value).toBe('Changed opening');
+  await expect.poll(async () => (await findCanvasControl(page, 'ChapterCell.Name.1')).value).toBe('Changed opening');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await controls(page)).some(control => control.name === 'Changed opening')).toBe(true);
   await clickCanvasControl(page, 'ChapterGrid');
@@ -119,8 +121,10 @@ test('document and field undo stay on their own histories after a cell commit', 
   await expect.poll(async () => (await controls(page)).some(control => control.name === 'Opening')).toBe(true);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y');
   await expect.poll(async () => (await controls(page)).some(control => control.name === 'Changed opening')).toBe(true);
-  const edited = await findCanvasControlByName(page, 'Changed opening');
+  const edited = await findCanvasControl(page, 'ChapterCell.Name.1');
   await clickCanvasControl(page, edited.id, { clickCount: 2 });
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.id === edited.id && item.type === 'TextBox' && item.visible)).toBe(true);
+  await clickCanvasControl(page, edited.id);
   await expect.poll(async () => {
     const editor = await readCanvasLayout(page).then(layout => layout.controls.find(control => control.id === edited.id));
     return editor !== undefined && editor.type === 'TextBox' && editor.focused;

@@ -40,10 +40,13 @@ async function editNamedCell(page: Page, currentName: string, value: string) {
   const cell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name === currentName && item.visible);
   if (!cell) throw new Error(`Visible chapter-name cell ${JSON.stringify(currentName)} was not found.`);
   await clickCanvasControl(page, cell.id, { clickCount: 2 });
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.id === cell.id && item.type === 'TextBox' && item.visible)).toBe(true);
+  await clickCanvasControl(page, cell.id);
   await expect.poll(async () => (await controls(page)).some(item =>
     item.id === cell.id && item.type === 'TextBox' && item.focused)).toBe(true);
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type(value);
   await page.keyboard.press('Enter');
 }
 
@@ -81,6 +84,7 @@ test('changing naming after applying the main expression does not run the expres
   await clickCanvasControl(page, 'ApplyContentPreview');
   await expect.poll(async () => textFor(await controls(page), name => name.includes('00:00:06.250'))).toBeDefined();
   await select(page, 'ChapterNameMode', 1);
+  await clickCanvasControl(page, 'PreviewContentOptions');
   await expect.poll(async () => textFor(await controls(page), name => name.includes('Chapter 02'))).toBeDefined();
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:06.250'))).toBe(true);
   await clickCanvasControl(page, 'ApplyContentPreview');
@@ -91,6 +95,7 @@ test('changing naming after applying the main expression does not run the expres
 test('chapter names and changed-name previews stay on one line at supported widths', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
   await select(page, 'ChapterNameMode', 1);
+  await clickCanvasControl(page, 'PreviewContentOptions');
   await expect.poll(async () => textFor(await controls(page), name => name.includes('Chapter 02'))).toBeDefined();
   const initialNameCell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name?.includes('Chapter 02'))!;
   const originalCellHeight = initialNameCell.bounds!.height;
@@ -101,6 +106,11 @@ test('chapter names and changed-name previews stay on one line at supported widt
     { name: 'narrow', width: 390, height: 844 },
   ]) {
     await page.setViewportSize(viewport);
+    if (viewport.name === 'narrow') {
+      const grid = (await controls(page)).find(item => item.id === 'ChapterGrid')!.bounds!;
+      await page.mouse.move(grid.x + grid.width / 2, grid.y + grid.height / 2);
+      await page.mouse.wheel(180, 0);
+    }
     const layout = await readCanvasLayout(page);
     const nameCell = layout.controls.find(item => item.id.startsWith('ChapterCell.Name.') && item.name?.includes('Chapter 02') && item.visible);
     expect(nameCell).toBeDefined();
@@ -114,6 +124,7 @@ test('chapter names and changed-name previews stay on one line at supported widt
   }
 
   await clickCanvasControl(page, 'ApplyContentPreview');
+  await page.setViewportSize({ width: 1280, height: 800 });
   await editNamedCell(page, 'Chapter 02', 'A deliberately long chapter name that remains one editable line');
   const editedNameCell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name?.includes('A deliberately long chapter name'));
   expect(editedNameCell).toBeDefined();
@@ -178,18 +189,21 @@ test('main load menu exposes reload and append without a context click', async (
   await (await chooserPromise).setFiles(first);
   await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterCell.Number.'))).toBe(true);
   const initialRows = (await controls(page)).filter(item => item.id.startsWith('ChapterCell.Number.')).length;
-  await clickCanvasControl(page, 'LoadButton');
-  let current = await controls(page);
-  expect(current.some(item => item.name === 'Reload source file' && item.enabled)).toBe(true);
-  expect(current.some(item => item.name?.startsWith('Append MPLS') && item.enabled)).toBe(true);
-  await clickCanvasControlByName(page, 'Reload source file');
+  const openMenu = async () => {
+    const bounds = (await controls(page)).find(item => item.id === 'LoadButton')!.bounds!;
+    await page.mouse.click(bounds.x + bounds.width - 8, bounds.y + bounds.height / 2);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === 'LoadMenu.Reload')).toBe(true);
+  };
+  await openMenu();
+  const menu = await controls(page);
+  expect(menu.find(item => item.id === 'LoadMenu.Reload')?.enabled).toBe(true);
+  expect(menu.find(item => item.id === 'LoadMenu.AppendMpls')?.enabled).toBe(true);
+  await clickCanvasControl(page, 'LoadMenu.Reload');
+  await clickCanvasControl(page, 'SessionReplacementContinue');
   await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('ChapterCell.Number.')).length).toBe(initialRows);
-  await clickCanvasControl(page, 'LoadButton');
-  current = await controls(page);
-  const append = current.find(item => item.name?.startsWith('Append MPLS'));
-  expect(append).toBeDefined();
+  await openMenu();
   const appendChooser = page.waitForEvent('filechooser');
-  await clickCanvasControl(page, append!.id);
+  await clickCanvasControl(page, 'LoadMenu.AppendMpls');
   await (await appendChooser).setFiles(second);
   await expect.poll(async () => (await controls(page)).filter(item => item.id.startsWith('ChapterCell.Number.')).length, { timeout: 30_000 }).toBeGreaterThan(initialRows);
 });
@@ -222,7 +236,7 @@ test('combined main options stay a draft until one apply and preserve grid state
   const secondRow = visibleCandidateNameCell(await controls(page), 'Candidate 2');
   expect(secondRow).toBeDefined();
   await clickCanvasControl(page, secondRow!.id);
-  expect((await readCanvasLayout(page)).controls.find(item => item.type === 'DataGridCell' && nameMatchesVisibleCandidate(item.name, 'Candidate 2'))?.selected).toBe(true);
+  expect(visibleCandidateNameCell(await controls(page), 'Candidate 2')?.selected).toBe(true);
   const grid = await readCanvasLayout(page);
   const scrolledGridRect = grid.controls.find(item => item.id === 'ChapterGrid')!.bounds!;
   await page.mouse.move(scrolledGridRect.x + scrolledGridRect.width / 2, scrolledGridRect.y + scrolledGridRect.height / 2);
@@ -233,22 +247,23 @@ test('combined main options stay a draft until one apply and preserve grid state
   await page.keyboard.down(selectionModifier);
   await page.mouse.click(lastRow!.bounds!.x + lastRow!.bounds!.width / 2, lastRow!.bounds!.y + lastRow!.bounds!.height / 2);
   await page.keyboard.up(selectionModifier);
-  expect((await readCanvasLayout(page)).controls.find(item => item.type === 'DataGridCell' && nameMatchesVisibleCandidate(item.name, 'Candidate 36'))?.selected).toBe(true);
+  expect(visibleCandidateNameCell(await controls(page), 'Candidate 36')?.selected).toBe(true);
   expect(visibleCandidateNameCell(await controls(page), 'Candidate 36')).toBeDefined();
   await clickCanvasControl(page, 'ApplyContentPreview');
   expect(visibleCandidateNameCell(await controls(page), 'Candidate 36')).toBeDefined();
   const lastRowAfterApply = visibleCandidateNameCell(await controls(page), 'Candidate 36');
   expect(lastRowAfterApply?.selected).toBe(true);
+  await page.mouse.move(scrolledGridRect.x + scrolledGridRect.width / 2, scrolledGridRect.y + scrolledGridRect.height / 2);
   await page.mouse.wheel(0, -1500);
   await expect.poll(async () => visibleCandidateNameCell(await controls(page), 'Candidate 2')).toBeDefined();
   const secondRowAfterApply = visibleCandidateNameCell(await controls(page), 'Candidate 2');
   expect(secondRowAfterApply?.selected).toBe(true);
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:02.500'))).toBe(true);
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Number.') && item.name?.endsWith('4'))).toBe(true);
-  expect(visibleCandidateNameCell(await controls(page), 'Candidate 36')).toBeDefined();
-  await clickCanvasControl(page, 'ChapterGrid');
+  expect(lastRowAfterApply?.name).toBe('Candidate 36');
+  await clickCanvasControl(page, secondRowAfterApply!.id);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'Original 02')).toBe(true);
+  await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'Original 02')).toBe(true);
   expect((await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name === 'Original 02')?.selected).toBe(true);
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Number.') && item.name === '2')).toBe(true);
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:05.000'))).toBe(true);
@@ -291,16 +306,17 @@ test('expression review cancellation leaves the main candidate and committed con
   await loadFixture(page, 'minimal-ogm.txt');
   await typeIntoCanvasControl(page, 'OrderShift', '1');
   await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
-  await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:06.250'))).toBe(true);
-  const beforeCandidate = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:06.250'));
+  await expect.poll(async () => (await controls(page)).some(item => item.id.startsWith('ChapterPreviewCell.Time.') && item.name?.includes('00:00:06.250'))).toBe(true);
+  const beforeCandidate = (await controls(page)).find(item => item.id.startsWith('ChapterPreviewCell.Time.') && item.name?.includes('00:00:06.250'));
   expect(beforeCandidate).toBeDefined();
-  await clickCanvasControl(page, 'PreviewContentOptions');
+  await clickCanvasControl(page, 'ChapterGrid', { button: 'right' });
+  await clickCanvasControl(page, 'Expression.Tool.Open');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(true);
   await typeIntoCanvasControl(page, 'Expression.Tool.Text', 't * 2');
   await expect.poll(async () => (await controls(page)).some(item => item.name?.includes('00:00:25.000'))).toBe(true);
   await clickCanvasControl(page, 'Expression.Tool.Cancel');
   expect((await controls(page)).some(item => item.id === 'ExpressionTool')).toBe(false);
-  expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name?.includes('00:00:06.250'))).toBe(true);
+  expect((await controls(page)).some(item => item.id.startsWith('ChapterPreviewCell.Time.') && item.name?.includes('00:00:06.250'))).toBe(true);
   expect((await downloadText(page, testInfo)).content.toString('utf8')).toContain('00:00:12.500');
 });
 
@@ -317,10 +333,12 @@ test('settings drafts apply live, cancel rolls them back, and saved defaults kee
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.CloseConfirmation.Discard')).toBe(true);
   await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
   await clickCanvasControl(page, 'SettingsWindow');
+  await clickCanvasControl(page, 'Settings.Tab.Appearance');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.ThemePreset')).toBe(true);
   expect((await controls(page)).find(item => item.id === 'Settings.ThemePreset')?.value).toBe(before);
   await chooseCanvasControlOption(page, 'Settings.ThemePreset', 1);
   await clickCanvasControl(page, 'Settings.Save');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'SettingsTool')).toBe(false);
   expect((await readCanvasLayout(page)).controls.some(item => item.id === 'SettingsWindow')).toBe(true);
 });

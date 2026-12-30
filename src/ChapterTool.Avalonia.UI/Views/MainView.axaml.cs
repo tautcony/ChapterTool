@@ -14,6 +14,7 @@ using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Avalonia.UI.Views.Controls;
 using ChapterTool.Contracts.Configuration;
+using ChapterTool.Contracts.Shortcuts;
 
 namespace ChapterTool.Avalonia.UI.Views;
 
@@ -22,17 +23,6 @@ public sealed partial class MainView : UserControl
 {
     private const double MinSingleRowClipWidth = 176;
     private const double TopToolbarHysteresis = 16;
-
-    private static readonly IReadOnlyDictionary<Key, string> ControlGestures = new Dictionary<Key, string>
-    {
-        [Key.S] = "Ctrl+S", [Key.O] = "Ctrl+O", [Key.R] = "Ctrl+R", [Key.L] = "Ctrl+L", [Key.Z] = "Ctrl+Z", [Key.Y] = "Ctrl+Y"
-    };
-
-    private static readonly IReadOnlyDictionary<Key, string> FunctionGestures = new Dictionary<Key, string>
-    {
-        [Key.F5] = "F5", [Key.F11] = "F11", [Key.PageUp] = "PageUp", [Key.PageDown] = "PageDown"
-    };
-
 
     private readonly MainWindowViewModel viewModel;
     private readonly ShortcutRouter shortcutRouter;
@@ -119,7 +109,7 @@ public sealed partial class MainView : UserControl
         DeleteSelectedCommand = new UiCommand(async (_, _) => await DeleteSelectedAsync(), _ => viewModel.DeleteCommand.CanExecute(null));
         OpenZonesCommand = new UiCommand(async (_, _) => await OpenZonesAsync(), _ => viewModel.CanOpenContentTools);
         OpenForwardShiftCommand = new UiCommand(async (_, _) => await OpenForwardShiftAsync(), _ => viewModel.CanOpenContentTools);
-        ApplyContentPreviewCommand = new UiCommand(async (_, _) => await ApplyContentPreviewPreservingGridStateAsync(), _ => viewModel.CanApplyContentPreview);
+        ApplyContentPreviewCommand = new UiCommand(async (_, _) => await PreserveGridStateAsync(() => viewModel.ApplyContentPreviewCommand.ExecuteAsync()), _ => viewModel.CanApplyContentPreview);
         CloseEmbeddedToolCommand = new UiCommand(
             async (_, cancellationToken) => await embeddedToolPresenter.CloseCurrentAsync(cancellationToken),
             _ => embeddedToolPresenter.ToolId is not null);
@@ -311,16 +301,23 @@ public sealed partial class MainView : UserControl
 
     public UiCommand CloseEmbeddedToolCommand { get; }
 
-    private async ValueTask ApplyContentPreviewPreservingGridStateAsync()
+    private async ValueTask PreserveGridStateAsync(Func<ValueTask> execute)
     {
         var selected = ChapterGrid.SelectedItems
             .OfType<ChapterRowViewModel>()
             .Select(static row => (row.TrackId, row.ChapterId))
             .ToArray();
-        var scrollViewer = ChapterGrid.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        var offset = scrollViewer?.Offset ?? default;
+        var lastVisible = -1;
+        foreach (var row in ChapterGrid.GetVisualDescendants().OfType<DataGridRow>())
+        {
+            if (row.IsVisible && row.TranslatePoint(default, ChapterGrid) is { } point
+                && point.Y >= 0 && point.Y + row.Bounds.Height <= ChapterGrid.Bounds.Height)
+            {
+                lastVisible = Math.Max(lastVisible, row.Index);
+            }
+        }
 
-        await viewModel.ApplyContentPreviewCommand.ExecuteAsync();
+        await execute();
 
         Dispatcher.UIThread.Post(() =>
         {
@@ -336,8 +333,11 @@ public sealed partial class MainView : UserControl
                     selected[0] == (row.TrackId, row.ChapterId));
             }
 
-            scrollViewer?.Offset = offset;
-        });
+            if (lastVisible >= 0 && lastVisible < viewModel.Rows.Count)
+            {
+                ChapterGrid.ScrollIntoView(viewModel.Rows[lastVisible], null);
+            }
+        }, DispatcherPriority.Loaded);
     }
 
     private async Task LoadAsync()
@@ -583,8 +583,9 @@ public sealed partial class MainView : UserControl
         }
 
         args.Handled = true;
-        if (await TryHandleKnownGestureAsync(gesture))
+        if (viewModel.ActiveShortcutMapping.ActionForGesture(gesture) is ShortcutCatalog.UndoId or ShortcutCatalog.RedoId)
         {
+            await PreserveGridStateAsync(() => shortcutRouter.RouteAsync(gesture));
             return;
         }
 
@@ -594,6 +595,15 @@ public sealed partial class MainView : UserControl
     private async void OnModalKeyDown(object? sender, KeyEventArgs args)
     {
         pendingPointerModalOpener = null;
+        if (embeddedToolPresenter.ToolId is null && settingsCloseConfirmationRequest is null
+            && sessionReplacementCompletion is null && args.Key is Key.PageUp or Key.PageDown
+            && !IsTextInputKeyScope(args.Source as Visual) && Gesture(args) is { } clipGesture)
+        {
+            args.Handled = true;
+            await uiOperationBoundary.RunAsync(async () => await shortcutRouter.RouteAsync(clipGesture));
+            return;
+        }
+
         if (settingsCloseConfirmationRequest is not null)
         {
             if (args.Key == Key.Escape)
@@ -846,14 +856,6 @@ public sealed partial class MainView : UserControl
         }
     }
 
-    private async Task<bool> TryHandleKnownGestureAsync(string gesture)
-    {
-        return gesture switch
-        {
-            _ => false
-        };
-    }
-
     private async ValueTask NavigateClipAsync(string gesture)
     {
         var next = gesture == "PageUp" ? viewModel.SelectedClipIndex - 1 : viewModel.SelectedClipIndex + 1;
@@ -883,34 +885,17 @@ public sealed partial class MainView : UserControl
             || source?.FindAncestorOfType<ExpressionEditor>() is not null;
     }
 
-    private static string? Gesture(KeyEventArgs args)
+    private string? Gesture(KeyEventArgs args)
     {
-        var control = args.KeyModifiers.HasFlag(KeyModifiers.Control);
-        var meta = args.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        var alt = args.KeyModifiers.HasFlag(KeyModifiers.Alt);
-
-        if ((control || meta) && args.Key == Key.Z)
+        var gesture = args.Key switch
         {
-            var modifier = meta ? "Meta" : "Ctrl";
-            return args.KeyModifiers.HasFlag(KeyModifiers.Shift) ? $"{modifier}+Shift+Z" : $"{modifier}+Z";
-        }
-
-        if (control && args.Key == Key.Y)
-        {
-            return "Ctrl+Y";
-        }
-
-        if (control && ControlGestures.TryGetValue(args.Key, out var controlGesture))
-        {
-            return controlGesture;
-        }
-
-        if (meta && ControlGestures.TryGetValue(args.Key, out var metaGesture))
-        {
-            return metaGesture.Replace("Ctrl+", "Meta+", StringComparison.Ordinal);
-        }
-
-        return FunctionGestures.GetValueOrDefault(args.Key);
+            Key.PageUp when args.KeyModifiers == KeyModifiers.None => "PageUp",
+            Key.PageDown when args.KeyModifiers == KeyModifiers.None => "PageDown",
+            _ => new KeyGesture(args.Key, args.KeyModifiers).ToString()
+                .Replace("Command+", "Meta+", StringComparison.Ordinal)
+                .Replace("Cmd+", "Meta+", StringComparison.Ordinal)
+        };
+        return viewModel.ActiveShortcutMapping.ContainsGesture(gesture) ? gesture : null;
     }
 
     private async ValueTask CommitCellEditAsync(DataGridCellEditEndedEventArgs args)

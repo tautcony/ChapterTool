@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using ChapterTool.Avalonia.UI.ViewModels;
 
 namespace ChapterTool.Avalonia.UI.Views.Tools;
@@ -10,11 +11,12 @@ public sealed partial class SettingsToolView : UserControl
     public SettingsToolView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
     }
 
     private void OnShortcutKeyDown(object? sender, KeyEventArgs args)
     {
-        if (sender is not TextBox { DataContext: ShortcutRowViewModel { IsEditable: true } row })
+        if (args.Source is not TextBox { DataContext: ShortcutRowViewModel { IsEditable: true } row })
         {
             return;
         }

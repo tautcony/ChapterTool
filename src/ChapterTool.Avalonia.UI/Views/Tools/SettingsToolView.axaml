@@ -501,7 +501,6 @@
                              IsReadOnly="True"
                              IsEnabled="{Binding IsEditable}"
                              Classes.shortcutConflict="{Binding HasConflict}"
-                             KeyDown="OnShortcutKeyDown"
                              AutomationProperties.AutomationId="{Binding ActionId, StringFormat='Settings.Shortcut.{0}'}"
                              AutomationProperties.Name="{Binding DisplayName}"
                              ToolTip.Tip="{DynamicResource Settings.Shortcuts.CaptureHint}" />

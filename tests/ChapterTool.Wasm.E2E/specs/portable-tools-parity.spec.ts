@@ -92,7 +92,8 @@ test('frame-rate conversion reviews typed candidate values, then undo and redo t
   const reviewTooltip = (await controls(page)).find(item => item.id === 'ChangeFpsButton')?.toolTip;
   expect(reviewTooltip).toContain('24000/1001');
   expect(reviewTooltip).toContain('25');
-  const candidate = (await controls(page)).find(item => item.id === secondTimeId);
+  const previewId = secondTimeId.replace('ChapterCell.', 'ChapterPreviewCell.');
+  const candidate = (await controls(page)).find(item => item.id === previewId);
   expect(candidate).toBeDefined();
   expect(candidate!.name).not.toBe(originalTime);
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Frames.'))).toBe(true);
@@ -101,13 +102,17 @@ test('frame-rate conversion reviews typed candidate values, then undo and redo t
 
   await clickCanvasControl(page, 'ChangeFpsButton');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'ApplyContentPreview')).toBe(true);
-  const appliedCandidate = (await controls(page)).find(item => item.id === secondTimeId)!.name;
+  const appliedCandidate = (await controls(page)).find(item => item.id === previewId)!.name?.match(/preview ([\d:.]+);/)?.[1];
+  expect(appliedCandidate).toBeTruthy();
   await clickCanvasControl(page, 'ApplyContentPreview');
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name === appliedCandidate)).toBe(true);
   await clickCanvasControl(page, 'HistoryButton');
   await clickCanvasControl(page, 'History.Undo');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
   expect((await controls(page)).find(item => item.id === secondTimeId)?.name).toBe(originalTime);
+  await clickCanvasControl(page, 'HistoryButton');
   await clickCanvasControl(page, 'History.Redo');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
   expect((await controls(page)).some(item => item.id.startsWith('ChapterCell.Time.') && item.name === appliedCandidate)).toBe(true);
 });
 

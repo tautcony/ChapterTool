@@ -123,6 +123,7 @@ public static partial class BrowserLayoutObserver
                 .Where(static entry => entry.Control.IsVisible)
                 .Select(static entry => (entry.Control, entry.CoordinateRoot, UseScreenCoordinates: true)))
             .DistinctBy(static entry => entry.Control)
+            .Where(static entry => entry.Control.IsEffectivelyVisible)
             .Take(MaximumVisualNodes + 1)
             .ToArray();
         if (entries.Length > MaximumVisualNodes)
@@ -422,7 +423,7 @@ public static partial class BrowserLayoutObserver
             Limit(name),
             Limit(ToolTip.GetTip(control) as string),
             control.GetType().Name,
-            control.IsEnabled,
+            control.IsEffectivelyEnabled,
             visible,
             bounds,
             clipped,

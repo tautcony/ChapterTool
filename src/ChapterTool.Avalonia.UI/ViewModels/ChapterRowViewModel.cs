@@ -108,6 +108,11 @@ public sealed class ChapterRowViewModel(
         && before?.DisplayNumber != candidate?.DisplayNumber;
 
     public bool HasPreviewFramesChange =>
+        PreviewComparison is not null && PreviewBeforeFramePresentation is { } before && PreviewCandidateFramePresentation is { } candidate
+            ? before.AccessibleDescription != candidate.AccessibleDescription
+            : HasChangedFrameText;
+
+    internal bool HasChangedFrameText =>
         ((PreviewComparison?.Changes ?? ExpressionChapterChangeKind.None) & ExpressionChapterChangeKind.FrameInformation) != ExpressionChapterChangeKind.None
         && PreviewComparison?.CandidateFrames is { } candidateFrames
         && !string.Equals(PreviewFrameBaseline, candidateFrames.Text, StringComparison.Ordinal);
@@ -222,6 +227,11 @@ public sealed class ChapterRowViewModel(
             ? FrameValueFormatter.Format(candidate, framePresentationPolicy)
             : null;
         OnPropertyChanged(nameof(PreviewCandidateFramePresentation));
+        if (PreviewComparison is not null)
+        {
+            OnPropertyChanged(nameof(HasPreviewFramesChange));
+            NotifyCellTemplateStates();
+        }
     }
 
     private void NotifyBeforeFrameAccuracy()

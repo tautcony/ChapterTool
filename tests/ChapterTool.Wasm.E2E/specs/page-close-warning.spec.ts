@@ -1,7 +1,7 @@
 import { expect, test } from '../support/fixtures';
 import type { Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { clickCanvasControl, findCanvasControlByName, readCanvasLayout } from '../support/layout-observer';
+import { clickCanvasControl, findCanvasControl, readCanvasLayout } from '../support/layout-observer';
 
 async function loadFixture(page: Page) {
   const chooserPromise = page.waitForEvent('filechooser');
@@ -13,8 +13,10 @@ async function editChapter(page: Page) {
   await loadFixture(page);
   await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.name === 'Opening')).toBe(true);
 
-  const opening = await findCanvasControlByName(page, 'Opening');
+  const opening = await findCanvasControl(page, 'ChapterCell.Name.1');
   await clickCanvasControl(page, opening.id, { clickCount: 2 });
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.id === opening.id && item.type === 'TextBox' && item.visible)).toBe(true);
+  await clickCanvasControl(page, opening.id);
   await expect.poll(async () => {
     const editor = (await readCanvasLayout(page)).controls.find(control => control.id === opening.id);
     return editor?.type === 'TextBox' && editor.focused;

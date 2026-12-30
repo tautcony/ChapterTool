@@ -345,7 +345,7 @@ public sealed partial class ExpressionEditor : UserControl
 
     private void OnEditorPreviewKeyDown(object? sender, KeyEventArgs args)
     {
-        if (args.Key == Key.Z && args.KeyModifiers.HasFlag(KeyModifiers.Meta))
+        if (args.Key == Key.Z && (args.KeyModifiers & ~KeyModifiers.Shift) is KeyModifiers.Meta or KeyModifiers.Control)
         {
             var undoStack = editor.Document.UndoStack;
             if (args.KeyModifiers.HasFlag(KeyModifiers.Shift))

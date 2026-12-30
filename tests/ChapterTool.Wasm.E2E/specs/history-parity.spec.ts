@@ -76,7 +76,7 @@ test('history inspection shows localized root and field details without moving t
   await clickCanvasControl(page, latest.id);
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.ChangeFilter' && item.visible)).toBe(true);
   current = await controls(page);
-  expect(current.some(item => item.id === 'History.Restore' && item.enabled)).toBe(true);
+  expect(current.find(item => item.id === 'History.Restore')?.enabled).toBe(false);
   const changes = current.filter(item => item.id === 'History.HistoryChanges');
   expect(changes.length).toBeGreaterThan(0);
   expect(current.some(item => item.name === 'Opening')).toBe(true);
@@ -117,6 +117,7 @@ test('history inspection shows localized root and field details without moving t
   expect(current.find(item => item.id === 'History.ChangeFilter')?.value).toContain('Modified');
   expect(current.some(item => item.id === 'History.HistoryChanges')).toBe(true);
 
+  await expect.poll(async () => (await visibleOptions()).length).toBe(0);
   await clickCanvasControl(page, 'History.Undo');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.RedoChoices' && item.enabled)).toBe(true);
   expect((await controls(page)).some(item => item.name === 'Initial document')).toBe(true);

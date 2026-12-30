@@ -173,32 +173,41 @@ test('M07 history inspection keeps the document unchanged until explicit restora
   await page.setViewportSize({ width: 390, height: 640 });
   await loadFixture(page, 'minimal-ogm.txt');
   for (let index = 1; index <= 24; index++) {
-    const cell = await findCanvasControlByName(page, index === 1 ? 'Opening' : `Edit ${index - 1}`);
+    const cell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name === (index === 1 ? 'Opening' : `Edit ${index - 1}`))!;
     await clickCanvasControl(page, cell.id, { clickCount: 2 });
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
-    await page.keyboard.insertText(`Edit ${index}`);
+    await expect.poll(async () => (await controls(page)).some(item => item.id === cell.id && item.type === 'TextBox' && item.focused)).toBe(true);
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Shift+End');
+    await page.keyboard.type(`Edit ${index}`);
     await page.keyboard.press('Enter');
+    await expect.poll(async () => (await controls(page)).some(item => item.id === cell.id && item.name === `Edit ${index}`)).toBe(true);
   }
   await clickCanvasControl(page, 'HistoryButton');
   const tree = (await controls(page)).find(item => item.id === 'NarrowHistoryEntries')!;
   await page.mouse.move(tree.bounds!.x + tree.bounds!.width / 2, tree.bounds!.y + tree.bounds!.height / 2);
   await page.mouse.wheel(0, 1800);
-  let entries = (await controls(page)).filter(item => item.id.startsWith('History.Entry.'));
+  const entries = (await controls(page)).filter(item => item.id.startsWith('History.Entry.'));
   expect(entries.length).toBeGreaterThan(0);
   const current = entries.at(-1)!;
   expect(current.bounds!.y + current.bounds!.height).toBeLessThanOrEqual(tree.clipBounds!.y + tree.clipBounds!.height);
   const previous = entries.at(-2);
   expect(previous).toBeDefined();
   await clickCanvasControl(page, previous!.id);
-  expect((await controls(page)).some(item => item.name === 'Edit 24')).toBe(true);
-  await clickCanvasControl(page, 'History.Restore');
-  expect((await controls(page)).some(item => item.name === 'Edit 23')).toBe(true);
-  entries = (await controls(page)).filter(item => item.id.startsWith('History.Entry.'));
-  expect(entries.some(item => item.name?.includes('Edit 23'))).toBe(true);
   await clickCanvasControl(page, 'SecondarySurface.Close');
+  const currentName = async () => (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.'))?.name;
+  await expect.poll(currentName).toBe('Edit 24');
+  await clickCanvasControl(page, 'HistoryButton');
+  await page.mouse.wheel(0, 1800);
+  await clickCanvasControl(page, previous!.id);
+  await clickCanvasControl(page, 'History.DetailsTab');
+  await expect.poll(async () => (await controls(page)).some(item => item.name === 'Edit 23')).toBe(true);
+  await clickCanvasControl(page, 'History.Restore');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(currentName).toBe('Edit 23');
   await clickCanvasControl(page, 'HistoryButton');
   await clickCanvasControl(page, 'History.Redo');
-  expect((await controls(page)).some(item => item.name === 'Edit 24')).toBe(true);
+  await clickCanvasControl(page, 'SecondarySurface.Close');
+  await expect.poll(currentName).toBe('Edit 24');
 });
 
 test('M08 cancellation restores an applied preset and no-change Apply stays disabled', async ({ readyPage: page }) => {

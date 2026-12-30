@@ -3,7 +3,6 @@ import {
   clickCanvasControl,
   findCanvasControl,
   readCanvasLayout,
-  typeIntoCanvasControl,
 } from '../support/layout-observer';
 
 async function loadSample(page: import('@playwright/test').Page) {
@@ -29,6 +28,7 @@ test('shortcut hints follow remaps and clears while fixed aliases and editor und
 
   await clickCanvasControl(page, 'SettingsWindow');
   await clickCanvasControl(page, 'Settings.Tab.Shortcuts');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(item => item.id === 'Settings.Shortcut.load' && item.visible)).toBe(true);
   await clickCanvasControl(page, 'Settings.Shortcut.load');
   await page.keyboard.press('Control+Alt+l');
   expect((await findCanvasControl(page, 'Settings.Shortcut.load')).value).toMatch(/^(Ctrl\+Alt\+L|⌃\+⌥\+L)$/);
@@ -39,6 +39,7 @@ test('shortcut hints follow remaps and clears while fixed aliases and editor und
   await page.keyboard.press('Backspace');
   expect((await findCanvasControl(page, 'Settings.Shortcut.preview')).value).toBe('');
   await clickCanvasControl(page, 'Settings.Save');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
 
   let controls = (await readCanvasLayout(page)).controls;
   const loadButton = controls.find(control => control.id === 'LoadButton');
@@ -88,7 +89,12 @@ test('shortcut hints follow remaps and clears while fixed aliases and editor und
 
   const name = (await readCanvasLayout(page)).controls.find(control => control.id.startsWith('ChapterCell.Name.'));
   expect(name).toBeDefined();
-  await typeIntoCanvasControl(page, name!.id, 'Keyboard edit');
+  await clickCanvasControl(page, name!.id, { clickCount: 2 });
+  await expect.poll(async () => (await findCanvasControl(page, name!.id)).focused).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type('x');
+  await expect.poll(async () => (await findCanvasControl(page, name!.id)).value).toBe('x');
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   controls = (await readCanvasLayout(page)).controls;
   expect(controls.find(control => control.id === name!.id)?.value ?? controls.find(control => control.id === name!.id)?.name).toContain('Opening');

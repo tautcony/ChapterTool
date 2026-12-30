@@ -36,7 +36,7 @@ export type CanvasLayout = {
 declare global {
   interface Window {
     chapterToolTestObserver?: {
-      readLayout: () => CanvasLayout;
+      readLayout: () => Promise<CanvasLayout>;
     };
   }
 }
@@ -140,7 +140,13 @@ export async function readCanvasLayout(page: Page): Promise<CanvasLayout> {
   });
   if (value === null) throw new Error('The browser host has not installed its read-only Canvas layout observer.');
   if (JSON.stringify(value).length > 1_048_576) throw new Error('The Canvas layout observer exceeded its JSON size limit.');
-  return validateLayout(value);
+  const layout = validateLayout(value);
+  const viewport = page.viewportSize();
+  if (viewport && (layout.canvas.width !== viewport.width || layout.canvas.height !== viewport.height)) {
+    await expect.poll(() => page.evaluate(async () => (await window.chapterToolTestObserver?.readLayout())?.canvas)).toMatchObject(viewport);
+    return validateLayout(await page.evaluate(() => window.chapterToolTestObserver?.readLayout()));
+  }
+  return layout;
 }
 
 
@@ -181,12 +187,21 @@ export async function findCanvasControlByName(page: Page, name: string, occurren
 }
 
 export async function clickCanvasControl(page: Page, id: string, options: { occurrence?: number; button?: 'left' | 'right'; clickCount?: number } = {}): Promise<void> {
-  const layout = await readCanvasLayout(page);
-  const resolvedId = resolveCanvasControlId(layout, id);
-  const control = resolvedId === null ? undefined : layout.controls.filter(item => item.id === resolvedId && item.visible)[options.occurrence ?? 0];
+  const target = async () => {
+    const layout = await readCanvasLayout(page);
+    const resolvedId = resolveCanvasControlId(layout, id);
+    const control = layout.controls.filter(item => item.id === resolvedId && item.visible)[options.occurrence ?? 0];
+    return { layout, control };
+  };
+  let { layout, control } = await target();
+  if (!control) {
+    await expect.poll(async () => (await target()).control, { message: `Visible Canvas control ${id}` }).toBeDefined();
+    ({ layout, control } = await target());
+  }
   if (!control) throw new Error(`Visible Canvas control ${id} was not found.`);
   const bounds = targetBounds(control, layout.canvas);
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, {
+  const fraction = control.type === 'SplitButton' ? 0.3 : 0.5;
+  await page.mouse.click(bounds.x + bounds.width * fraction, bounds.y + bounds.height / 2, {
     button: options.button ?? 'left',
     clickCount: options.clickCount ?? 1,
   });

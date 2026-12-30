@@ -72,10 +72,10 @@ public sealed partial class MainWindowViewModel
         row.PreviewNumber = row.HasPreviewNumberChange
             ? row.PreviewComparison?.Candidate?.DisplayNumber.ToString() ?? Localizer.GetString("Expression.Value.Missing")
             : string.Empty;
-        row.PreviewFrames = row.HasPreviewFramesChange
+        row.PreviewFrames = row.HasChangedFrameText
             ? row.PreviewComparison?.CandidateFrames?.Text ?? Localizer.GetString("Expression.Value.NotCalculated")
             : string.Empty;
-        row.PreviewBeforeFrames = row.HasPreviewFramesChange ? row.PreviewFrameBaseline : string.Empty;
+        row.PreviewBeforeFrames = row.HasChangedFrameText ? row.PreviewFrameBaseline : string.Empty;
     }
 
     private void UpdatePreviewAccessibleNames(ChapterRowViewModel row)
@@ -96,10 +96,12 @@ public sealed partial class MainWindowViewModel
 
     private void UpdatePreviewFramePresentations(ChapterRowViewModel row)
     {
-        var beforeInput = row.HasPreviewFramesChange && row.PreviewComparison is { Before: { } before, BeforeFrames: { } beforeFrames }
+        var compareFrames = row.HasChangedFrameText ||
+            (row.PreviewComparison is { Before: { } original, Candidate: { } updated } && original.StartTicks != updated.StartTicks);
+        var beforeInput = compareFrames && row.PreviewComparison is { Before: { } before, BeforeFrames: { } beforeFrames }
             ? CreateFramePresentationInput(before.StartTicks, beforeFrames.FrameRate, row.PreviewBeforeFrames)
             : null;
-        var candidateInput = row.HasPreviewFramesChange && row.PreviewComparison is { Candidate: { } candidate, CandidateFrames: { } candidateFrames }
+        var candidateInput = compareFrames && row.PreviewComparison is { Candidate: { } candidate, CandidateFrames: { } candidateFrames }
             ? CreateFramePresentationInput(candidate.StartTicks, candidateFrames.FrameRate, row.PreviewFrames)
             : null;
         row.SetPreviewFramePresentationInputs(beforeInput, candidateInput, FramePresentationPolicy);
