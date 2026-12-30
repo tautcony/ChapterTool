@@ -97,6 +97,7 @@ public sealed partial class MainWindowViewModel
         Logger.LoadingSource(sourcePath, source.DisplayName);
         Progress = 0.05;
         SetProgressStatus(ChapterImportProgressPhase.LoadingSource);
+        var replacingDocument = Workspace.ContentSession is not null;
         var outcome = await loadSaveWorkflow.LoadAsync(source, update =>
         {
             Progress = Math.Clamp(update.Fraction ?? Progress, 0, 0.98);
@@ -140,7 +141,11 @@ public sealed partial class MainWindowViewModel
         SourcePath = source is LocalPathChapterSource local ? local.Path : source.DisplayName;
         OnPropertyChanged(nameof(CurrentPath));
         OnPropertyChanged(nameof(DisplayPath));
-        ResetDraftExpressionForNewSource();
+        if (replacingDocument)
+        {
+            ResetDraftExpressionForNewSource();
+        }
+
         ApplyClipSessionUi(session, selectIndex: session.SelectedIndex);
         SetStatus(Rows.Count == 1 ? "Status.LoadedChapter" : "Status.LoadedChapters", ("count", Rows.Count));
         ClearProgressStatus();

@@ -127,6 +127,38 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(1, vm.Progress);
     }
 
+    [Theory]
+    [InlineData(SessionReplacementAction.Cancel)]
+    [InlineData(SessionReplacementAction.Continue)]
+    public async Task First_load_preserves_expression_draft_until_document_replacement(SessionReplacementAction action)
+    {
+        var load = new FakeLoadService(
+            ImportResult("first.txt", Info(ChapterImportFormat.Ogm, "first.txt", new Chapter(1, TimeSpan.Zero, "First"))),
+            ImportResult("second.txt", Info(ChapterImportFormat.Ogm, "second.txt", new Chapter(1, TimeSpan.Zero, "Second"))));
+        var vm = CreateViewModel(load);
+        vm.Expression = "t + 1";
+        vm.ExpressionPresetId = "shift";
+        vm.ExpressionSourceName = "shift.lua";
+
+        await vm.LoadCommand.ExecuteAsync("first.txt");
+
+        Assert.Equal("first.txt", vm.CurrentPath);
+        Assert.Equal("t + 1", vm.Expression);
+        Assert.Equal("shift", vm.ExpressionPresetId);
+        Assert.Equal("shift.lua", vm.ExpressionSourceName);
+        Assert.Equal("00:00:00.000", vm.Rows[0].TimeText);
+        Assert.Single(vm.HistoryEntries);
+
+        vm.SessionReplacementConfirmation = (_, _) => ValueTask.FromResult(new SessionReplacementResult(action));
+        await vm.LoadCommand.ExecuteAsync("second.txt");
+
+        var replaced = action == SessionReplacementAction.Continue;
+        Assert.Equal(replaced ? "second.txt" : "first.txt", vm.CurrentPath);
+        Assert.Equal(replaced ? "t" : "t + 1", vm.Expression);
+        Assert.Equal(replaced ? string.Empty : "shift", vm.ExpressionPresetId);
+        Assert.Equal(replaced ? string.Empty : "shift.lua", vm.ExpressionSourceName);
+    }
+
     [Fact]
     public async Task Cancelled_replacement_keeps_current_document_and_history()
     {
