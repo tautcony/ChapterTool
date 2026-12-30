@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Immutable;
 using System.Globalization;
 
 namespace ChapterTool.Contracts.PlatformPorts;
@@ -19,7 +20,7 @@ public enum LogValueKind
 
 /// <summary>
 /// Closed, immutable, acyclic, trimming-safe value tree for structured log properties.
-/// Runtime object graphs are normalized exactly once through <see cref="FromObject"/>.
+/// Runtime object graphs are normalized exactly once through <see cref="FromObject(object)"/>.
 /// </summary>
 public sealed class LogValue
 {
@@ -60,15 +61,19 @@ public sealed class LogValue
 
     public static LogValue From(long value) => new(LogValueKind.Integer, value);
 
-    public static LogValue From(double value) => new(LogValueKind.Float, value);
+    public static LogValue From(double value) => double.IsFinite(value)
+        ? new(LogValueKind.Float, value)
+        : From(value.ToString(CultureInfo.InvariantCulture));
 
     public static LogValue From(decimal value) => new(LogValueKind.Decimal, value);
 
     public static LogValue From(string? value) => value is null ? Null : new(LogValueKind.String, value);
 
-    public static LogValue FromArray(IReadOnlyList<LogValue> items) => new(LogValueKind.Array, items);
+    public static LogValue FromArray(IReadOnlyList<LogValue> items) =>
+        new(LogValueKind.Array, items.ToImmutableArray());
 
-    public static LogValue FromObject(IReadOnlyList<LogProperty> properties) => new(LogValueKind.Object, properties);
+    public static LogValue FromObject(IReadOnlyList<LogProperty>? properties) =>
+        properties is null ? Null : new(LogValueKind.Object, properties.ToImmutableArray());
 
     public static LogValue FromObject(object? value) =>
         Normalize(value, depth: 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
@@ -214,9 +219,7 @@ public sealed class LogValue
         switch (value)
         {
             case IEnumerable<LogProperty> typedProperties:
-                return FromObject(typedProperties
-                    .Select(static p => new LogProperty(p.Name, p.Value))
-                    .ToList());
+                return new(LogValueKind.Object, typedProperties.ToImmutableArray());
 
             case IReadOnlyDictionary<string, object?> readOnlyDictionary:
             {

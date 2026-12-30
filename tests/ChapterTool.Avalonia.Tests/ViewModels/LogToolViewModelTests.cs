@@ -11,6 +11,28 @@ namespace ChapterTool.Avalonia.Tests.ViewModels;
 public sealed class LogToolViewModelTests
 {
     [Fact]
+    public void Snapshots_nested_values_and_entry_properties_for_raw_and_batch_json()
+    {
+        var items = new List<LogValue> { LogValue.From("initial") };
+        var nested = new List<LogProperty> { new("items", LogValue.FromArray(items)) };
+        var properties = new List<LogProperty> { new("data", LogValue.FromObject(nested)) };
+        var entry = new ApplicationLogEntry(DateTimeOffset.UnixEpoch, LogLevel.Information, "test", Properties: properties);
+        var copy = entry with { Properties = properties };
+        var inspector = new LogEntryViewModel(entry, new AppLocalizationManager("en-US"));
+        var raw = inspector.RawText;
+
+        items.Clear();
+        nested.Clear();
+        properties.Clear();
+
+        Assert.True(inspector.MatchesSearch("initial"));
+        Assert.Equal(raw, ApplicationLogSerializer.FormatEntryJson(entry));
+        using var batch = JsonDocument.Parse(ApplicationLogSerializer.FormatEntriesJson([copy]));
+        var data = batch.RootElement[0].GetProperty("properties").GetProperty("data");
+        Assert.Equal("initial", data.GetProperty("items")[0].GetString());
+    }
+
+    [Fact]
     public void ViewModel_starts_list_first_without_selecting_or_opening_details()
     {
         var localizer = new AppLocalizationManager("en-US");

@@ -17,7 +17,10 @@ public sealed class ApplicationLogFileExporterTests : IDisposable
         var entries = new[]
         {
             Entry("后一个", DateTimeOffset.Parse("2026-08-30T10:00:02Z")),
-            Entry("先一个", DateTimeOffset.Parse("2026-08-30T10:00:01Z"))
+            Entry("先一个", DateTimeOffset.Parse("2026-08-30T10:00:01Z")) with
+            {
+                Properties = [new("value", LogValue.From(double.NaN))]
+            }
         };
 
         var result = await exporter.ExportAsync(new ApplicationLogExportRequest(LogExportFormat.Json, entries));
@@ -28,6 +31,7 @@ public sealed class ApplicationLogFileExporterTests : IDisposable
         var bytes = await File.ReadAllBytesAsync(result.Path!);
         Assert.False(bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
         using var document = JsonDocument.Parse(bytes);
+        Assert.Equal("NaN", document.RootElement[0].GetProperty("properties").GetProperty("value").GetString());
         Assert.Equal("先一个", document.RootElement[0].GetProperty("message").GetString());
         Assert.Equal("后一个", document.RootElement[1].GetProperty("message").GetString());
     }

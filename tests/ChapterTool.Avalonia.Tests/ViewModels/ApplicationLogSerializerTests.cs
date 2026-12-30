@@ -7,6 +7,39 @@ namespace ChapterTool.Avalonia.Tests.ViewModels;
 public sealed class ApplicationLogSerializerTests
 {
     [Fact]
+    public void Writes_nonfinite_values_as_invariant_strings_and_finite_values_as_numbers()
+    {
+        var entry = new ApplicationLogEntry(
+            DateTimeOffset.UnixEpoch,
+            LogLevel.Information,
+            "test",
+            Properties:
+            [
+                new("nan", LogValue.From(double.NaN)),
+                new("positive", LogValue.FromObject(float.PositiveInfinity)),
+                new("negative", LogValue.FromObject(double.NegativeInfinity)),
+                new("finite", LogValue.From(1.25))
+            ]);
+
+        using var batch = JsonDocument.Parse(ApplicationLogSerializer.FormatEntriesJson([entry]));
+        var properties = batch.RootElement[0].GetProperty("properties");
+        Assert.Equal("NaN", properties.GetProperty("nan").GetString());
+        Assert.Equal("Infinity", properties.GetProperty("positive").GetString());
+        Assert.Equal("-Infinity", properties.GetProperty("negative").GetString());
+        Assert.Equal(1.25, properties.GetProperty("finite").GetDouble());
+    }
+
+    [Fact]
+    public void Distinguishes_nulls_from_empty_objects_regardless_of_overload()
+    {
+        Assert.Same(LogValue.Null, LogValue.FromObject(null));
+        Assert.Same(LogValue.Null, LogValue.FromObject((object?)null));
+        var empty = LogValue.FromObject([]);
+        Assert.Equal(LogValueKind.Object, empty.Kind);
+        Assert.Empty(empty.ObjectValue);
+    }
+
+    [Fact]
     public void Replaces_cycles_with_a_marker_in_normalized_json()
     {
         var state = new Dictionary<string, object?>(StringComparer.Ordinal);

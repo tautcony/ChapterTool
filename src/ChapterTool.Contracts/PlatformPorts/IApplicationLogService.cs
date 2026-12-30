@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Contracts.PlatformPorts;
@@ -49,4 +50,11 @@ public sealed record ApplicationLogEntry(
     EventId Event = default,
     string? Detail = null,
     string? Exception = null,
-    IReadOnlyList<LogProperty>? Properties = null);
+    IReadOnlyList<LogProperty>? Properties = null)
+{
+    public IReadOnlyList<LogProperty>? Properties
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    } = Properties?.ToImmutableArray();
+}

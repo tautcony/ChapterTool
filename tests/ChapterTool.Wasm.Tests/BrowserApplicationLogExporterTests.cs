@@ -21,7 +21,10 @@ public sealed class BrowserApplicationLogExporterTests
         {
             Entry(ExportTime.AddMinutes(-1), "已筛除的日志"),
             Entry(ExportTime.AddMinutes(2), "包含的较晚日志"),
-            Entry(ExportTime, "包含的日志 😀", LogLevel.Warning)
+            Entry(ExportTime, "包含的日志 😀", LogLevel.Warning) with
+            {
+                Properties = [new("value", LogValue.From(double.NaN))]
+            }
         };
 
         var capturedFilteredEntries = new[] { boundedEntries[1], boundedEntries[2] };
@@ -33,6 +36,7 @@ public sealed class BrowserApplicationLogExporterTests
         Assert.NotNull(interop.DownloadContent);
         using var document = JsonDocument.Parse(interop.DownloadContent);
         var entries = document.RootElement.EnumerateArray().ToArray();
+        Assert.Equal("NaN", entries[0].GetProperty("properties").GetProperty("value").GetString());
         Assert.Equal(2, entries.Length);
         Assert.Equal("包含的日志 😀", entries[0].GetProperty("message").GetString());
         Assert.Equal("包含的较晚日志", entries[1].GetProperty("message").GetString());
