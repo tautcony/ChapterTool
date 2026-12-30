@@ -38,6 +38,12 @@ if (!dotnetLoader?.AssetFile) {
 if (!(await stat(resolve(source, dotnetLoader.AssetFile)).catch(() => null))) {
   throw new Error(`Published .NET loader asset is missing: ${dotnetLoader.AssetFile}`);
 }
+// Static hosts do not resolve the SDK route aliases used by Avalonia dynamic imports.
+for (const { Route, AssetFile, Selectors } of endpointsManifest.Endpoints) {
+  if (Selectors.length === 0 && Route !== AssetFile && /^_content\/Avalonia\.Browser\/[\w.-]+\.js$/.test(Route)) {
+    await cp(resolve(source, AssetFile), resolve(destination, Route));
+  }
+}
 const stagedIndex = resolve(destination, "index.html");
 const html = await readFile(stagedIndex, "utf8");
 const loaderMeta = /(<meta\s+name="chaptertool-dotnet-loader"\s+content=")[^"]*("\s*\/?\s*>)/i;

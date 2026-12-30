@@ -202,6 +202,7 @@ public sealed partial class MainView : UserControl
 
         topToolbarNarrow = isNarrow;
         topToolbarStacked = stacked;
+        TopToolbarActionsGroup.ColumnSpacing = stacked ? 0 : 6;
         TopToolbarGrid.Margin = stacked ? default : new Thickness(13, 0);
         if (isNarrow)
         {
