@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ChapterTool.Avalonia.UI.Localization;
@@ -21,6 +23,9 @@ public sealed class MainWindowStateHeadlessTests
         ("phone320", 320, 568),
         ("phone390", 390, 844),
         ("tablet520", 520, 720),
+        ("tablet561", 561, 720),
+        ("tablet600", 600, 720),
+        ("tablet641", 641, 720),
         ("desktop760", 760, 600),
         ("desktop1024", 1024, 768),
         ("wide1280", 1280, 800),
@@ -138,6 +143,14 @@ public sealed class MainWindowStateHeadlessTests
             }
         }
 
+        var mode = host.RequiredControl<ComboBox>("ChapterNameModeBox");
+        var template = host.RequiredControl<Button>("ChapterNameTemplateButton");
+        Assert.True(mode.Bounds.Right <= template.Bounds.Left,
+            $"Chapter name selection must not overlap the template button at {viewportName}.");
+        Assert.True(template.Bounds.Right <= chapterNameGroup.Bounds.Width + 1,
+            $"The template button must fit inside the chapter name group at {viewportName}.");
+        Assert.True(chapterNameGroup.Bounds.Right <= scroll.Viewport.Width + 1,
+            $"The chapter name group must fit inside the viewport at {viewportName}.");
         Assert.True(host.RequiredControl<NumericUpDown>("OrderShiftBox").Bounds.Width >= 104,
             $"The numbering input must retain its readable width at {viewportName}.");
     }
@@ -190,11 +203,12 @@ public sealed class MainWindowStateHeadlessTests
         await host.LayoutAsync(width, 640);
 
         var toolbar = host.RequiredControl<Grid>("TopToolbarGrid");
+        var clipBox = host.RequiredControl<ComboBox>("ClipBox");
         var controls = new Control[]
         {
             host.RequiredControl<SplitButton>("LoadButton"),
             host.RequiredControl<Button>("SaveButton"),
-            host.RequiredControl<ComboBox>("ClipBox"),
+            clipBox,
             host.RequiredControl<CheckBox>("RoundFramesBox"),
             host.RequiredControl<Button>("HistoryButton"),
             host.RequiredControl<Button>("PreviewButton"),
@@ -215,6 +229,24 @@ public sealed class MainWindowStateHeadlessTests
             Assert.NotNull(origin);
             Assert.InRange(origin.Value.X, 0, toolbar.Bounds.Width - control.Bounds.Width + 1);
             Assert.InRange(origin.Value.Y, 0, toolbar.Bounds.Height - control.Bounds.Height + 1);
+        }
+
+        await SelectClipAsync(Key.Down, PhysicalKey.ArrowDown, 1, "Ending");
+        await SelectClipAsync(Key.Up, PhysicalKey.ArrowUp, 0, "Opening");
+
+        async Task SelectClipAsync(Key key, PhysicalKey physicalKey, int index, string name)
+        {
+            var point = clipBox.TranslatePoint(new Point(clipBox.Bounds.Width / 2, clipBox.Bounds.Height / 2), host.Window);
+            Assert.NotNull(point);
+            host.Window.MouseDown(point.Value, MouseButton.Left);
+            host.Window.MouseUp(point.Value, MouseButton.Left);
+            await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+            Assert.True(clipBox.IsDropDownOpen);
+            host.Window.KeyPress(key, RawInputModifiers.None, physicalKey, string.Empty);
+            host.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, string.Empty);
+            await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
+            Assert.Equal(index, clipBox.SelectedIndex);
+            Assert.Equal(name, Assert.Single(host.ViewModel.Rows).Name);
         }
     }
 

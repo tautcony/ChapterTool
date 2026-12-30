@@ -54,8 +54,7 @@ public sealed partial class MainView : UserControl
     private SettingsCloseConfirmationRequestedEventArgs? settingsCloseConfirmationRequest;
     private bool? topToolbarNarrow;
     private bool topToolbarStacked;
-    private bool? advancedOptionsSingleColumn;
-    private bool? advancedOptionsTwoColumn;
+    private (int Columns, bool StackedActions)? advancedOptionsLayout;
 
     private readonly record struct CellEditKey(ChapterRowViewModel Row, string? Column);
 
@@ -1260,19 +1259,28 @@ public sealed partial class MainView : UserControl
         AdvancedOptionsScroll.MaxHeight = layoutHeight > 0
             ? Math.Max(128, layoutHeight * 0.45)
             : double.PositiveInfinity;
-        var singleColumn = layoutWidth <= 560;
-        var narrow = IsNarrowAdvancedOptions(layoutWidth);
-        var twoColumn = UseTwoColumnAdvancedOptions(layoutWidth);
-        viewModel.SetNarrowPreviewLayout(narrow);
+        var columns = layoutWidth <= 560 ? 1 : UseTwoColumnAdvancedOptions(layoutWidth) ? 2 : 3;
+        var stackedActions = layoutWidth <= 640;
+        viewModel.SetNarrowPreviewLayout(IsNarrowAdvancedOptions(layoutWidth));
 
-        if (advancedOptionsTwoColumn == twoColumn && advancedOptionsSingleColumn == singleColumn)
+        if (advancedOptionsLayout == (columns, stackedActions))
         {
             return;
         }
 
-        advancedOptionsTwoColumn = twoColumn;
-        advancedOptionsSingleColumn = singleColumn;
-        if (singleColumn)
+        advancedOptionsLayout = (columns, stackedActions);
+        if (stackedActions)
+        {
+            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto");
+            SetGridPosition(ExpressionActions, 1, 0, 3);
+        }
+        else
+        {
+            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto");
+            SetGridPosition(ExpressionActions, 0, 2);
+        }
+
+        if (columns == 1)
         {
             AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*");
             AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto");
@@ -1282,21 +1290,10 @@ public sealed partial class MainView : UserControl
             SetGridPosition(XmlLanguageOptionsGroup, 2, 0);
             SetGridPosition(OrderShiftOptionsGroup, 3, 0);
             SetGridPosition(ExpressionOptionsGroup, 4, 0);
-            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto");
-            SetGridPosition(ExpressionOptionsLabel, 0, 0);
-            SetGridPosition(ExpressionBox, 0, 1);
-            SetGridPosition(ExpressionActions, 1, 0, 3);
-            ExpressionBox.MinWidth = 128;
             return;
         }
 
-        ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto");
-        SetGridPosition(ExpressionOptionsLabel, 0, 0);
-        SetGridPosition(ExpressionBox, 0, 1);
-        SetGridPosition(ExpressionActions, 0, 2);
-        ExpressionBox.MinWidth = 128;
-
-        if (twoColumn)
+        if (columns == 2)
         {
             AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*");
             AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
