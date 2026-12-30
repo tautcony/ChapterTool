@@ -4,9 +4,9 @@ using ChapterTool.Core.Models;
 
 namespace ChapterTool.CommandLine.Cli;
 
-/// <summary>
+/// <content>
 /// Command-line output path resolution helpers.
-/// </summary>
+/// </content>
 public sealed partial class ChapterToolCliApplication
 {
     private async Task<string?> ResolveOutputPathAsync(

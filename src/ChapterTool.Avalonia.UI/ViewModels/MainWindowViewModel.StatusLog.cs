@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Contains status and application-log behavior for the main window.</summary>
+/// <content>Contains status and application-log behavior for the main window.</content>
 public sealed partial class MainWindowViewModel
 {
     internal void SetStatus(string? key, params (string Name, object? Value)[] arguments)

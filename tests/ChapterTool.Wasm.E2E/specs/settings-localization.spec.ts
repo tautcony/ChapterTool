@@ -4,7 +4,6 @@ import { expect, test } from '../support/fixtures';
 import {
   chooseCanvasControlOption,
   clickCanvasControl,
-  clickCanvasControlByName,
   findCanvasControl,
   readCanvasLayout,
 } from '../support/layout-observer';
@@ -66,8 +65,19 @@ test('B08 browser settings stay English and saved preferences persist while canc
 });
 
 test('repeating frame preference stays in the settings draft until a successful save', async ({ readyPage: page }) => {
-  await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Editing');
+  async function waitForVisible(id: string) {
+    await expect.poll(async () => (await readCanvasLayout(page)).controls.some(
+      control => control.id === id && control.visible,
+    )).toBe(true);
+  }
+
+  async function openEditingSettings() {
+    await openSettings(page);
+    await clickCanvasControl(page, 'Settings.Tab.Editing');
+    await waitForVisible('Settings.ShowRepeatingFrameDecimals');
+  }
+
+  await openEditingSettings();
   let repeating = await findCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals');
   expect(repeating.checked).toBe(true);
   expect(repeating.enabled).toBe(false);
@@ -77,20 +87,21 @@ test('repeating frame preference stays in the settings draft until a successful 
   expect((await findCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals')).enabled).toBe(true);
   await clickCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals');
   await clickCanvasControl(page, 'SecondarySurface.Close');
+  await waitForVisible('Settings.CloseConfirmation.Discard');
   await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
+  await waitForVisible('SettingsWindow');
 
-  await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Editing');
+  await openEditingSettings();
   repeating = await findCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals');
   expect(repeating.checked).toBe(true);
   await chooseCanvasControlOption(page, 'Settings.FrameDisplayMode', 2);
   await clickCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals');
   await clickCanvasControl(page, 'Settings.Save');
+  await waitForVisible('SettingsWindow');
 
   await page.reload();
   await expect(page.locator('#out')).toHaveAttribute('data-app-ready', 'true');
-  await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Editing');
+  await openEditingSettings();
   await chooseCanvasControlOption(page, 'Settings.FrameDisplayMode', 2);
   await expect.poll(() => findCanvasControl(page, 'Settings.ShowRepeatingFrameDecimals').then(control => control.checked)).toBe(false);
   await clickCanvasControl(page, 'SecondarySurface.Close');
@@ -160,10 +171,10 @@ test('B05 exports representative formats through the visible controls', async ({
       await chooseCanvasControlOption(page, 'ExportFormat', index);
       expect((await findCanvasControl(page, 'ExportFormat')).value).toContain(label);
       if (label === 'QPFile') {
-        await chooseCanvasControlOption(page, 'FrameRateBox', 2);
-        await clickCanvasControl(page, 'FrameRateBox', { button: 'right' });
+        await chooseCanvasControlOption(page, 'FrameRateBox', 3);
         await clickCanvasControl(page, 'ChangeFpsButton');
-        await clickCanvasControlByName(page, 'Apply');
+        await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'ApplyContentPreview' && control.visible)).toBe(true);
+        await clickCanvasControl(page, 'ApplyContentPreview');
       }
       const output = await saveOutput(page, testInfo);
       expect(output.filename.toLowerCase()).toContain(extension.toLowerCase());

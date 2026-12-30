@@ -2,7 +2,7 @@ using ChapterTool.Core.Session;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Contains command wiring for the main window.</summary>
+/// <content>Contains command wiring for the main window.</content>
 public sealed partial class MainWindowViewModel
 {
     private void InitializeCommands()

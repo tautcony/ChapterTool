@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <PackageReference Include="LuaCSharp" Version="0.5.8" />
+    <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
   </ItemGroup>
 
 </Project>

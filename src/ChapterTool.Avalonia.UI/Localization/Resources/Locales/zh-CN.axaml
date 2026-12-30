@@ -218,6 +218,8 @@
   <x:String x:Key="Main.SplitByBoundaries" xml:space="preserve">按边界拆分</x:String>
   <x:String x:Key="Menu.SplitByBoundaries" xml:space="preserve">按边界拆分</x:String>
   <x:String x:Key="Main.CreateZones" xml:space="preserve">生成 Zones</x:String>
+  <x:String x:Key="Main.EmptyGuidance" xml:space="preserve">尚未加载章节</x:String>
+  <x:String x:Key="Main.EmptyGuidanceHint" xml:space="preserve">点击「加载」或将章节 / 媒体文件拖放到此处</x:String>
   <x:String x:Key="Main.ForwardTranslation" xml:space="preserve">前移帧</x:String>
   <x:String x:Key="Main.Insert" xml:space="preserve">插入</x:String>
   <x:String x:Key="Main.KeepOriginalName" xml:space="preserve">保留原名</x:String>

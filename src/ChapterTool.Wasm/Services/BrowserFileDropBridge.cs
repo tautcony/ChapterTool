@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 
 namespace ChapterTool.Wasm.Services;
 
+/// <summary>Passes files dropped in the browser to the chapter import workflow.</summary>
 [SupportedOSPlatform("browser")]
 public static partial class BrowserFileDropBridge
 {

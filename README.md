@@ -1,7 +1,7 @@
 # ChapterTool
 
 [![License: GPL v3](https://img.shields.io/github/license/tautcony/chaptertool.svg)](LICENSE)
-[![.NET 10 CI](https://github.com/tautcony/ChapterTool/actions/workflows/dotnet-ci.yml/badge.svg)](https://github.com/tautcony/ChapterTool/actions/workflows/dotnet-ci.yml)
+[![.NET 11 CI](https://github.com/tautcony/ChapterTool/actions/workflows/dotnet-ci.yml/badge.svg)](https://github.com/tautcony/ChapterTool/actions/workflows/dotnet-ci.yml)
 [![NuGet CLI tool](https://img.shields.io/nuget/v/ChapterTool?label=NuGet%20CLI%20tool&logo=nuget)](https://www.nuget.org/packages/ChapterTool/)
 [![NuGet Core library](https://img.shields.io/nuget/v/ChapterTool.Core?label=NuGet%20Core%20library&logo=nuget)](https://www.nuget.org/packages/ChapterTool.Core/)
 [![npm @chaptertool/node](https://img.shields.io/npm/v/%40chaptertool%2Fnode?label=npm%20%40chaptertool%2Fnode&logo=npm)](https://www.npmjs.com/package/@chaptertool/node)
@@ -25,7 +25,7 @@ The command-line interface (CLI) can list formats, inspect imported groups, and 
 ## Requirements
 
 - .NET 10 runtime for framework-dependent releases.
-- .NET 10 SDK to build from source.
+- .NET 11 SDK to build from source.
 - `ffprobe` from FFmpeg for media-container chapters.
 - `mkvextract` from MKVToolNix for Matroska chapters.
 - No external tool is required for Blu-ray `BDMV` folders.
@@ -134,7 +134,7 @@ console.log(exported.content);
 
 The package accepts UTF-8 strings, `Buffer`, and `Uint8Array` input. It provides Core import, export, editing, frame rate, expression, projection, time, conversion, and metadata operations. It does not provide UI workspace state, browser actions, desktop tools, settings, localization, or file pickers.
 
-The package build requires the .NET 10 SDK. The build generates and includes the .NET WebAssembly runtime in the npm package. Run `npm run doctor` to inspect the local SDK and optional WebAssembly build tools.
+The package build requires the .NET 11 SDK. The build generates and includes the .NET WebAssembly runtime in the npm package. Run `npm run doctor` to inspect the local SDK and optional WebAssembly build tools.
 
 ## Build And Test
 

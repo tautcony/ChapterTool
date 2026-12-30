@@ -20,8 +20,8 @@ public sealed partial class MainWindow : Window
         : this()
     {
         Title = title;
-        Width = 760;
-        Height = 600;
+        Width = 920;
+        Height = 620;
         MinWidth = 760;
         MinHeight = 520;
         Content = mainView;

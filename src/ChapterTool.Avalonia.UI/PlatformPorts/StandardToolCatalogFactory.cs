@@ -69,7 +69,7 @@ public static class StandardToolCatalogFactory
             new ToolDescriptor(
                 ToolIds.Language,
                 "Tool.Language.Title",
-                new ToolSizeConstraints(520, 220, 420, 180),
+                new ToolSizeConstraints(420, 148, 360, 132),
                 ToolRefreshPolicy.Reuse,
                 context => new LanguageToolView
                 {
@@ -96,7 +96,7 @@ public static class StandardToolCatalogFactory
             new ToolDescriptor(
                 ToolIds.TemplateNames,
                 "Tool.TemplateNames.Title",
-                new ToolSizeConstraints(520, 220, 420, 180),
+                new ToolSizeConstraints(420, 148, 360, 132),
                 ToolRefreshPolicy.Reuse,
                 context => new TemplateNamesToolView
                 {
@@ -116,7 +116,7 @@ public static class StandardToolCatalogFactory
             new ToolDescriptor(
                 ToolIds.ForwardShift,
                 "Tool.ForwardShift.Title",
-                new ToolSizeConstraints(520, 220, 420, 180),
+                new ToolSizeConstraints(420, 148, 360, 132),
                 ToolRefreshPolicy.RefreshRequest,
                 context => new ForwardShiftToolView
                 {

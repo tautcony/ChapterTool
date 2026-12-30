@@ -20,6 +20,9 @@ namespace ChapterTool.Avalonia.UI.Views;
 /// <summary>Provides the shared ChapterTool workflow surface.</summary>
 public sealed partial class MainView : UserControl
 {
+    private const double MinSingleRowClipWidth = 176;
+    private const double TopToolbarHysteresis = 16;
+
     private static readonly IReadOnlyDictionary<Key, string> ControlGestures = new Dictionary<Key, string>
     {
         [Key.S] = "Ctrl+S", [Key.O] = "Ctrl+O", [Key.R] = "Ctrl+R", [Key.L] = "Ctrl+L", [Key.Z] = "Ctrl+Z", [Key.Y] = "Ctrl+Y"
@@ -189,8 +192,8 @@ public sealed partial class MainView : UserControl
 
     private void ApplyTopToolbarLayout(double width)
     {
-        var isNarrow = width <= 860;
         var clipVisible = ClipBox.IsVisible;
+        var isNarrow = ShouldUseNarrowTopToolbar(width, clipVisible);
         if (topToolbarNarrow == isNarrow && topToolbarClipVisible == clipVisible)
         {
             return;
@@ -200,40 +203,88 @@ public sealed partial class MainView : UserControl
         topToolbarClipVisible = clipVisible;
         if (isNarrow)
         {
-            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
             TopToolbarGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
-            Grid.SetRow(LoadSaveGroup, 0);
-            Grid.SetColumn(LoadSaveGroup, 0);
-            Grid.SetRow(ClipBox, 0);
-            Grid.SetColumn(ClipBox, 1);
-            Grid.SetRow(TopToolbarActionsGroup, 1);
-            Grid.SetColumn(TopToolbarActionsGroup, 0);
-            Grid.SetColumnSpan(TopToolbarActionsGroup, 2);
-            TopToolbarActionsGroup.MinWidth = 0;
+            SetGridPosition(LoadSaveGroup, 0, 0);
+            SetGridPosition(ClipBox, 0, 1);
+            SetGridPosition(TopToolbarFrameRateGroup, 0, 2);
+            SetGridPosition(TopToolbarActionsGroup, 1, 0, 3);
+            TopToolbarActionsGroup.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
             TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Stretch;
-            TopToolbarActionButtons.HorizontalAlignment = HorizontalAlignment.Left;
+            ActionsDivider.IsVisible = false;
+            FrameRateDivider.IsVisible = false;
             ClipBox.MinWidth = 0;
             ClipBox.MaxWidth = 288;
             ClipBox.HorizontalAlignment = HorizontalAlignment.Left;
         }
         else
         {
-            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto");
             TopToolbarGrid.RowDefinitions = new RowDefinitions("Auto");
-            Grid.SetRow(LoadSaveGroup, 0);
-            Grid.SetColumn(LoadSaveGroup, 0);
-            Grid.SetRow(ClipBox, 0);
-            Grid.SetColumn(ClipBox, 1);
-            Grid.SetRow(TopToolbarActionsGroup, 0);
-            Grid.SetColumn(TopToolbarActionsGroup, 2);
-            Grid.SetColumnSpan(TopToolbarActionsGroup, 1);
-            TopToolbarActionsGroup.MinWidth = 208;
+            SetGridPosition(LoadSaveGroup, 0, 0);
+            SetGridPosition(ClipBox, 0, 1);
+            SetGridPosition(TopToolbarActionsGroup, 0, 2);
+            SetGridPosition(TopToolbarFrameRateGroup, 0, 3);
+            TopToolbarActionsGroup.ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto");
             TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Right;
-            TopToolbarActionButtons.HorizontalAlignment = HorizontalAlignment.Right;
-            ClipBox.MinWidth = 176;
+            ActionsDivider.IsVisible = true;
+            FrameRateDivider.IsVisible = true;
+            ClipBox.MinWidth = MinSingleRowClipWidth;
             ClipBox.MaxWidth = 288;
             ClipBox.HorizontalAlignment = HorizontalAlignment.Left;
         }
+    }
+
+    private bool ShouldUseNarrowTopToolbar(double width, bool clipVisible)
+    {
+        if (width <= 0)
+        {
+            return false;
+        }
+
+        var loadSaveWidth = LoadSaveGroup.DesiredSize.Width;
+        var roundFramesWidth = RoundFramesBox.DesiredSize.Width;
+        var actionButtonsWidth = TopToolbarActionButtons.DesiredSize.Width;
+        if (loadSaveWidth <= 0 || roundFramesWidth <= 0 || actionButtonsWidth <= 0)
+        {
+            // Before the first measure pass completes, keep the single-row layout.
+            return false;
+        }
+
+        var gridSpacing = TopToolbarGrid.ColumnSpacing;
+        var horizontalMargin = TopToolbarGrid.Parent is Grid inner && inner.Parent is Grid outer
+            ? outer.Margin.Left + outer.Margin.Right
+            : 0;
+        var actionsDividerWidth = ActionsDivider.Width + ActionsDivider.Margin.Left + ActionsDivider.Margin.Right;
+        var frameRateDividerWidth = FrameRateDivider.Width + FrameRateDivider.Margin.Left + FrameRateDivider.Margin.Right;
+        var frameRateWidth = FrameRateBox.Width > 0 ? FrameRateBox.Width : FrameRateBox.DesiredSize.Width;
+        var changeFpsWidth = ChangeFpsButton.Width > 0 ? ChangeFpsButton.Width : ChangeFpsButton.DesiredSize.Width;
+        var clipWidth = clipVisible ? MinSingleRowClipWidth : 0;
+
+        var actionsGroupWidth =
+            roundFramesWidth + RoundFramesBox.Margin.Left + RoundFramesBox.Margin.Right
+            + actionsDividerWidth
+            + actionButtonsWidth
+            + (TopToolbarActionsGroup.ColumnSpacing * 2);
+
+        var frameRateGroupWidth =
+            frameRateDividerWidth
+            + frameRateWidth
+            + changeFpsWidth
+            + (TopToolbarFrameRateGroup.ColumnSpacing * 2);
+
+        var requiredSingleRowWidth =
+            horizontalMargin
+            + loadSaveWidth
+            + clipWidth
+            + actionsGroupWidth
+            + frameRateGroupWidth
+            + (gridSpacing * 3);
+
+        var threshold = topToolbarNarrow == true
+            ? requiredSingleRowWidth + TopToolbarHysteresis
+            : requiredSingleRowWidth;
+        return width < threshold;
     }
 
     internal static bool IsNarrowAdvancedOptions(double width) => width <= 860;
@@ -430,55 +481,16 @@ public sealed partial class MainView : UserControl
             return new SessionReplacementResult(SessionReplacementAction.Cancel);
         }
 
-        var dialog = new Window
-        {
-            Title = viewModel.Localizer.GetString("SessionLoss.Title"),
-            Width = 420,
-            MinWidth = 380,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-        var message = new TextBlock
-        {
-            Text = viewModel.Localizer.GetString("SessionLoss.Message"),
-            TextWrapping = TextWrapping.Wrap
-        };
-        var continueButton = new Button
-        {
-            Content = viewModel.Localizer.GetString("SessionLoss.Continue"),
-            MinWidth = 100
-        };
-        var cancelButton = new Button
-        {
-            Content = viewModel.Localizer.GetString("Common.Cancel"),
-            MinWidth = 82
-        };
-        continueButton.Click += (_, _) => dialog.Close(new SessionReplacementResult(SessionReplacementAction.Continue));
-        cancelButton.Click += (_, _) => dialog.Close(new SessionReplacementResult(SessionReplacementAction.Cancel));
-        var content = new Grid
-        {
-            Margin = new Thickness(16),
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
-            Children =
-            {
-                message,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8,
-                    Margin = new Thickness(0, 16, 0, 0),
-                    Children = { continueButton, cancelButton }
-                }
-            }
-        };
-        Grid.SetRow(message, 0);
-        Grid.SetRow(content.Children[1], 1);
-        dialog.Content = content;
-        var confirmed = await dialog.ShowDialog<SessionReplacementResult?>(owner);
+        var dialog = new ConfirmationDialog(new ConfirmationDialogOptions(
+            Title: viewModel.Localizer.GetString("SessionLoss.Title"),
+            Message: viewModel.Localizer.GetString("SessionLoss.Message"),
+            PrimaryText: viewModel.Localizer.GetString("SessionLoss.Continue"),
+            CancelText: viewModel.Localizer.GetString("Common.Cancel")));
+        var choice = await dialog.ShowDialog<ConfirmationDialogChoice>(owner);
         cancellationToken.ThrowIfCancellationRequested();
-        return confirmed ?? new SessionReplacementResult(SessionReplacementAction.Cancel);
+        return choice == ConfirmationDialogChoice.Primary
+            ? new SessionReplacementResult(SessionReplacementAction.Continue)
+            : new SessionReplacementResult(SessionReplacementAction.Cancel);
     }
 
     private async ValueTask<SessionReplacementResult> ConfirmSessionReplacementInViewAsync(
@@ -1141,6 +1153,7 @@ public sealed partial class MainView : UserControl
     private void OnSecondarySurfaceCultureChanged(object? sender, EventArgs args)
     {
         UpdateSecondarySurfaceTitle();
+        Dispatcher.UIThread.Post(() => ApplyTopToolbarLayout(Bounds.Width), DispatcherPriority.Loaded);
     }
 
     private void UpdateSecondarySurface()
@@ -1271,10 +1284,10 @@ public sealed partial class MainView : UserControl
             SetGridPosition(XmlLanguageOptionsGroup, 2, 0);
             SetGridPosition(OrderShiftOptionsGroup, 3, 0);
             SetGridPosition(ExpressionOptionsGroup, 4, 0);
-            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
+            ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto");
             SetGridPosition(ExpressionOptionsLabel, 0, 0);
-            SetGridPosition(ExpressionBox, 1, 1);
-            SetGridPosition(ExpressionActions, 2, 0, 3);
+            SetGridPosition(ExpressionBox, 0, 1);
+            SetGridPosition(ExpressionActions, 1, 0, 3);
             ExpressionBox.MinWidth = 128;
             return;
         }
@@ -1284,27 +1297,15 @@ public sealed partial class MainView : UserControl
         SetGridPosition(ExpressionBox, 0, 1);
         SetGridPosition(ExpressionActions, 0, 2);
         ExpressionBox.MinWidth = 128;
-        if (twoColumn)
-        {
-            AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*");
-            AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
 
-            SetGridPosition(FormatOptionsGroup, 0, 0);
-            SetGridPosition(ChapterNameOptionsGroup, 0, 1);
-            SetGridPosition(XmlLanguageOptionsGroup, 1, 0);
-            SetGridPosition(OrderShiftOptionsGroup, 1, 1);
-            SetGridPosition(ExpressionOptionsGroup, 2, 0, 2);
-            return;
-        }
-
-        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,3*,*");
+        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*,*,*");
         AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
 
         SetGridPosition(FormatOptionsGroup, 0, 0);
-        SetGridPosition(ChapterNameOptionsGroup, 0, 1);
-        SetGridPosition(OrderShiftOptionsGroup, 0, 2);
-        SetGridPosition(XmlLanguageOptionsGroup, 1, 0);
-        SetGridPosition(ExpressionOptionsGroup, 1, 1, 2);
+        SetGridPosition(XmlLanguageOptionsGroup, 0, 1);
+        SetGridPosition(ChapterNameOptionsGroup, 0, 2);
+        SetGridPosition(OrderShiftOptionsGroup, 0, 3);
+        SetGridPosition(ExpressionOptionsGroup, 1, 0, 4);
     }
 
     private static void SetGridPosition(Control control, int row, int column, int columnSpan = 1)

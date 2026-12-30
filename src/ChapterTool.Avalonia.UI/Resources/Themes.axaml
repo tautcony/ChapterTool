@@ -9,63 +9,136 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
-      <Color x:Key="Color.Window">#FFF0F5F9</Color>
-      <Color x:Key="Color.WindowBorder">#FF999999</Color>
-      <Color x:Key="Color.ToolBar">#FFF0F5F9</Color>
-      <Color x:Key="Color.Popup">#FFF4F8FB</Color>
-      <Color x:Key="Color.PopupBorder">White</Color>
-      <Color x:Key="Color.Contents">#FFFAFAFA</Color>
-      <Color x:Key="Color.Border1">#FF898989</Color>
-      <Color x:Key="Color.Border2">#FFCFCFCF</Color>
-      <Color x:Key="Color.FlatButton.Background">#FFF8F8F8</Color>
-      <Color x:Key="Color.FG1">#FF1F1F1F</Color>
-      <Color x:Key="Color.FG2">#FF6F6F6F</Color>
-      <Color x:Key="Color.Hover">#FFD6E9F8</Color>
-      <Color x:Key="Color.Active">#FFCCE4F7</Color>
-      <Color x:Key="Color.Selection">#FFD7E7F3</Color>
+      <Color x:Key="Color.Expression.Variable">#0550ae</Color>
+      <Color x:Key="Color.Expression.Constant">#8250df</Color>
+      <Color x:Key="Color.Expression.Function">#953800</Color>
+      <Color x:Key="Color.Expression.Keyword">#cf222e</Color>
+      <Color x:Key="Color.Expression.Snippet">#6f42c1</Color>
+      <Color x:Key="Color.Expression.String">#0a3069</Color>
+      <Color x:Key="Color.Expression.Operator">#cf222e</Color>
+      <Color x:Key="Color.Expression.Punctuation">#57606a</Color>
+      <Color x:Key="Color.Expression.Number">#116329</Color>
+      <Color x:Key="Color.Expression.Comment">#6e7781</Color>
+      <Color x:Key="Color.Expression.Unknown">#b42318</Color>
+      <Color x:Key="Color.Window">#FFF4F5F8</Color>
+      <Color x:Key="Color.WindowBorder">#FFE2E5EC</Color>
+      <Color x:Key="Color.ToolBar">#FFF8F9FB</Color>
+      <Color x:Key="Color.Popup">#FFFFFFFF</Color>
+      <Color x:Key="Color.PopupBorder">#FFDCE1EA</Color>
+      <Color x:Key="Color.Contents">#FFFFFFFF</Color>
+      <Color x:Key="Color.TableHeader">#FFF7F8FA</Color>
+      <Color x:Key="Color.DisabledBackground">#FFF1F3F7</Color>
+      <Color x:Key="Color.DisabledForeground">#FF8C95A6</Color>
+      <Color x:Key="Color.Border1">#FFDCE1EA</Color>
+      <Color x:Key="Color.Border2">#FFE6E9F0</Color>
+      <Color x:Key="Color.Hairline">#100F172A</Color>
+      <Color x:Key="Color.FlatButton.Background">#FFFFFFFF</Color>
+      <Color x:Key="Color.PillBackground">#FFE8ECF2</Color>
+      <Color x:Key="Color.FG1">#FF111827</Color>
+      <Color x:Key="Color.FG2">#FF5B6472</Color>
+      <Color x:Key="Color.Hover">#0C0F172A</Color>
+      <Color x:Key="Color.Active">#150F172A</Color>
+      <Color x:Key="Color.Selection">#FFDBEAFE</Color>
+      <Color x:Key="Color.Accent">#FF2563EB</Color>
+      <Color x:Key="Color.AccentHover">#FF1D4ED8</Color>
+      <Color x:Key="Color.AccentPressed">#FF1E40AF</Color>
+      <Color x:Key="Color.AccentForeground">#FFFFFFFF</Color>
+      <Color x:Key="Color.Success">#FF16A34A</Color>
+      <Color x:Key="Color.Warning">#FFD97706</Color>
+      <Color x:Key="Color.WarningSurface">#FFFFFBEB</Color>
+      <Color x:Key="Color.WarningBorder">#FFFDE68A</Color>
+      <Color x:Key="Color.Danger">#FFB42318</Color>
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
-      <Color x:Key="Color.Window">#FF252525</Color>
-      <Color x:Key="Color.WindowBorder">#FF606060</Color>
-      <Color x:Key="Color.ToolBar">#FF2F2F2F</Color>
-      <Color x:Key="Color.Popup">#FF2B2B2B</Color>
-      <Color x:Key="Color.PopupBorder">#FF393939</Color>
-      <Color x:Key="Color.Contents">#FF1C1C1C</Color>
-      <Color x:Key="Color.Border1">#FF7C7C7C</Color>
-      <Color x:Key="Color.Border2">#FF404040</Color>
-      <Color x:Key="Color.FlatButton.Background">#FF303030</Color>
-      <Color x:Key="Color.FG1">#FFDFDFDF</Color>
-      <Color x:Key="Color.FG2">#FF9F9F9F</Color>
-      <Color x:Key="Color.Hover">#FF333333</Color>
-      <Color x:Key="Color.Active">#FF3A3A3A</Color>
-      <Color x:Key="Color.Selection">#FF3A3A3A</Color>
+      <Color x:Key="Color.Expression.Variable">#79C0FF</Color>
+      <Color x:Key="Color.Expression.Constant">#D2A8FF</Color>
+      <Color x:Key="Color.Expression.Function">#FFA657</Color>
+      <Color x:Key="Color.Expression.Keyword">#FF7B72</Color>
+      <Color x:Key="Color.Expression.Snippet">#D2A8FF</Color>
+      <Color x:Key="Color.Expression.String">#A5D6FF</Color>
+      <Color x:Key="Color.Expression.Operator">#FF7B72</Color>
+      <Color x:Key="Color.Expression.Punctuation">#C9D1D9</Color>
+      <Color x:Key="Color.Expression.Number">#7EE787</Color>
+      <Color x:Key="Color.Expression.Comment">#A4AFBC</Color>
+      <Color x:Key="Color.Expression.Unknown">#FFA198</Color>
+      <Color x:Key="Color.Window">#FF0E1116</Color>
+      <Color x:Key="Color.WindowBorder">#FF252A36</Color>
+      <Color x:Key="Color.ToolBar">#FF161A22</Color>
+      <Color x:Key="Color.Popup">#FF1B202A</Color>
+      <Color x:Key="Color.PopupBorder">#FF2B3140</Color>
+      <Color x:Key="Color.Contents">#FF151921</Color>
+      <Color x:Key="Color.TableHeader">#FF1A1F29</Color>
+      <Color x:Key="Color.DisabledBackground">#FF1D222D</Color>
+      <Color x:Key="Color.DisabledForeground">#FF667085</Color>
+      <Color x:Key="Color.Border1">#FF2B3140</Color>
+      <Color x:Key="Color.Border2">#FF232836</Color>
+      <Color x:Key="Color.Hairline">#16FFFFFF</Color>
+      <Color x:Key="Color.FlatButton.Background">#FF1C212C</Color>
+      <Color x:Key="Color.PillBackground">#FF232936</Color>
+      <Color x:Key="Color.FG1">#FFE6E9EF</Color>
+      <Color x:Key="Color.FG2">#FF8B94A7</Color>
+      <Color x:Key="Color.Hover">#14FFFFFF</Color>
+      <Color x:Key="Color.Active">#20FFFFFF</Color>
+      <Color x:Key="Color.Selection">#FF1E3A5F</Color>
+      <Color x:Key="Color.Accent">#FF3B82F6</Color>
+      <Color x:Key="Color.AccentHover">#FF60A5FA</Color>
+      <Color x:Key="Color.AccentPressed">#FF2563EB</Color>
+      <Color x:Key="Color.AccentForeground">#FFFFFFFF</Color>
+      <Color x:Key="Color.Success">#FF22C55E</Color>
+      <Color x:Key="Color.Warning">#FFFBBF24</Color>
+      <Color x:Key="Color.WarningSurface">#FF241D10</Color>
+      <Color x:Key="Color.WarningBorder">#FF6B4E16</Color>
+      <Color x:Key="Color.Danger">#FFF87171</Color>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
   <SolidColorBrush x:Key="Brush.Window" Color="{DynamicResource Color.Window}"/>
   <SolidColorBrush x:Key="Brush.WindowBorder" Color="{DynamicResource Color.WindowBorder}"/>
   <SolidColorBrush x:Key="Brush.ToolBar" Color="{DynamicResource Color.ToolBar}"/>
-  <SolidColorBrush x:Key="Brush.StatusBar" Color="{DynamicResource Color.Contents}"/>
+  <SolidColorBrush x:Key="Brush.StatusBar" Color="{DynamicResource Color.Window}"/>
   <SolidColorBrush x:Key="Brush.Popup" Color="{DynamicResource Color.Popup}"/>
   <SolidColorBrush x:Key="Brush.PopupBorder" Color="{DynamicResource Color.PopupBorder}"/>
   <SolidColorBrush x:Key="Brush.Contents" Color="{DynamicResource Color.Contents}"/>
+  <SolidColorBrush x:Key="Brush.TableHeader" Color="{DynamicResource Color.TableHeader}"/>
+  <SolidColorBrush x:Key="Brush.DisabledBackground" Color="{DynamicResource Color.DisabledBackground}"/>
+  <SolidColorBrush x:Key="Brush.DisabledForeground" Color="{DynamicResource Color.DisabledForeground}"/>
   <SolidColorBrush x:Key="Brush.Border1" Color="{DynamicResource Color.Border1}"/>
   <SolidColorBrush x:Key="Brush.Border2" Color="{DynamicResource Color.Border2}"/>
+  <SolidColorBrush x:Key="Brush.Hairline" Color="{DynamicResource Color.Hairline}"/>
   <SolidColorBrush x:Key="Brush.FlatButton.Background" Color="{DynamicResource Color.FlatButton.Background}"/>
+  <SolidColorBrush x:Key="Brush.PillBackground" Color="{DynamicResource Color.PillBackground}"/>
   <SolidColorBrush x:Key="Brush.FG1" Color="{DynamicResource Color.FG1}"/>
   <SolidColorBrush x:Key="Brush.FG2" Color="{DynamicResource Color.FG2}"/>
-  <SolidColorBrush x:Key="Brush.Accent" Color="{DynamicResource SystemAccentColor}"/>
-  <SolidColorBrush x:Key="Brush.AccentHovered" Color="{DynamicResource SystemListLowColor}"/>
+  <SolidColorBrush x:Key="Brush.Accent" Color="{DynamicResource Color.Accent}"/>
+  <SolidColorBrush x:Key="Brush.AccentHover" Color="{DynamicResource Color.AccentHover}"/>
+  <SolidColorBrush x:Key="Brush.AccentPressed" Color="{DynamicResource Color.AccentPressed}"/>
+  <SolidColorBrush x:Key="Brush.AccentForeground" Color="{DynamicResource Color.AccentForeground}"/>
+  <SolidColorBrush x:Key="Brush.AccentHovered" Color="{DynamicResource Color.Hover}"/>
   <SolidColorBrush x:Key="Brush.Hover" Color="{DynamicResource Color.Hover}"/>
   <SolidColorBrush x:Key="Brush.Active" Color="{DynamicResource Color.Active}"/>
   <SolidColorBrush x:Key="Brush.Selection" Color="{DynamicResource Color.Selection}"/>
+  <SolidColorBrush x:Key="Brush.Success" Color="{DynamicResource Color.Success}"/>
+  <SolidColorBrush x:Key="Brush.Warning" Color="{DynamicResource Color.Warning}"/>
+  <SolidColorBrush x:Key="Brush.WarningSurface" Color="{DynamicResource Color.WarningSurface}"/>
+  <SolidColorBrush x:Key="Brush.WarningBorder" Color="{DynamicResource Color.WarningBorder}"/>
+  <SolidColorBrush x:Key="Brush.Danger" Color="{DynamicResource Color.Danger}"/>
+
+  <CornerRadius x:Key="Radius.Island">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
 
   <!-- Fluent state-resource overrides: route pointer-over and pressed states of
        Fluent-templated controls (SplitButton, plain Button/RepeatButton) through
        the shared hover/active palette so every button states match. -->
   <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{DynamicResource Color.Hover}"/>
   <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{DynamicResource Color.Active}"/>
+  <SolidColorBrush x:Key="AccentButtonBackground" Color="{DynamicResource Color.Accent}"/>
+  <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="{DynamicResource Color.AccentHover}"/>
+  <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="{DynamicResource Color.AccentPressed}"/>
+  <SolidColorBrush x:Key="AccentButtonForeground" Color="{DynamicResource Color.AccentForeground}"/>
+  <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{DynamicResource Color.AccentForeground}"/>
+  <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{DynamicResource Color.AccentForeground}"/>
   <SolidColorBrush x:Key="SplitButtonBackground" Color="{DynamicResource Color.FlatButton.Background}"/>
   <SolidColorBrush x:Key="SplitButtonBackgroundPointerOver" Color="{DynamicResource Color.Hover}"/>
   <SolidColorBrush x:Key="SplitButtonBackgroundPressed" Color="{DynamicResource Color.Active}"/>

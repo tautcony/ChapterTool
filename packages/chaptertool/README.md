@@ -122,12 +122,12 @@ Run the following command from this directory:
 npm run build
 ```
 
-The build requires the .NET 10 SDK. Run `npm run doctor` to inspect the active SDK and the optional WebAssembly build tools.
+The build requires the .NET 11 SDK. Run `npm run doctor` to inspect the active SDK and the optional WebAssembly build tools.
 
-The build uses `wasm-tools` when it is installed. The build prints a warning and continues with the standard runtime when the workload is not installed. Install the workload with this command:
+The build uses `wasm-tools-net10` when it is installed. The build prints a warning and continues with the standard runtime when the workload is not installed. Install the workload with this command:
 
 ```bash
-dotnet workload install wasm-tools
+dotnet workload install wasm-tools-net10
 ```
 
 The build writes the distributable package to `dist/`.

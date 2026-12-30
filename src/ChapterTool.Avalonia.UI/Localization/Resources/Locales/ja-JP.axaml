@@ -218,6 +218,8 @@
   <x:String x:Key="Main.SplitByBoundaries" xml:space="preserve">境界で分割</x:String>
   <x:String x:Key="Menu.SplitByBoundaries" xml:space="preserve">境界で分割</x:String>
   <x:String x:Key="Main.CreateZones" xml:space="preserve">Zones を生成</x:String>
+  <x:String x:Key="Main.EmptyGuidance" xml:space="preserve">チャプターが読み込まれていません</x:String>
+  <x:String x:Key="Main.EmptyGuidanceHint" xml:space="preserve">「読み込み」をクリックするか、ファイルをここへドロップしてください</x:String>
   <x:String x:Key="Main.ForwardTranslation" xml:space="preserve">フレームを前へ移動</x:String>
   <x:String x:Key="Main.Insert" xml:space="preserve">挿入</x:String>
   <x:String x:Key="Main.KeepOriginalName" xml:space="preserve">元の名前を保持</x:String>

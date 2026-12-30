@@ -4,6 +4,7 @@ using ChapterTool.Contracts.Shortcuts;
 
 namespace ChapterTool.Contracts.Configuration;
 
+/// <summary>Provides JSON metadata for reading and writing ChapterTool settings.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = false)]
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(FontSettings))]

@@ -56,14 +56,14 @@ The script does not regenerate translations. Browser reports use `artifacts/wasm
 
 ### Prerequisites
 
-The full local gate requires Python 3.9+, .NET SDK 10.x, Node.js 22.x, uv, PowerShell 7, ffmpeg, and mkvtoolnix. These tools must be on `PATH`. Selected stages require only their own tools. Infrastructure and Avalonia service tests require real media tools.
+The full local gate requires Python 3.9+, .NET SDK 11.x, Node.js 22.x, uv, PowerShell 7, ffmpeg, and mkvtoolnix. These tools must be on `PATH`. Selected stages require only their own tools. Infrastructure and Avalonia service tests require real media tools.
 
 On Windows, the script also finds MKVToolNix under `ProgramFiles`, `ProgramFiles(x86)`, and `LOCALAPPDATA`. It changes only the child-process `PATH`. Linux cross-publishing on Windows requires Git Bash. DMG creation requires macOS.
 
 The full solution and Node package builds require the native WASM workload:
 
 ```powershell
-dotnet workload install wasm-tools
+dotnet workload install wasm-tools-net10
 ```
 
 Isolated .NET test projects and browser publishing do not require this workload. The Python sync uses `--locked --no-build --no-install-project`. Linux browser checks may use `--install-browser-deps` to install system packages. Missing tools fail the selected check.
@@ -97,7 +97,7 @@ python scripts/ci/run.py --stage pack-desktop --runtime win-x64
 
 ### CI scheduling
 
-`.NET 10 CI` starts for every push and pull request. It also supports a weekly schedule and manual dispatch. The planning job reads `ChapterTool.slnx` and project references. It maps changed paths to test and host consumers. Shared Core fixtures also select the browser and Node consumers. Renames include both paths. Unknown inputs, CI scripts, and shared build configuration select all checks.
+`.NET 11 CI` starts for every push and pull request. It also supports a weekly schedule and manual dispatch. The planning job reads `ChapterTool.slnx` and project references. It maps changed paths to test and host consumers. Shared Core fixtures also select the browser and Node consumers. Renames include both paths. Unknown inputs, CI scripts, and shared build configuration select all checks.
 
 | Event or change | Checks |
 | --- | --- |
@@ -121,7 +121,7 @@ The NuGet job builds and packs both packages with the same tag version. It insta
 
 The NuGet and npm publishers resolve a successful tag push for the exact checked-out SHA. They download its artifacts. They do not rebuild packages. GitHub Release downloads only the six named distribution artifacts. Browser reports and test diagnostics are not release attachments.
 
-Pages deployment runs after `CI ready` on `master` pushes and manual CI runs. The browser job builds the Core API site, adds it under `/docs/` beside the WASM app, and uploads the same `wasm-prepared-site` tested by the browser jobs. To deploy manually, dispatch `.NET 10 CI` on `master`.
+Pages deployment runs after `CI ready` on `master` pushes and manual CI runs. The browser job builds the Core API site, adds it under `/docs/` beside the WASM app, and uploads the same `wasm-prepared-site` tested by the browser jobs. To deploy manually, dispatch `.NET 11 CI` on `master`.
 
 ### Layout verification and platform limits
 

@@ -4,9 +4,9 @@ using ChapterTool.Core.Models;
 
 namespace ChapterTool.CommandLine.Cli;
 
-/// <summary>
+/// <content>
 /// Command-line convert workflow for projection and export.
-/// </summary>
+/// </content>
 public sealed partial class ChapterToolCliApplication
 {
     public async Task<int> ConvertAsync(CliConvertRequest request, CancellationToken cancellationToken)

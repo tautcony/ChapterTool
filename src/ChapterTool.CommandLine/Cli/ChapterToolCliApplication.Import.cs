@@ -3,9 +3,9 @@ using ChapterTool.Core.Importing;
 
 namespace ChapterTool.CommandLine.Cli;
 
-/// <summary>
+/// <content>
 /// Command-line import helpers shared by inspect and convert.
-/// </summary>
+/// </content>
 public sealed partial class ChapterToolCliApplication
 {
     private async Task<CliImportExecution> ImportAsync(string inputPath, CancellationToken cancellationToken)

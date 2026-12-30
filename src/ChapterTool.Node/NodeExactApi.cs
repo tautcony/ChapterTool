@@ -11,7 +11,7 @@ using ChapterTool.Core.Transform;
 
 namespace ChapterTool.Node;
 
-/// <summary>Exposes exact frame-rate operations to the Node.js host.</summary>
+/// <content>Exposes exact frame-rate operations to the Node.js host.</content>
 public static partial class NodeApi
 {
     [JSExport]

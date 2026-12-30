@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 
 namespace ChapterTool.Wasm.Services;
 
+/// <summary>Connects the WebAssembly host to JavaScript browser services.</summary>
 [SupportedOSPlatform("browser")]
 internal sealed partial class BrowserInterop : IBrowserInterop
 {

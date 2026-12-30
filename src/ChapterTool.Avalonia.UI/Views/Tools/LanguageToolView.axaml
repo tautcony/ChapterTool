@@ -4,20 +4,22 @@
              x:Class="ChapterTool.Avalonia.UI.Views.Tools.LanguageToolView"
              x:DataType="tools:LanguageToolViewModel"
              x:CompileBindings="True">
-  <Grid RowDefinitions="*,Auto">
-    <Grid Grid.Row="0" Margin="16" ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Top">
-      <TextBlock Grid.Column="0" Classes="toolLabel" Text="{DynamicResource Tool.Language.Title}" />
-      <ComboBox Grid.Column="1"
-                MinWidth="220"
-                ItemsSource="{Binding Languages}"
-                SelectedIndex="{Binding SelectedLanguageIndex}">
-        <ComboBox.ItemTemplate>
-          <DataTemplate DataType="tools:LanguageOptionViewModel">
-            <TextBlock Text="{Binding DisplayName}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
-    </Grid>
+  <Grid RowDefinitions="*,Auto" Background="{DynamicResource Brush.Window}">
+    <Border Grid.Row="0" Classes="island" Margin="12,10,12,10" Padding="14,12">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Top">
+        <TextBlock Grid.Column="0" Classes="toolLabel" Text="{DynamicResource Tool.Language.Title}" />
+        <ComboBox Grid.Column="1"
+                  MinWidth="220"
+                  ItemsSource="{Binding Languages}"
+                  SelectedIndex="{Binding SelectedLanguageIndex}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate DataType="tools:LanguageOptionViewModel">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+    </Border>
     <Border Grid.Row="1" Classes="toolFooter">
       <Button Classes="flat primary"
               MinWidth="88"

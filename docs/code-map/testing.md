@@ -102,7 +102,7 @@ Use `packages/chaptertool/test/chaptertool.test.ts` when you change the Node.js 
 
 `tests/ChapterTool.Core.Tests/Session/ExpressionPreviewProjectorTests.cs` verifies typed candidate comparison, chapter and property effects, track scope, frame bases, and complete document equality. Browser E2E verifies preview freshness, exact-candidate commit, visible status, and undo/redo.
 
-The `.NET 10 CI` workflow builds `dist/` once in the Node.js job. That job runs `npm run typecheck` and `npm run test:built` against this output. It then runs `npm run pack:verify` without lifecycle scripts. The pack check installs the generated tarball into a temporary consumer and calls `ChapterTool.import`. The `Publish to npm` workflow uses npm Trusted Publishing after a successful version tag run. Configure the GitHub Actions trusted publisher for this workflow and the `npm` environment on npmjs.com.
+The `.NET 11 CI` workflow builds `dist/` once in the Node.js job. That job runs `npm run typecheck` and `npm run test:built` against this output. It then runs `npm run pack:verify` without lifecycle scripts. The pack check installs the generated tarball into a temporary consumer and calls `ChapterTool.import`. The `Publish to npm` workflow uses npm Trusted Publishing after a successful version tag run. Configure the GitHub Actions trusted publisher for this workflow and the `npm` environment on npmjs.com.
 
 High-signal test files:
 
@@ -349,6 +349,6 @@ Coverage entry point:
 - `.github/workflows/dotnet-ci.yml` packs `ChapterTool.Core` and `ChapterTool` in the independent NuGet job. It uploads the packages as `ChapterTool-Core-nuget` and `ChapterTool-Cli-nuget`. Each `pack-dotnet` runtime matrix job uploads one `ChapterTool-Avalonia-<runtime>` artifact.
 - The Avalonia publish scripts omit symbols, documentation files, and development diagnostics. They reject duplicate top-level assemblies in single-file output. The `pack-dotnet` jobs run this validation before artifact upload.
 - `.github/workflows/nuget-publish.yml` downloads and publishes the tested tag packages. CI builds both packages with the same tag version and verifies installed consumers.
-- `.github/workflows/release.yml` creates the GitHub Release after a successful `.NET 10 CI` push to a version tag. It publishes only the named distribution artifacts from that CI run. A manual `workflow_dispatch` may select a tag that already has a successful CI run.
+- `.github/workflows/release.yml` creates the GitHub Release after a successful `.NET 11 CI` push to a version tag. It publishes only the named distribution artifacts from that CI run. A manual `workflow_dispatch` may select a tag that already has a successful CI run.
 - Use `src/ChapterTool.CommandLine/README.md` for the NuGet Tool installation and external-tool requirements.
 - The legacy Windows NSIS installer inputs are retired. Future installer work should consume the `src/ChapterTool.Avalonia` publish output and derive version metadata from `Directory.Build.props`.

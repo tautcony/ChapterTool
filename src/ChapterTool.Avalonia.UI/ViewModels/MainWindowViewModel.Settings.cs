@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Contains settings loading behavior for the main window.</summary>
+/// <content>Contains settings loading behavior for the main window.</content>
 public sealed partial class MainWindowViewModel
 {
     public async ValueTask LoadSettingsAsync(CancellationToken cancellationToken)

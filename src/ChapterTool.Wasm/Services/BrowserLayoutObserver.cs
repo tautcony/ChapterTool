@@ -14,6 +14,7 @@ using ChapterTool.Avalonia.UI.Views.Controls;
 
 namespace ChapterTool.Wasm.Services;
 
+/// <summary>Captures control bounds and interaction state for browser layout tests.</summary>
 public static partial class BrowserLayoutObserver
 {
     private const int MaximumVisualNodes = 4096;
@@ -523,6 +524,7 @@ public static partial class BrowserLayoutObserver
 
     private sealed record LayoutRect(double X, double Y, double Width, double Height);
 
+    /// <summary>Provides JSON metadata for browser layout snapshots.</summary>
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
     [JsonSerializable(typeof(LayoutSnapshot))]
     private partial class LayoutJsonContext : JsonSerializerContext;

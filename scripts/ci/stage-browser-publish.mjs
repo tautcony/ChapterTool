@@ -45,4 +45,8 @@ if (!loaderMeta.test(html)) {
   throw new Error(`The published entry point has no .NET loader slot: ${stagedIndex}`);
 }
 await writeFile(stagedIndex, html.replace(loaderMeta, `$1${dotnetLoader.AssetFile}$2`), "utf8");
+// The SDK compressed the entry point before loader and font manifest substitution.
+for (const suffix of [".br", ".gz"]) {
+  await rm(stagedIndex + suffix, { force: true });
+}
 console.log(`Staged Avalonia browser output from ${source} to ${destination}`);

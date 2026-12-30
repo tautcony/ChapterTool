@@ -513,9 +513,9 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
     <Setter Property="FontStyle" Value="Italic"/>
   </Style>
   <Style Selector="TextBox">
-    <Setter Property="CornerRadius" Value="0"/>
-    <Setter Property="Padding" Value="4,0"/>
-    <Setter Property="MinHeight" Value="16"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="MinHeight" Value="32"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
@@ -608,7 +608,7 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
     <Setter Property="Background" Value="{DynamicResource Brush.Contents}"/>
-    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="CornerRadius" Value="6"/>
     <Setter Property="Padding" Value="0"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -622,6 +622,7 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
                 CornerRadius="{TemplateBinding CornerRadius}">
           <ContentPresenter x:Name="PART_ContentPresenter"
                             Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}"
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -631,29 +632,112 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Button.icon_button:pointerover, RepeatButton.icon_button:pointerover">
+  <Style Selector="Button.icon_button:pointerover /template/ Border#PART_Border, RepeatButton.icon_button:pointerover /template/ Border#PART_Border">
     <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
   </Style>
-  <Style Selector="Button.icon_button:pressed, RepeatButton.icon_button:pressed">
+  <Style Selector="Button.icon_button:pointerover /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.icon_button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.icon_button:pressed /template/ Border#PART_Border, RepeatButton.icon_button:pressed /template/ Border#PART_Border">
     <Setter Property="Background" Value="{DynamicResource Brush.Active}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
   </Style>
+  <Style Selector="Button.icon_button:pressed /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.icon_button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
   <Style Selector="Button.icon_button:disabled, RepeatButton.icon_button:disabled">
-    <Setter Property="Opacity" Value="0.55"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
+    <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
+    <Setter Property="Opacity" Value="0.65"/>
+  </Style>
+  <Style Selector="Button.icon_button:disabled /template/ Border#PART_Border, RepeatButton.icon_button:disabled /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
+  </Style>
+  <Style Selector="Button.icon_button:disabled /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.icon_button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.icon_button:disabled i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
   </Style>
   <Style Selector="Button.icon_button:disabled Path">
-    <Setter Property="Fill" Value="{DynamicResource Brush.FG2}"/>
+    <Setter Property="Fill" Value="{DynamicResource Brush.DisabledForeground}"/>
+  </Style>
+
+  <Style Selector="Button.ghost">
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ghost i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}"/>
+  </Style>
+  <Style Selector="Button.ghost:pointerover /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
+  </Style>
+  <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}"/>
+  </Style>
+  <Style Selector="Button.ghost:pointerover i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}"/>
+  </Style>
+  <Style Selector="Button.ghost:pressed /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.Active}"/>
+  </Style>
+  <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}"/>
+  </Style>
+  <Style Selector="Button.ghost:disabled">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Opacity" Value="0.38"/>
+  </Style>
+  <Style Selector="Button.ghost:disabled /template/ Border#PART_Border">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
   </Style>
 
   <Style Selector="Button.flat">
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
-    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="TextBlock.TextAlignment" Value="Center"/>
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}"/>
     <Setter Property="Background" Value="{DynamicResource Brush.FlatButton.Background}"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="Padding" Value="14,0"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template">
       <ControlTemplate>
@@ -681,29 +765,53 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
   <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent"/>
   </Style>
+  <Style Selector="Button.flat:pressed /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.Active}"/>
+  </Style>
+  <Style Selector="Button.flat:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
   <Style Selector="Button.flat:disabled">
-    <Setter Property="Background" Value="{DynamicResource Brush.FlatButton.Background}"/>
+    <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
+  </Style>
+  <Style Selector="Button.flat:disabled /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
   </Style>
   <Style Selector="Button.flat:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
   </Style>
   <Style Selector="Button.flat.primary">
     <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentButtonBorderBrush}"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.flat.primary i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}"/>
   </Style>
   <Style Selector="Button.flat.primary:pointerover /template/ Border#PART_Border">
     <Setter Property="Background" Value="{DynamicResource AccentButtonBackgroundPointerOver}"/>
+  </Style>
+  <Style Selector="Button.flat.primary:pressed /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource AccentButtonBackgroundPressed}"/>
   </Style>
   <Style Selector="Button.flat.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}"/>
     <Setter Property="Background" Value="Transparent"/>
   </Style>
-  <Style Selector="Button.flat.primary:disabled">
-    <Setter Property="Opacity" Value=".65"/>
+  <Style Selector="Button.flat.primary:disabled /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
   </Style>
   <Style Selector="Button.flat.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
+  </Style>
+  <Style Selector="Button.flat.primary:disabled i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
   </Style>
   <Style Selector="Button.flat.primary ToolTip TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}"/>
@@ -990,24 +1098,27 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
 
     <Setter Property="MinHeight" Value="32"/>
     <Setter Property="Height" Value="32"/>
+    <Setter Property="Padding" Value="10,0,0,0"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}"/>
     <Setter Property="Background" Value="{DynamicResource Brush.Contents}"/>
-    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="CornerRadius" Value="6"/>
 
     <Style Selector="^:pointerover /template/ Border#Background">
       <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
       <Setter Property="Background" Value="{DynamicResource Brush.Contents}"/>
     </Style>
     <Style Selector="^:disabled">
-      <Setter Property="Opacity" Value=".6"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledForeground}"/>
     </Style>
     <Style Selector="^:disabled /template/ Border#Background">
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}"/>
     </Style>
   </Style>
   <Style Selector="ComboBoxItem">
-    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="CornerRadius" Value="6"/>
   </Style>
 
   <Style Selector="CheckBox">
@@ -1366,15 +1477,15 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
     <Setter Property="MinWidth" Value="96"/>
     <!-- The Fluent template forwards Padding to PART_TextBox; a style setter on
          PART_TextBox itself loses to that template binding. -->
-    <Setter Property="Padding" Value="8,0"/>
-    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="Padding" Value="10,0"/>
+    <Setter Property="CornerRadius" Value="6"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
 
     <Style Selector="^ /template/ ButtonSpinner#PART_Spinner">
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="MinWidth" Value="0"/>
       <Setter Property="VerticalAlignment" Value="Stretch"/>
-      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="CornerRadius" Value="6"/>
 
       <!-- Replaces the Fluent ButtonSpinner template: it hardcodes MinWidth=34 on
            the spin buttons (Template priority, not overridable by styles), which
@@ -1404,7 +1515,7 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
                                 VerticalAlignment="Stretch"
                                 VerticalContentAlignment="Center"
                                 Foreground="{TemplateBinding Foreground}">
-                    <PathIcon Width="12" Height="6" Data="{StaticResource ChapterTool.SpinnerIncreaseIcon}"/>
+                    <PathIcon Width="10" Height="5" Data="{StaticResource ChapterTool.SpinnerIncreaseIcon}"/>
                   </RepeatButton>
                   <RepeatButton Name="PART_DecreaseButton"
                                 Theme="{StaticResource ChapterTool.SpinnerRepeatButton}"
@@ -1413,11 +1524,11 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1,0,0,0"
                                 Padding="0"
-                                CornerRadius="0,2,2,0"
+                                CornerRadius="0,5,5,0"
                                 VerticalAlignment="Stretch"
                                 VerticalContentAlignment="Center"
                                 Foreground="{TemplateBinding Foreground}">
-                    <PathIcon Width="12" Height="6" Data="{StaticResource ChapterTool.SpinnerDecreaseIcon}"/>
+                    <PathIcon Width="10" Height="5" Data="{StaticResource ChapterTool.SpinnerDecreaseIcon}"/>
                   </RepeatButton>
                 </StackPanel>
                 <ContentPresenter Name="PART_ContentPresenter"
@@ -1543,15 +1654,23 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
 
   <Style Selector="Grid.toolToolbar">
     <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Background" Value="{DynamicResource Brush.ToolBar}" />
+    <Setter Property="Background" Value="Transparent" />
   </Style>
 
   <Style Selector="Border.toolFooter">
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="Padding" Value="8" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Background" Value="{DynamicResource Brush.StatusBar}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Hairline}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+
+  <Style Selector="Border.subCard">
     <Setter Property="Background" Value="{DynamicResource Brush.ToolBar}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}" />
-    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    <Setter Property="Padding" Value="10,8" />
   </Style>
 
   <Style Selector="TextBlock.toolTitle">
@@ -1562,18 +1681,27 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
 
   <Style Selector="TextBlock.toolLabel">
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <Style Selector="TextBlock.toolStatus">
+    <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.hint">
+    <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <Style Selector="TextBlock.optionLabel">
-    <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" />
-    <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Default}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
+    <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="MinHeight" Value="14" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextWrapping" Value="Wrap" />
@@ -1621,12 +1749,14 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
        control do not reach the inner PART buttons. -->
   <Style Selector="SplitButton.flat">
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}" />
-    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" />
     <Setter Property="Background" Value="{DynamicResource Brush.FlatButton.Background}" />
-    <Setter Property="MinWidth" Value="96" />
-    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinWidth" Value="92" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Height" Value="32" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>

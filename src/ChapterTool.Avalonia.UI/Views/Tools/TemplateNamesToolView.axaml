@@ -4,14 +4,16 @@
              x:Class="ChapterTool.Avalonia.UI.Views.Tools.TemplateNamesToolView"
              x:DataType="tools:TemplateNamesToolViewModel"
              x:CompileBindings="True">
-  <Grid RowDefinitions="*,Auto">
-    <Grid Grid.Row="0" Margin="16" RowDefinitions="Auto,*" RowSpacing="10">
-    <CheckBox Grid.Row="0"
-              VerticalAlignment="Top"
-              Content="{DynamicResource Tool.TemplateNames.UseStandard}"
-              IsChecked="{Binding UseTemplateNames}" />
-    <TextBlock Grid.Row="1" Text="{Binding StatusText}" TextWrapping="Wrap" />
-    </Grid>
+  <Grid RowDefinitions="*,Auto" Background="{DynamicResource Brush.Window}">
+    <Border Grid.Row="0" Classes="island" Margin="12,10,12,10" Padding="14,12">
+      <Grid RowDefinitions="Auto,*" RowSpacing="10">
+        <CheckBox Grid.Row="0"
+                  VerticalAlignment="Top"
+                  Content="{DynamicResource Tool.TemplateNames.UseStandard}"
+                  IsChecked="{Binding UseTemplateNames}" />
+        <TextBlock Grid.Row="1" Text="{Binding StatusText}" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
     <Border Grid.Row="1" Classes="toolFooter">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Classes="flat"

@@ -3,7 +3,7 @@ name: Publish to NuGet
 on:
   workflow_run:
     workflows:
-      - .NET 10 CI
+      - .NET 11 CI
     types:
       - completed
   workflow_dispatch:
@@ -62,10 +62,10 @@ jobs:
           path: artifacts/cli-nuget
       - name: Verify release package versions
         run: python3 scripts/ci/verify-nuget.py --metadata-only --expected-version "${RELEASE_TAG#v}"
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: NuGet login (OIDC)
         id: login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0

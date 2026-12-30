@@ -4,9 +4,9 @@ using ChapterTool.Core.Models;
 
 namespace ChapterTool.CommandLine.Cli;
 
-/// <summary>
+/// <content>
 /// Command-line inspect workflow for listing import groups and diagnostics.
-/// </summary>
+/// </content>
 public sealed partial class ChapterToolCliApplication
 {
     public async Task<int> InspectAsync(CliInspectRequest request, CancellationToken cancellationToken)

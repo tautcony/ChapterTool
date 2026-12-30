@@ -7,17 +7,17 @@ describe("build environment reporting", () => {
     vi.restoreAllMocks();
   });
 
-  it("reports guidance when wasm-tools is missing", () => {
+  it("reports guidance when wasm-tools-net10 is missing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     reportBuildEnvironment({
-      sdkVersion: "10.0.300",
+      sdkVersion: "11.0.101",
       hasWasmTools: false,
       workloadCheckError: undefined,
     });
 
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn.mock.calls[0][0]).toMatch(/unoptimized WASM runtime/);
-    expect(warn.mock.calls[1][0]).toBe("Install it with: dotnet workload install wasm-tools");
+    expect(warn.mock.calls[1][0]).toBe("Install it with: dotnet workload install wasm-tools-net10");
   });
 });

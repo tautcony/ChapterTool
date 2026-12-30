@@ -3,7 +3,7 @@
   <ResourceDictionary.MergedDictionaries>
     <ResourceInclude Source="avares://ChapterTool.Avalonia.UI/Resources/Themes.axaml" />
   </ResourceDictionary.MergedDictionaries>
-  <FontFamily x:Key="ChapterTool.UiFontFamily">sans-serif</FontFamily>
+  <FontFamily x:Key="ChapterTool.UiFontFamily">Inter, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei UI, sans-serif</FontFamily>
   <FontFamily x:Key="ChapterTool.MonospaceFontFamily">monospace</FontFamily>
   <FontFamily x:Key="ChapterTool.ShortcutFontFamily">monospace</FontFamily>
   <x:Double x:Key="ChapterTool.FontSize.Small">12</x:Double>
@@ -16,15 +16,15 @@
   <SolidColorBrush x:Key="ChapterTool.LogInformationBrush" Color="#0067C0" />
   <SolidColorBrush x:Key="ChapterTool.LogWarningBrush" Color="#A15C00" />
   <SolidColorBrush x:Key="ChapterTool.LogErrorBrush" Color="#B42318" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.VariableBrush" Color="#0550ae" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.ConstantBrush" Color="#8250df" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.FunctionBrush" Color="#953800" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.KeywordBrush" Color="#cf222e" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.SnippetBrush" Color="#6f42c1" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.StringBrush" Color="#0a3069" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.OperatorBrush" Color="#cf222e" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.PunctuationBrush" Color="#57606a" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.NumberBrush" Color="#116329" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.CommentBrush" Color="#6e7781" />
-  <SolidColorBrush x:Key="ChapterTool.Expression.UnknownBrush" Color="#b42318" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.VariableBrush" Color="{DynamicResource Color.Expression.Variable}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.ConstantBrush" Color="{DynamicResource Color.Expression.Constant}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.FunctionBrush" Color="{DynamicResource Color.Expression.Function}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.KeywordBrush" Color="{DynamicResource Color.Expression.Keyword}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.SnippetBrush" Color="{DynamicResource Color.Expression.Snippet}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.StringBrush" Color="{DynamicResource Color.Expression.String}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.OperatorBrush" Color="{DynamicResource Color.Expression.Operator}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.PunctuationBrush" Color="{DynamicResource Color.Expression.Punctuation}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.NumberBrush" Color="{DynamicResource Color.Expression.Number}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.CommentBrush" Color="{DynamicResource Color.Expression.Comment}" />
+  <SolidColorBrush x:Key="ChapterTool.Expression.UnknownBrush" Color="{DynamicResource Color.Expression.Unknown}" />
 </ResourceDictionary>

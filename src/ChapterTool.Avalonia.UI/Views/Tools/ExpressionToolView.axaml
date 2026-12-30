@@ -10,24 +10,40 @@
              KeyDown="OnKeyDown"
              AutomationProperties.AutomationId="ExpressionTool">
   <UserControl.Styles>
-    <Style Selector="TextBlock.hint">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
+    <Style Selector="Expander.detailExpander">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
-    <Style Selector="Expander /template/ ToggleButton">
-      <Setter Property="MinHeight" Value="28" />
-      <Setter Property="Padding" Value="6,3" />
+    <Style Selector="Expander.detailExpander /template/ ToggleButton#ExpanderHeader">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
+    </Style>
+    <Style Selector="Expander.detailExpander /template/ ToggleButton#ExpanderHeader:pointerover /template/ Border">
+      <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
+    </Style>
+    <Style Selector="Expander.detailExpander /template/ Border#ExpanderContent">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,6,0,2" />
+    </Style>
+    <Style Selector="TextBlock.monoValue">
+      <Setter Property="FontFamily" Value="{DynamicResource ChapterTool.MonospaceFontFamily}" />
+      <Setter Property="FontSize" Value="{DynamicResource ChapterTool.FontSize.Small}" />
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,*,Auto">
-    <Border Grid.Row="0" Padding="10,8" Background="{DynamicResource Brush.Contents}"
-            BorderBrush="{DynamicResource Brush.Border1}" BorderThickness="0,0,0,1">
-      <StackPanel Spacing="6">
-        <Grid ColumnDefinitions="*,Auto,180" ColumnSpacing="8">
-          <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ScopeSummary}" />
-          <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{DynamicResource Tool.Expression.Preset}" />
-          <ComboBox Grid.Column="2" MinWidth="180" ItemsSource="{Binding Presets}"
+  <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource Brush.Window}">
+    <Border Grid.Row="0" Classes="island" Margin="12,10,12,0" Padding="14,12">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ScopeSummary}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Classes="optionLabel" VerticalAlignment="Center" Text="{DynamicResource Tool.Expression.Preset}" />
+          <ComboBox Grid.Column="2" Width="172" ItemsSource="{Binding Presets}"
                     SelectedIndex="{Binding SelectedPresetIndex}" IsEnabled="{Binding CanEditExpression}"
                     PlaceholderText="{DynamicResource ExpressionPreset.Custom}"
                     AutomationProperties.AutomationId="Expression.Tool.Preset">
@@ -56,104 +72,124 @@
         </Grid>
       </StackPanel>
     </Border>
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="10,8" Spacing="6">
-        <TextBlock Text="{Binding ExcludedSeparatorSummary}" TextWrapping="Wrap"
-                   IsVisible="{Binding HasExcludedSeparators}" />
+    <Border Grid.Row="1" Classes="island" Margin="12,10,12,10">
+      <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0"
+                Padding="14,10"
+                BorderBrush="{DynamicResource Brush.Hairline}"
+                BorderThickness="0,0,0,1"
+                IsVisible="{Binding HasPreviewResult}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding TimeChangeSummary}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                         AutomationProperties.LiveSetting="Polite"
+                         AutomationProperties.AutomationId="Expression.Tool.TimeChangeSummary"
+                         AutomationProperties.Name="{Binding TimeChangeSummary}" />
+              <TextBlock Classes="hint" Text="{Binding OtherChangeSummary}"
+                         AutomationProperties.AutomationId="Expression.Tool.OtherChangeSummary" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+              <CheckBox Content="{DynamicResource Expression.Preview.AllChapters}"
+                        FontSize="{DynamicResource ChapterTool.FontSize.Small}"
+                        IsChecked="{Binding ShowAllChapters}" />
+              <CheckBox Content="{DynamicResource Expression.Preview.FrameUnits}"
+                        FontSize="{DynamicResource ChapterTool.FontSize.Small}"
+                        IsChecked="{Binding ShowFrames}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="12,10" Spacing="8">
+            <TextBlock Text="{Binding ExcludedSeparatorSummary}" TextWrapping="Wrap"
+                       IsVisible="{Binding HasExcludedSeparators}" />
 
-        <TextBlock Text="{Binding PreviewStateText}" TextWrapping="Wrap" IsVisible="{Binding ShowPreviewState}"
-                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="Expression.Tool.PreviewStatus" />
-        <Button Classes="flat" Content="{DynamicResource Expression.Action.Refresh}"
-                Command="{Binding UpdatePreviewCommand}" IsVisible="{Binding CanRefreshPreview}"
-                AutomationProperties.AutomationId="Expression.Tool.Refresh" />
+            <TextBlock Text="{Binding PreviewStateText}" Classes="hint" TextWrapping="Wrap" IsVisible="{Binding ShowPreviewState}"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="Expression.Tool.PreviewStatus" />
+            <Button Classes="flat" HorizontalAlignment="Left" Content="{DynamicResource Expression.Action.Refresh}"
+                    Command="{Binding UpdatePreviewCommand}" IsVisible="{Binding CanRefreshPreview}"
+                    AutomationProperties.AutomationId="Expression.Tool.Refresh" />
 
-        <StackPanel Spacing="4" IsVisible="{Binding HasPreviewResult}">
-          <TextBlock Text="{Binding TimeChangeSummary}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                     AutomationProperties.LiveSetting="Polite"
-                     AutomationProperties.AutomationId="Expression.Tool.TimeChangeSummary"
-                     AutomationProperties.Name="{Binding TimeChangeSummary}" />
-          <TextBlock Classes="hint" Text="{Binding OtherChangeSummary}"
-                     AutomationProperties.AutomationId="Expression.Tool.OtherChangeSummary" />
-
-          <StackPanel Orientation="Horizontal" Spacing="14">
-            <CheckBox Content="{DynamicResource Expression.Preview.AllChapters}"
-                      IsChecked="{Binding ShowAllChapters}" />
-            <CheckBox Content="{DynamicResource Expression.Preview.FrameUnits}"
-                      IsChecked="{Binding ShowFrames}" />
-          </StackPanel>
-
-          <ItemsControl ItemsSource="{Binding PreviewRows}" AutomationProperties.AutomationId="ExpressionPreviewRows">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="tools:ExpressionChapterRowViewModel">
-                <Border Padding="6" Margin="0,0,0,4" CornerRadius="4" Background="{DynamicResource Brush.Contents}" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border1}">
-                  <Grid Classes="comparisonRow" ColumnSpacing="8" RowSpacing="3" AttachedToVisualTree="OnComparisonAttached">
-                    <TextBlock Classes="chapterName" Text="{Binding NumberAndName}"
-                               TextWrapping="Wrap" FontWeight="SemiBold"
-                               AutomationProperties.Name="{Binding NumberAndName}" />
-                    <StackPanel Classes="beforeValue" Spacing="2">
-                      <TextBlock Text="{DynamicResource Expression.Preview.Before}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding BeforeValue}" TextWrapping="Wrap"
-                                 AutomationProperties.Name="{Binding BeforeValue}" />
-                    </StackPanel>
-                    <StackPanel Classes="afterValue" Spacing="2">
-                      <TextBlock Text="{DynamicResource Expression.Preview.After}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding CandidateValue}" TextWrapping="Wrap" FontWeight="SemiBold"
-                                 AutomationProperties.Name="{Binding CandidateValue}" />
-                    </StackPanel>
-                    <StackPanel Classes="deltaValue" Spacing="2">
-                      <TextBlock Text="{DynamicResource Expression.Preview.Delta}" FontSize="12" Opacity="0.72" />
-                      <TextBlock Text="{Binding DeltaValue}" TextWrapping="Wrap"
-                                 AutomationProperties.Name="{Binding DeltaValue}" />
-                    </StackPanel>
-                    <Expander Classes="frameDetails" HorizontalAlignment="Stretch" Header="{DynamicResource Expression.Preview.FrameDetails}">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Expression.Preview.BeforeFrames}" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding BeforeFrameDetails}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Expression.Preview.AfterFrames}" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CandidateFrameDetails}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Expression.Preview.Accuracy}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap">
-                          <Run Text="{Binding BeforeAccuracy}" />
-                          <Run Text=" → " />
-                          <Run Text="{Binding CandidateAccuracy}" />
-                        </TextBlock>
-                        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Grid.Column="0"
-                                   Text="{DynamicResource Expression.FrameAccuracy.Policy}"
-                                   FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
-                      </Grid>
-                    </Expander>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Expander Header="{DynamicResource Expression.Review.Details}" IsVisible="{Binding HasPropertyChanges}" HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
-              <ItemsControl ItemsSource="{Binding PropertyRows}">
+            <StackPanel Spacing="6" IsVisible="{Binding HasPreviewResult}">
+              <ItemsControl ItemsSource="{Binding PreviewRows}" AutomationProperties.AutomationId="ExpressionPreviewRows">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="tools:ExpressionPropertyRowViewModel">
-                    <Border Padding="6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border1}">
-                      <TextBlock TextWrapping="Wrap">
-                        <Run Text="{Binding OwnerLabel}" />
-                        <Run Text=" · " />
-                        <Run Text="{Binding OwnerName}" />
-                        <Run Text=" · " />
-                        <Run Text="{Binding PropertyLabel}" />
-                        <Run Text=": " />
-                        <Run Text="{Binding BeforeValue}" />
-                        <Run Text=" → " />
-                        <Run Text="{Binding CandidateValue}" />
-                      </TextBlock>
+                  <DataTemplate x:DataType="tools:ExpressionChapterRowViewModel">
+                    <Border Classes="subCard" Margin="0,0,0,6">
+                      <Grid Classes="comparisonRow" ColumnSpacing="12" RowSpacing="4" AttachedToVisualTree="OnComparisonAttached">
+                        <TextBlock Classes="chapterName" Text="{Binding NumberAndName}"
+                                   TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   AutomationProperties.Name="{Binding NumberAndName}" />
+                        <StackPanel Classes="beforeValue" Spacing="1">
+                          <TextBlock Text="{DynamicResource Expression.Preview.Before}" FontSize="11" Foreground="{DynamicResource Brush.FG2}" />
+                          <TextBlock Classes="monoValue" Text="{Binding BeforeValue}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                                     AutomationProperties.Name="{Binding BeforeValue}" />
+                        </StackPanel>
+                        <StackPanel Classes="afterValue" Spacing="1">
+                          <TextBlock Text="{DynamicResource Expression.Preview.After}" FontSize="11" Foreground="{DynamicResource Brush.FG2}" />
+                          <TextBlock Classes="monoValue" Text="{Binding CandidateValue}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}"
+                                     AutomationProperties.Name="{Binding CandidateValue}" />
+                        </StackPanel>
+                        <StackPanel Classes="deltaValue" Spacing="1">
+                          <TextBlock Text="{DynamicResource Expression.Preview.Delta}" FontSize="11" Foreground="{DynamicResource Brush.FG2}" />
+                          <TextBlock Classes="monoValue" Text="{Binding DeltaValue}" TextWrapping="Wrap"
+                                     AutomationProperties.Name="{Binding DeltaValue}" />
+                        </StackPanel>
+                        <Border Classes="frameDetails"
+                                BorderBrush="{DynamicResource Brush.Hairline}"
+                                BorderThickness="0,1,0,0"
+                                Margin="0,4,0,0"
+                                Padding="0,2,0,0">
+                          <Expander Classes="detailExpander" HorizontalAlignment="Stretch" Header="{DynamicResource Expression.Preview.FrameDetails}">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                              <TextBlock Grid.Row="0" Grid.Column="0" Classes="hint" Text="{DynamicResource Expression.Preview.BeforeFrames}" />
+                              <TextBlock Grid.Row="0" Grid.Column="1" Classes="monoValue" Text="{Binding BeforeFrameDetails}" TextWrapping="Wrap" />
+                              <TextBlock Grid.Row="1" Grid.Column="0" Classes="hint" Text="{DynamicResource Expression.Preview.AfterFrames}" />
+                              <TextBlock Grid.Row="1" Grid.Column="1" Classes="monoValue" Text="{Binding CandidateFrameDetails}" TextWrapping="Wrap" />
+                              <TextBlock Grid.Row="2" Grid.Column="0" Classes="hint" Text="{DynamicResource Expression.Preview.Accuracy}" />
+                              <TextBlock Grid.Row="2" Grid.Column="1" Classes="monoValue" TextWrapping="Wrap">
+                                <Run Text="{Binding BeforeAccuracy}" />
+                                <Run Text=" → " />
+                                <Run Text="{Binding CandidateAccuracy}" />
+                              </TextBlock>
+                              <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Grid.Column="0"
+                                         Classes="hint"
+                                         Text="{DynamicResource Expression.FrameAccuracy.Policy}"
+                                         TextWrapping="Wrap" />
+                            </Grid>
+                          </Expander>
+                        </Border>
+                      </Grid>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <Expander Classes="detailExpander" Header="{DynamicResource Expression.Review.Details}" IsVisible="{Binding HasPropertyChanges}" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="4">
+                  <ItemsControl ItemsSource="{Binding PropertyRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="tools:ExpressionPropertyRowViewModel">
+                        <Border Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Hairline}">
+                          <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource ChapterTool.FontSize.Small}">
+                            <Run Text="{Binding OwnerLabel}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding OwnerName}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding PropertyLabel}" />
+                            <Run Text=": " />
+                            <Run Text="{Binding BeforeValue}" />
+                            <Run Text=" → " />
+                            <Run Text="{Binding CandidateValue}" />
+                          </TextBlock>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
             </StackPanel>
-          </Expander>
-
-        </StackPanel>
-      </StackPanel>
-    </ScrollViewer>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
     <Border Grid.Row="2" Classes="toolFooter">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <TextBlock Grid.Column="0" Classes="toolStatus" VerticalAlignment="Center"

@@ -15,6 +15,9 @@ try {
   await cp(resolve(repoRoot, 'scripts/ci/stage-browser-publish.mjs'), stagedScript);
   await mkdir(resolve(sourceRoot, '_framework'), { recursive: true });
   await writeFile(resolve(sourceRoot, 'index.html'), '<meta name="chaptertool-dotnet-loader" content="" />');
+  for (const suffix of ['.br', '.gz']) {
+    await writeFile(resolve(sourceRoot, 'index.html' + suffix), 'stale');
+  }
   await writeFile(resolve(sourceRoot, '_framework/dotnet.hash.js'), 'export {};');
   await writeFile(resolve(publishRoot, 'ChapterTool.Wasm.staticwebassets.endpoints.json'), JSON.stringify({
     Endpoints: [{ Route: '_framework/dotnet.js', Selectors: [], AssetFile: '_framework/dotnet.hash.js' }],
@@ -30,6 +33,9 @@ try {
   });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   const stagedHtml = await readFile(resolve(sourceRoot, 'index.html'), 'utf8');
+  for (const suffix of ['.br', '.gz']) {
+    await assert.rejects(readFile(resolve(sourceRoot, 'index.html' + suffix)), { code: 'ENOENT' });
+  }
   assert.match(stagedHtml, /content="_framework\/dotnet\.hash\.js"/);
   assert.doesNotMatch(stagedHtml, /content="_framework\/dotnet\.js"/);
 } finally {

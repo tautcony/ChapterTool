@@ -59,21 +59,32 @@ class RunnerTests(unittest.TestCase):
     def test_full_solution_build_requires_native_workload(self):
         options = ci.parser().parse_args(["--stage", "dotnet", "--step", "build-release"])
         with patch.object(ci.shutil, "which", return_value="dotnet"), \
-                patch.object(ci.subprocess, "check_output", side_effect=["10.0.401", "No workloads"]):
-            with self.assertRaisesRegex(ValueError, "wasm-tools"):
+                patch.object(ci.subprocess, "check_output", side_effect=["11.0.101", "No workloads"]):
+            with self.assertRaisesRegex(ValueError, "wasm-tools-net10"):
                 ci.preflight(options)
+
+    def test_sdk_11_build_requires_the_net10_workload(self):
+        options = ci.parser().parse_args(["--stage", "dotnet", "--step", "build-release"])
+        with patch.object(ci.shutil, "which", return_value="dotnet"), \
+                patch.object(ci.subprocess, "check_output", side_effect=[
+                    "11.0.100", "wasm-tools 11.0.100",
+                    "11.0.101", "wasm-tools-net10 10.0.16",
+                ]):
+            with self.assertRaisesRegex(ValueError, "wasm-tools-net10"):
+                ci.preflight(options)
+            ci.preflight(options)
 
     def test_node_build_requires_workload_instead_of_reducing_coverage(self):
         options = ci.parser().parse_args(["--stage", "node", "--step", "build-node-js-package"])
         with patch.object(ci.shutil, "which", return_value="dotnet"), \
-                patch.object(ci.subprocess, "check_output", side_effect=["v22.16.0", "10.0.401", "No workloads"]):
-            with self.assertRaisesRegex(ValueError, "wasm-tools"):
+                patch.object(ci.subprocess, "check_output", side_effect=["v22.16.0", "11.0.101", "No workloads"]):
+            with self.assertRaisesRegex(ValueError, "wasm-tools-net10"):
                 ci.preflight(options)
 
     def test_browser_publish_uses_same_runtime_without_native_workload(self):
         options = ci.parser().parse_args(["--stage", "browser", "--step", "publish-release-wasm"])
         with patch.object(ci.shutil, "which", return_value="dotnet"), \
-                patch.object(ci.subprocess, "check_output", return_value="10.0.401") as check:
+                patch.object(ci.subprocess, "check_output", return_value="11.0.101") as check:
             ci.preflight(options)
         check.assert_called_once_with(["dotnet", "--version"], text=True, timeout=30)
 
@@ -232,7 +243,7 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(["restore-test-project", "build-test-project", "run-tests"], [step.key for step in steps])
         self.assertTrue(all(step.args[2].endswith("ChapterTool.Core.Tests.csproj") for step in steps))
         with patch.object(ci.shutil, "which", return_value="dotnet"), \
-                patch.object(ci.subprocess, "check_output", return_value="10.0.401") as check:
+                patch.object(ci.subprocess, "check_output", return_value="11.0.101") as check:
             ci.preflight(options)
         check.assert_called_once_with(["dotnet", "--version"], text=True, timeout=30)
 
@@ -248,7 +259,7 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(project=project):
                 options = ci.parser().parse_args(["--stage", "test-dotnet", "--test-project", project, "--step", "run-tests"])
                 with patch.object(ci.shutil, "which", side_effect=lambda name, **kwargs: "dotnet" if name == "dotnet" else None), \
-                        patch.object(ci.subprocess, "check_output", return_value="10.0.401"):
+                        patch.object(ci.subprocess, "check_output", return_value="11.0.101"):
                     with self.assertRaisesRegex(ValueError, "ffmpeg.*ffprobe.*mkvextract.*mkvmerge"):
                         ci.preflight(options)
 

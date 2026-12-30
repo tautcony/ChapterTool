@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Contains chapter editing and clip-selection behavior for the main window.</summary>
+/// <content>Contains chapter editing and clip-selection behavior for the main window.</content>
 public sealed partial class MainWindowViewModel
 {
     private void SelectClip(int index, bool logSelection = true)

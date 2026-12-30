@@ -13,8 +13,8 @@
     <Style Selector="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" /></Style>
     <Style Selector="SelectableTextBlock"><Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" /></Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" Margin="12">
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsWideLayout}">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" Background="{DynamicResource Brush.Window}">
+    <Grid Grid.Row="0" Margin="10,8,10,0" ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsWideLayout}">
       <StackPanel Spacing="4">
         <TextBlock Classes="toolLabel" Text="{DynamicResource History.Title}" />
         <TextBlock Text="{Binding SessionLifetimeText}" TextWrapping="Wrap" />
@@ -45,7 +45,7 @@
         <Button x:Name="WideLocateCurrent" Classes="flat" Content="{DynamicResource History.LocateCurrent}" Command="{Binding LocateCurrentCommand}" Click="OnLocateCurrent" />
       </StackPanel>
     </Grid>
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding IsNarrowLayout}">
+    <Grid Grid.Row="0" Margin="10,8,10,0" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding IsNarrowLayout}">
       <StackPanel Spacing="3">
         <TextBlock Classes="toolLabel" Text="{DynamicResource History.Title}" />
         <TextBlock Text="{Binding SessionLifetimeText}" TextWrapping="Wrap" MaxHeight="42" />
@@ -61,34 +61,37 @@
         <Button x:Name="NarrowLocateCurrent" Classes="flat" Content="{DynamicResource History.LocateCurrent}" Command="{Binding LocateCurrentCommand}" Click="OnLocateCurrent" />
       </StackPanel>
     </Grid>
-    <Grid Grid.Row="1" ColumnSpacing="0" IsVisible="{Binding IsWideLayout}">
+    <Grid Grid.Row="1" Margin="10,0,10,8" ColumnSpacing="0" IsVisible="{Binding IsWideLayout}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="2*" MinWidth="280" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="3*" MinWidth="360" />
       </Grid.ColumnDefinitions>
-      <TreeView x:Name="HistoryEntries" Grid.Column="0" MinWidth="280" Focusable="True" AutoScrollToSelectedItem="True" ItemsSource="{Binding TreeRoots}"
-                SelectionChanged="OnSelectionChanged" SelectedItem="{Binding SelectedEntry, Mode=OneWay}"
-                Background="{DynamicResource Brush.Contents}"
-                AutomationProperties.AutomationId="HistoryEntries">
-        <TreeView.Styles>
-          <Style Selector="TreeViewItem" x:DataType="vm:HistoryEntryViewModel"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /></Style>
-        </TreeView.Styles>
-        <TreeView.ItemTemplate>
-          <TreeDataTemplate x:DataType="vm:HistoryEntryViewModel" ItemsSource="{Binding Children}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36"
-                  AutomationProperties.AutomationId="{Binding Id, StringFormat='History.Entry.{0}'}"
-                  AutomationProperties.Name="{Binding Title}">
-              <TextBlock Grid.Column="0" Text="●" IsVisible="{Binding IsCurrent}" Foreground="{DynamicResource SystemAccentColor}"
-                         AutomationProperties.Name="{DynamicResource History.Current}" />
-              <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
-                         ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
-            </Grid>
-          </TreeDataTemplate>
-        </TreeView.ItemTemplate>
-      </TreeView>
-      <GridSplitter Grid.Column="1" Width="6" MinWidth="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource Brush.Window}" ResizeDirection="Columns" />
-      <Border x:Name="HistoryDetails" Grid.Column="2" MinWidth="360" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" Background="{DynamicResource Brush.Contents}" Padding="12" Focusable="True">
+      <Border Grid.Column="0" Classes="island" MinWidth="280">
+        <TreeView x:Name="HistoryEntries" Focusable="True" AutoScrollToSelectedItem="True" ItemsSource="{Binding TreeRoots}"
+                  SelectionChanged="OnSelectionChanged" SelectedItem="{Binding SelectedEntry, Mode=OneWay}"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  AutomationProperties.AutomationId="HistoryEntries">
+          <TreeView.Styles>
+            <Style Selector="TreeViewItem" x:DataType="vm:HistoryEntryViewModel"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /></Style>
+          </TreeView.Styles>
+          <TreeView.ItemTemplate>
+            <TreeDataTemplate x:DataType="vm:HistoryEntryViewModel" ItemsSource="{Binding Children}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinHeight="36"
+                    AutomationProperties.AutomationId="{Binding Id, StringFormat='History.Entry.{0}'}"
+                    AutomationProperties.Name="{Binding Title}">
+                <TextBlock Grid.Column="0" Text="●" IsVisible="{Binding IsCurrent}" Foreground="{DynamicResource SystemAccentColor}"
+                           AutomationProperties.Name="{DynamicResource History.Current}" />
+                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
+              </Grid>
+            </TreeDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+      </Border>
+      <GridSplitter Grid.Column="1" Width="6" MinWidth="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" />
+      <Border x:Name="HistoryDetails" Grid.Column="2" Classes="island" MinWidth="360" Padding="12" Focusable="True">
         <Grid RowDefinitions="Auto,*" RowSpacing="8">
           <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="10">
@@ -132,11 +135,12 @@
         </Grid>
       </Border>
     </Grid>
-    <TabControl Grid.Row="1" SelectedIndex="{Binding NarrowPageIndex, Mode=TwoWay}" IsVisible="{Binding IsNarrowLayout}">
-      <TabItem Header="{DynamicResource History.HistoryPage}" AutomationProperties.AutomationId="History.HistoryTab">
-        <TreeView x:Name="NarrowHistoryEntries" Focusable="True" AutoScrollToSelectedItem="True" ItemsSource="{Binding TreeRoots}" SelectionChanged="OnSelectionChanged"
-                  Background="{DynamicResource Brush.Contents}" SelectedItem="{Binding SelectedEntry, Mode=OneWay}"
-                  AutomationProperties.AutomationId="NarrowHistoryEntries">
+    <Border Grid.Row="1" Classes="island" Margin="10,0,10,8" Padding="8,4" IsVisible="{Binding IsNarrowLayout}">
+      <TabControl SelectedIndex="{Binding NarrowPageIndex, Mode=TwoWay}">
+        <TabItem Header="{DynamicResource History.HistoryPage}" AutomationProperties.AutomationId="History.HistoryTab">
+          <TreeView x:Name="NarrowHistoryEntries" Focusable="True" AutoScrollToSelectedItem="True" ItemsSource="{Binding TreeRoots}" SelectionChanged="OnSelectionChanged"
+                    Background="Transparent" BorderThickness="0" SelectedItem="{Binding SelectedEntry, Mode=OneWay}"
+                    AutomationProperties.AutomationId="NarrowHistoryEntries">
           <TreeView.Styles><Style Selector="TreeViewItem" x:DataType="vm:HistoryEntryViewModel"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /></Style></TreeView.Styles>
           <TreeView.ItemTemplate>
             <TreeDataTemplate x:DataType="vm:HistoryEntryViewModel" ItemsSource="{Binding Children}">
@@ -190,7 +194,8 @@
                   AutomationProperties.AutomationId="History.Restore" AutomationProperties.Name="{DynamicResource History.Restore}" />
         </Grid>
       </TabItem>
-    </TabControl>
+      </TabControl>
+    </Border>
     <Border Grid.Row="2" Classes="toolFooter">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button x:Name="WideRestore" Classes="flat primary" Content="{DynamicResource History.Restore}" Command="{Binding RestoreCommand}" Click="OnRestoreClick"

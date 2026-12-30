@@ -5,7 +5,7 @@ This project tests the Avalonia browser application with Playwright. It uses Typ
 ## Requirements
 
 - Node.js 22 or later
-- .NET 10 SDK
+- .NET 11 SDK
 - Python 3.9 or later
 - Playwright Chromium, Firefox, and WebKit for full acceptance
 

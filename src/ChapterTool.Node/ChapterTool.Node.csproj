@@ -17,4 +17,9 @@
     <ProjectReference Include="..\ChapterTool.Core\ChapterTool.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
+    <PackageReference Include="Microsoft.NET.Sdk.WebAssembly.Pack" Version="11.0.1" />
+  </ItemGroup>
+
 </Project>

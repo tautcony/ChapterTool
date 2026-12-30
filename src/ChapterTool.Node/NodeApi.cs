@@ -93,6 +93,7 @@ public static partial class NodeApi
 
     private sealed record NodeOutputEncoding(string Id, string DisplayName, string XmlName);
 
+    /// <summary>Provides JSON metadata for Node.js API requests and responses.</summary>
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
     [JsonSerializable(typeof(NodeExportResponse))]
     [JsonSerializable(typeof(NodeZonesResponse))]

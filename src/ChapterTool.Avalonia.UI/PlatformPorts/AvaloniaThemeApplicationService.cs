@@ -12,8 +12,9 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
     [
         "Color.Window", "Color.WindowBorder", "Color.ToolBar", "Color.Popup",
         "Color.PopupBorder", "Color.Contents", "Color.Border1", "Color.Border2",
-        "Color.FlatButton.Background",
-        "Color.FG1", "Color.FG2", "Color.Hover", "Color.Active", "Color.Selection"
+        "Color.Hairline", "Color.FlatButton.Background", "Color.PillBackground",
+        "Color.Accent", "Color.AccentHover", "Color.AccentPressed", "Color.AccentForeground",
+        "Color.FG1", "Color.FG2", "Color.Hover", "Color.Active", "Color.Selection", "Color.Success"
     ];
 
     public const string FrameNeutralBrushKey = "ChapterTool.FrameNeutralBrush";
@@ -66,20 +67,27 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
         var dark = preset.BaseVariant == ThemeBaseVariant.Dark;
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["Color.Window"] = palette.WindowBackground,
-            ["Color.WindowBorder"] = palette.Border,
+            ["Color.Window"] = auxiliary.Window,
+            ["Color.WindowBorder"] = auxiliary.SubtleBorder,
             ["Color.ToolBar"] = auxiliary.Toolbar,
             ["Color.Popup"] = auxiliary.Popup,
-            ["Color.PopupBorder"] = dark ? auxiliary.SubtleBorder : palette.ControlBackground,
+            ["Color.PopupBorder"] = auxiliary.SubtleBorder,
             ["Color.Contents"] = auxiliary.Content,
-            ["Color.Border1"] = palette.Border,
+            ["Color.Border1"] = auxiliary.SubtleBorder,
             ["Color.Border2"] = auxiliary.SubtleBorder,
+            ["Color.Hairline"] = dark ? "#18FFFFFF" : "#14000000",
             ["Color.FlatButton.Background"] = auxiliary.Control,
+            ["Color.PillBackground"] = auxiliary.Pill,
             ["Color.FG1"] = palette.ControlForeground,
             ["Color.FG2"] = palette.MutedForeground,
-            ["Color.Hover"] = palette.HoverBackground,
-            ["Color.Active"] = palette.ActiveBackground,
-            ["Color.Selection"] = auxiliary.Selection
+            ["Color.Hover"] = auxiliary.Hover,
+            ["Color.Active"] = dark ? "#22FFFFFF" : palette.ActiveBackground,
+            ["Color.Selection"] = auxiliary.Selection,
+            ["Color.Accent"] = auxiliary.Accent,
+            ["Color.AccentHover"] = Blend(auxiliary.Accent, "#FFFFFF", 0.14),
+            ["Color.AccentPressed"] = Blend(auxiliary.Accent, "#000000", 0.14),
+            ["Color.AccentForeground"] = palette.AccentForeground,
+            ["Color.Success"] = dark ? "#3FB950" : "#1F883D"
         };
     }
 
@@ -90,35 +98,44 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
         if (string.Equals(preset.Id, ThemePresetCatalog.DefaultPresetId, StringComparison.Ordinal))
         {
             return new(
-                Toolbar: "#F0F5F9",
-                Content: "#FAFAFA",
-                Control: "#F8F8F8",
-                Popup: "#F4F8FB",
-                SubtleBorder: "#CFCFCF",
-                Hover: "#FFFFFF",
-                Selection: "#D7E7F3");
+                Window: "#EBECF0",
+                Toolbar: "#F7F8FA",
+                Content: "#FFFFFF",
+                Control: "#FFFFFF",
+                Pill: "#E3E5EA",
+                Popup: "#FFFFFF",
+                SubtleBorder: "#DFE1E5",
+                Hover: "#0D000000",
+                Selection: "#D4E2FF",
+                Accent: "#3574F0");
         }
 
         if (preset.BaseVariant == ThemeBaseVariant.Dark)
         {
             return new(
-                Toolbar: palette.PanelBackground,
-                Content: Blend(palette.WindowBackground, "#000000", 0.16),
-                Control: palette.ControlBackground,
-                Popup: Blend(palette.ControlBackground, palette.PanelBackground, 0.35),
-                SubtleBorder: Blend(palette.Border, palette.WindowBackground, 0.52),
-                Hover: palette.HoverBackground,
-                Selection: palette.ActiveBackground);
+                Window: palette.WindowBackground,
+                Toolbar: Blend(palette.WindowBackground, "#FFFFFF", 0.03),
+                Content: Blend(palette.WindowBackground, "#FFFFFF", 0.055),
+                Control: Blend(palette.WindowBackground, "#FFFFFF", 0.08),
+                Pill: Blend(palette.WindowBackground, "#FFFFFF", 0.08),
+                Popup: Blend(palette.WindowBackground, "#FFFFFF", 0.065),
+                SubtleBorder: Blend(palette.WindowBackground, "#FFFFFF", 0.13),
+                Hover: "#16FFFFFF",
+                Selection: palette.ActiveBackground,
+                Accent: palette.Accent);
         }
 
         return new(
+            Window: palette.WindowBackground,
             Toolbar: palette.PanelBackground,
-            Content: Blend(palette.ControlBackground, palette.WindowBackground, 0.12),
+            Content: Blend(palette.ControlBackground, "#FFFFFF", 0.5),
             Control: palette.ControlBackground,
-            Popup: Blend(palette.ControlBackground, palette.PanelBackground, 0.35),
+            Pill: Blend(palette.WindowBackground, "#000000", 0.05),
+            Popup: Blend(palette.ControlBackground, palette.PanelBackground, 0.25),
             SubtleBorder: Blend(palette.Border, palette.WindowBackground, 0.58),
-            Hover: palette.HoverBackground,
-            Selection: palette.ActiveBackground);
+            Hover: "#0D000000",
+            Selection: palette.ActiveBackground,
+            Accent: palette.Accent);
     }
 
     private static string Blend(string first, string second, double amount)
@@ -135,11 +152,14 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
     }
 
     private sealed record AuxiliaryThemePalette(
+        string Window,
         string Toolbar,
         string Content,
         string Control,
+        string Pill,
         string Popup,
         string SubtleBorder,
         string Hover,
-        string Selection);
+        string Selection,
+        string Accent);
 }

@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -234,22 +235,20 @@ public sealed class MainWindowCloseHeadlessTests
 
         host.Window.Close();
 
-        var dialog = Assert.IsType<Window>(prompt.ActiveDialog);
+        var dialog = Assert.IsAssignableFrom<Window>(prompt.ActiveDialog);
         await MainWindowHeadlessTestHost.ExecuteLayoutAsync(dialog);
         Assert.Equal(480, dialog.Width);
         Assert.Equal(480, dialog.Bounds.Width);
         Assert.Equal(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation);
-        var buttonRow = dialog.GetVisualDescendants().OfType<WrapPanel>()
-            .Single(panel => panel.Children.OfType<Button>().Count() == 3);
-        var buttons = buttonRow.Children.OfType<Button>().ToArray();
+        var buttons = dialog.GetVisualDescendants().OfType<Button>().ToArray();
         Assert.Equal(3, buttons.Length);
-        Assert.All(buttons, button => Assert.True(button.Bounds.Right <= buttonRow.Bounds.Width));
+        Assert.All(buttons, button => Assert.True(button.Bounds.Right <= dialog.Bounds.Width));
         if (culture == "zh-CN")
         {
             MainWindowHeadlessTestHost.CaptureRenderedFrame(dialog, "artifacts/main-layout/close-confirmation-480.png");
         }
 
-        var cancel = buttons.Single(button => button.Name == "CloseGuard.Cancel");
+        var cancel = buttons.Single(button => AutomationProperties.GetAutomationId(button) == "CloseGuard.Cancel");
         cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await DrainPostedWorkAsync();
 
@@ -268,10 +267,10 @@ public sealed class MainWindowCloseHeadlessTests
 
         host.Window.Close();
 
-        var dialog = Assert.IsType<Window>(prompt.ActiveDialog);
+        var dialog = Assert.IsAssignableFrom<Window>(prompt.ActiveDialog);
         await MainWindowHeadlessTestHost.ExecuteLayoutAsync(dialog);
         var discard = dialog.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.Name == "CloseGuard.DiscardAndClose");
+            .Single(button => AutomationProperties.GetAutomationId(button) == "CloseGuard.DiscardAndClose");
         discard.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await DrainPostedWorkAsync();
 

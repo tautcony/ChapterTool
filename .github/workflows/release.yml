@@ -3,7 +3,7 @@ name: Publish GitHub Release
 on:
   workflow_run:
     workflows:
-      - .NET 10 CI
+      - .NET 11 CI
     types:
       - completed
   workflow_dispatch:

@@ -29,6 +29,7 @@ public sealed record BrowserFontDescriptor(
     string Format,
     string Url);
 
+/// <summary>Provides JSON metadata for reading the browser font manifest.</summary>
 [System.Text.Json.Serialization.JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [System.Text.Json.Serialization.JsonSerializable(typeof(BrowserFontDescriptor[]))]
 internal sealed partial class BrowserFontManifestJsonSerializerContext : System.Text.Json.Serialization.JsonSerializerContext;

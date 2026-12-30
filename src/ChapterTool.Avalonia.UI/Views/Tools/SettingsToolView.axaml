@@ -42,17 +42,6 @@
       <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="TextBox, ComboBox">
-      <Setter Property="Height" Value="32" />
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Background" Value="{DynamicResource Brush.Contents}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border1}" />
-      <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="TextBox">
-      <Setter Property="Padding" Value="8,0" />
-    </Style>
     <Style Selector="Slider.toleranceSlider">
       <Setter Property="MinHeight" Value="36" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -98,8 +87,8 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="Button.footerAction">
-      <Setter Property="Height" Value="30" />
-      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
       <Setter Property="MinWidth" Value="100" />
       <Setter Property="Padding" Value="16,0" />
     </Style>
@@ -117,9 +106,9 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="*,Auto">
+  <Grid RowDefinitions="*,Auto" Background="{DynamicResource Brush.Window}">
+    <Border Grid.Row="0" Classes="island" Margin="10,8,10,8" Padding="8,4">
     <TabControl x:Name="SettingsTabControl"
-                Grid.Row="0"
                 SelectedIndex="{Binding InitialSettingsTabIndex, Mode=OneWay}"
                 MinWidth="0"
                 AutomationProperties.AutomationId="Settings.Tabs">
@@ -154,7 +143,7 @@
       </TabControl.Template>
       <TabControl.ItemsPanel>
         <ItemsPanelTemplate>
-          <StackPanel Orientation="Horizontal" Spacing="8" />
+          <StackPanel Orientation="Horizontal" Spacing="2" />
         </ItemsPanelTemplate>
       </TabControl.ItemsPanel>
       <TabItem IsVisible="{Binding IsGeneralTabVisible}"
@@ -554,43 +543,53 @@
       </TabItem>
 
     </TabControl>
+    </Border>
 
     <Border x:Name="SettingsFooter"
             Grid.Row="1"
             MinHeight="48"
-            Padding="12,8"
-            Background="{DynamicResource Brush.ToolBar}"
-            BorderBrush="{DynamicResource Brush.Border2}"
-            BorderThickness="0,1,0,0">
-      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
-        <Button x:Name="OpenSettingsFolderButton"
-                Classes="icon_button compact"
-                IsVisible="{Binding IsSettingsFolderVisible}"
-                Command="{Binding OpenSettingsFolderCommand}"
-                AutomationProperties.Name="{DynamicResource Settings.OpenSettingsFolder}"
-                ToolTip.Tip="{DynamicResource Settings.OpenSettingsFolder}">
-          <i:Icon Width="15" Height="15" Value="fa-solid fa-folder-open" />
-        </Button>
-        <TextBlock Classes="status"
-                   VerticalAlignment="Center"
-                   MaxWidth="80"
-                   Text="{Binding StatusText}"
-                   TextTrimming="CharacterEllipsis"
-                   AutomationProperties.AutomationId="Settings.Status"
-                   AutomationProperties.Name="{Binding StatusText}" />
-        <Button x:Name="ResetSettingsButton"
-                Classes="flat footerAction"
-                Content="{DynamicResource Settings.ResetDefaults}"
-                Command="{Binding ResetCommand}"
-                AutomationProperties.AutomationId="Settings.Reset"
-                AutomationProperties.Name="{DynamicResource Settings.ResetDefaults}" />
-        <Button x:Name="SaveSettingsButton"
-                Classes="flat primary footerAction"
-                Content="{DynamicResource Common.Save}"
-                Command="{Binding SaveCommand}"
-                AutomationProperties.AutomationId="Settings.Save"
-                AutomationProperties.Name="{DynamicResource Common.Save}" />
-      </WrapPanel>
+            Padding="10,0,10,10"
+            Background="{DynamicResource Brush.Window}"
+            BorderThickness="0">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="OpenSettingsFolderButton"
+                  Classes="icon_button compact"
+                  Width="28"
+                  Height="28"
+                  IsVisible="{Binding IsSettingsFolderVisible}"
+                  Command="{Binding OpenSettingsFolderCommand}"
+                  AutomationProperties.Name="{DynamicResource Settings.OpenSettingsFolder}"
+                  ToolTip.Tip="{DynamicResource Settings.OpenSettingsFolder}">
+            <i:Icon Width="14" Height="14" Value="fa-solid fa-folder-open" />
+          </Button>
+          <TextBlock Classes="status"
+                     VerticalAlignment="Center"
+                     MaxWidth="260"
+                     Text="{Binding StatusText}"
+                     TextTrimming="CharacterEllipsis"
+                     AutomationProperties.AutomationId="Settings.Status"
+                     AutomationProperties.Name="{Binding StatusText}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="ResetSettingsButton"
+                  Classes="flat footerAction"
+                  MinHeight="32"
+                  Padding="12,5"
+                  Content="{DynamicResource Settings.ResetDefaults}"
+                  Command="{Binding ResetCommand}"
+                  AutomationProperties.AutomationId="Settings.Reset"
+                  AutomationProperties.Name="{DynamicResource Settings.ResetDefaults}" />
+          <Button x:Name="SaveSettingsButton"
+                  Classes="flat primary footerAction"
+                  MinHeight="32"
+                  Padding="14,5"
+                  Content="{DynamicResource Common.Save}"
+                  Command="{Binding SaveCommand}"
+                  AutomationProperties.AutomationId="Settings.Save"
+                  AutomationProperties.Name="{DynamicResource Common.Save}" />
+        </StackPanel>
+      </Grid>
     </Border>
   </Grid>
 </UserControl>

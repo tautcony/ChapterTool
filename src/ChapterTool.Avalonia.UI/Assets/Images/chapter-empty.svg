@@ -1,8 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 96" role="img" aria-label="No chapters loaded">
-  <rect width="160" height="96" rx="6" fill="#f5f7fa"/>
-  <rect x="18" y="18" width="124" height="10" fill="#52606d"/>
-  <rect x="18" y="42" width="88" height="8" fill="#9fb3c8"/>
-  <rect x="18" y="61" width="108" height="8" fill="#9fb3c8"/>
-  <circle cx="132" cy="65" r="12" fill="#36b37e"/>
-  <path d="M129 58l9 7-9 7z" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 112" role="img" aria-label="No chapters loaded">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EFF4FB"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="14" width="144" height="84" rx="12" fill="url(#cardBg)" stroke="#DCE4F0" stroke-width="1.5"/>
+  <rect x="34" y="32" width="16" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="58" y="32" width="66" height="8" rx="4" fill="#94A3B8"/>
+  <rect x="34" y="52" width="16" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="58" y="52" width="84" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="34" y="72" width="16" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="58" y="72" width="54" height="8" rx="4" fill="#CBD5E1"/>
+  <circle cx="142" cy="76" r="17" fill="url(#accentGrad)"/>
+  <path d="M138.5 69.5l10 6.5-10 6.5z" fill="#FFFFFF"/>
 </svg>

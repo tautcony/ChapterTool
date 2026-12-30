@@ -218,6 +218,8 @@
   <x:String x:Key="Main.SplitByBoundaries" xml:space="preserve">Split by boundaries</x:String>
   <x:String x:Key="Menu.SplitByBoundaries" xml:space="preserve">Split by boundaries</x:String>
   <x:String x:Key="Main.CreateZones" xml:space="preserve">Create Zones</x:String>
+  <x:String x:Key="Main.EmptyGuidance" xml:space="preserve">No chapters loaded</x:String>
+  <x:String x:Key="Main.EmptyGuidanceHint" xml:space="preserve">Click Load or drop a chapter or media file here</x:String>
   <x:String x:Key="Main.ForwardTranslation" xml:space="preserve">Forward Translation</x:String>
   <x:String x:Key="Main.Insert" xml:space="preserve">Insert</x:String>
   <x:String x:Key="Main.KeepOriginalName" xml:space="preserve">Keep original</x:String>

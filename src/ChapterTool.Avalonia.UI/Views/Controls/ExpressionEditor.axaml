@@ -23,8 +23,9 @@
             Background="{DynamicResource Brush.Contents}"
             BorderBrush="{DynamicResource Brush.Border1}"
             BorderThickness="1"
-            CornerRadius="2">
-      <ContentControl x:Name="EditorHost" />
+            CornerRadius="6"
+            Padding="8,5,8,4">
+      <ContentControl x:Name="EditorHost" VerticalAlignment="Center" />
     </Border>
 
     <Button x:Name="MultilineToggleButton"
@@ -58,11 +59,11 @@
               MinWidth="300"
               MaxWidth="520"
               MaxHeight="260"
-              Background="{DynamicResource Brush.Contents}"
-              BorderBrush="{DynamicResource Brush.Border1}"
+              Background="{DynamicResource Brush.Popup}"
+              BorderBrush="{DynamicResource Brush.PopupBorder}"
               BorderThickness="1"
-              CornerRadius="4"
-              BoxShadow="0 6 18 0 #22000000">
+              CornerRadius="8"
+              BoxShadow="0 8 24 0 #33000000">
         <ListBox x:Name="CompletionList"
                  AutomationProperties.AutomationId="ExpressionEditor.CompletionList"
                  Background="Transparent"

@@ -20,9 +20,10 @@ run('dotnet', [
   '-c', 'Debug',
   '--no-restore',
   '-r', 'browser-wasm',
+  '-p:WarningsNotAsErrors=IL2104',
 ]);
 
-const sourceWwwroot = resolve(repoRoot, 'src/ChapterTool.Wasm/bin/Debug/net10.0/wwwroot');
+const sourceWwwroot = resolve(repoRoot, 'src/ChapterTool.Wasm/bin/Debug/net10.0/publish/wwwroot');
 run('node', ['scripts/ci/stage-browser-publish.mjs'], {
   ...process.env,
   CHAPTERTOOL_WASM_PUBLISH_WWWROOT: sourceWwwroot,

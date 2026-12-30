@@ -101,7 +101,7 @@ test('B07 malformed XML reports an error and retains the current document', asyn
     const layout = await readCanvasLayout(page);
     return layout.controls.some(control => control.id === 'StatusText' && /fail|invalid|error/i.test(control.name ?? ''));
   }).toBe(true);
-  await expect.poll(async () => (await readCanvasLayout(page)).controls.filter(control => control.id.startsWith('ChapterCell.Name.')).length).toBe(2);
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.filter(control => control.id.startsWith('ChapterCell.Name.') && control.visible).length).toBe(2);
 });
 
 test('B04 preview content and Save download contain the same chapter data', async ({ readyPage: page }, testInfo) => {
@@ -113,7 +113,7 @@ test('B04 preview content and Save download contain the same chapter data', asyn
     .map(control => control.name ?? '');
   expect(previewNames.join('\n')).toContain('Opening');
   expect(previewNames.join('\n')).toContain('第二章');
-  await clickCanvasControl(page, 'ExportPreview.Close');
+  await clickCanvasControl(page, 'SecondarySurface.Close');
 
   const downloaded = await save(page, testInfo);
   expect(downloaded.content.toString('utf8')).toContain('Opening');

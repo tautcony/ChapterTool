@@ -7,7 +7,7 @@ using ChapterTool.Core.Transform;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Contains expression diagnostics and chapter row behavior for the main window.</summary>
+/// <content>Contains expression diagnostics and chapter row behavior for the main window.</content>
 public sealed partial class MainWindowViewModel
 {
     private void RefreshRows()

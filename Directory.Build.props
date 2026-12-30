@@ -15,15 +15,8 @@
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ChapterTool.Avalonia.UI' and '$(WasmBuildNative)' == 'false'">
     <BaseIntermediateOutputPath>obj/WasmBuildNativeFalse/</BaseIntermediateOutputPath>
-    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <MSBuildProjectExtensionsPath>obj/</MSBuildProjectExtensionsPath>
     <BaseOutputPath>bin/WasmBuildNativeFalse/</BaseOutputPath>
-    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);obj/**</DefaultItemExcludesInProjectFolder>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ChapterTool.Avalonia.UI' and '$(WasmBuildNative)' == 'true'">
-    <BaseIntermediateOutputPath>obj/WasmBuildNativeTrue/</BaseIntermediateOutputPath>
-    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
-    <BaseOutputPath>bin/WasmBuildNativeTrue/</BaseOutputPath>
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
 

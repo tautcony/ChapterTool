@@ -2,7 +2,7 @@ using ChapterTool.Contracts.Shortcuts;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Builds localized action tooltips from the active shortcut mapping.</summary>
+/// <content>Builds localized action tooltips from the active shortcut mapping.</content>
 public sealed partial class MainWindowViewModel
 {
     public string LoadButtonTooltip => ActionTooltip(ShortcutCatalog.LoadId, "Main.LoadTooltip");

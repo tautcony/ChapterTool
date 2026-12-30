@@ -3,9 +3,9 @@ using ChapterTool.Core.Models;
 
 namespace ChapterTool.CommandLine.Cli;
 
-/// <summary>
+/// <content>
 /// Command-line group and entry selection helpers.
-/// </summary>
+/// </content>
 public sealed partial class ChapterToolCliApplication
 {
     private CliSelectionResult? SelectOption(IReadOnlyList<ChapterImportSource> groups, CliConvertRequest request)

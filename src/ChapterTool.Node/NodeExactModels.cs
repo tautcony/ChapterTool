@@ -6,7 +6,7 @@ using ChapterTool.Core.Models;
 
 namespace ChapterTool.Node;
 
-/// <summary>Provides exact-rate serialization models used by the Node.js API.</summary>
+/// <content>Provides exact-rate serialization models used by the Node.js API.</content>
 public static partial class NodeApi
 {
     private sealed class ExactRate

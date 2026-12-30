@@ -8,6 +8,10 @@ on:
         type: string
         default: pr
 
+env:
+  # Allow net10.0 tools and tests to run on .NET 11 when .NET 10 is absent.
+  DOTNET_ROLL_FORWARD: Major
+
 jobs:
   prepare-site:
     name: Publish and prepare WASM site
@@ -17,10 +21,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Install Node.js
         uses: actions/setup-node@v7

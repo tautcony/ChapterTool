@@ -10,16 +10,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Autofac" Version="9.3.4" />
+    <PackageReference Include="Autofac" Version="10.1.0" />
     <PackageReference Include="coverlet.collector" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.2.2" />
     <!-- Avalonia.Headless.XUnit 12.1.3 ships a discoverer compiled against xUnit 3.2.2. -->
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -32,7 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChapterTool.Avalonia\ChapterTool.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\ChapterTool.Wasm\ChapterTool.Wasm.csproj" />
-    <ProjectReference Include="..\..\src\ChapterTool.Avalonia.UI\ChapterTool.Avalonia.UI.csproj" AdditionalProperties="WasmBuildNative=true" />
+    <ProjectReference Include="..\..\src\ChapterTool.Avalonia.UI\ChapterTool.Avalonia.UI.csproj" />
     <ProjectReference Include="..\ChapterTool.TestSupport\ChapterTool.TestSupport.csproj" />
   </ItemGroup>
 

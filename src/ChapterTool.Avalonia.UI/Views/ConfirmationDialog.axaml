@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:i="https://github.com/projektanker/icons.avalonia"
+        x:Class="ChapterTool.Avalonia.UI.Views.ConfirmationDialog"
+        Width="480"
+        MinWidth="480"
+        MaxWidth="480"
+        CanResize="False"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.Window}">
+  <Grid RowDefinitions="Auto,Auto">
+    <StackPanel Grid.Row="0" Spacing="12" Margin="18,18,18,16">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <i:Icon Grid.Column="0"
+                Value="fa-solid fa-triangle-exclamation"
+                FontSize="22"
+                Width="26"
+                Height="26"
+                Margin="0,1,0,0"
+                VerticalAlignment="Top"
+                Foreground="{DynamicResource Brush.Warning}" />
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock x:Name="TitleText"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource Brush.FG1}"
+                     TextWrapping="Wrap" />
+          <TextBlock x:Name="MessageText"
+                     FontSize="13"
+                     LineHeight="20"
+                     Foreground="{DynamicResource Brush.FG2}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <Border x:Name="NoteBorder"
+              Background="{DynamicResource Brush.WarningSurface}"
+              BorderBrush="{DynamicResource Brush.WarningBorder}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource Radius.Control}"
+              Padding="10,8"
+              IsVisible="False">
+        <TextBlock x:Name="NoteText"
+                   FontSize="{DynamicResource ChapterTool.FontSize.Small}"
+                   FontWeight="Medium"
+                   LineHeight="18"
+                   Foreground="{DynamicResource Brush.Warning}"
+                   TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="toolFooter" Padding="16,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button x:Name="DestructiveButton"
+                Grid.Column="0"
+                Classes="flat"
+                MinWidth="84"
+                Foreground="{DynamicResource Brush.Danger}"
+                IsVisible="False" />
+        <StackPanel Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    HorizontalAlignment="Right">
+          <Button x:Name="CancelButton"
+                  Classes="flat"
+                  MinWidth="84"
+                  IsCancel="True" />
+          <Button x:Name="PrimaryButton"
+                  Classes="flat primary"
+                  MinWidth="84"
+                  IsDefault="True" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

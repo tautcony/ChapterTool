@@ -169,8 +169,8 @@ export function inspectBuildEnvironment(paths = resolveBuildPaths()) {
   inspectRepositoryLayout(paths);
 
   const sdkVersion = runDotnet(["--version"]);
-  if (!sdkVersion.startsWith("10.")) {
-    throw new Error(`The ChapterTool Node package requires the .NET 10 SDK. Detected: ${sdkVersion}`);
+  if (!sdkVersion.startsWith("11.")) {
+    throw new Error(`The ChapterTool Node package requires the .NET 11 SDK. Detected: ${sdkVersion}`);
   }
 
   let hasWasmTools = false;
@@ -178,7 +178,7 @@ export function inspectBuildEnvironment(paths = resolveBuildPaths()) {
   try {
     const workloadList = parseWorkloadList(runDotnet(["workload", "list", "--machine-readable"]));
     hasWasmTools = (workloadList.installed ?? []).some((workload) =>
-      (typeof workload === "string" ? workload : workload.id) === "wasm-tools");
+      (typeof workload === "string" ? workload : workload.id) === "wasm-tools-net10");
   } catch (error) {
     workloadCheckError = error instanceof Error ? error.message : String(error);
   }
@@ -189,15 +189,15 @@ export function inspectBuildEnvironment(paths = resolveBuildPaths()) {
 export function reportBuildEnvironment(environment) {
   console.log(`.NET SDK ${environment.sdkVersion}`);
   if (environment.hasWasmTools) {
-    console.log("wasm-tools detected. Release WASM optimization is enabled.");
+    console.log("wasm-tools-net10 detected. Release WASM optimization is enabled.");
     return;
   }
 
-  console.warn("Warning: wasm-tools was not detected. The package will use the unoptimized WASM runtime.");
+  console.warn("Warning: wasm-tools-net10 was not detected. The package will use the unoptimized WASM runtime.");
   if (environment.workloadCheckError) {
     console.warn(`Workload check failed: ${environment.workloadCheckError}`);
   }
-  console.warn("Install it with: dotnet workload install wasm-tools");
+  console.warn("Install it with: dotnet workload install wasm-tools-net10");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -1,11 +1,11 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 using ChapterTool.Avalonia.UI.ViewModels;
+using ChapterTool.Avalonia.UI.Views;
 
 namespace ChapterTool.Avalonia.Views;
 
+/// <content>Handles window close requests and unsaved changes.</content>
 public sealed partial class MainWindow
 {
     private bool closeWorkflowActive;
@@ -152,80 +152,32 @@ internal sealed class MainWindowClosePrompt : IMainWindowClosePrompt
         }
 
         var localizer = viewModel.Localizer;
-        var content = new StackPanel
-        {
-            Spacing = 14,
-            Margin = new global::Avalonia.Thickness(20),
-            Width = 440,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = localizer.GetString(hasUnexportedContent
-                        ? "CloseGuard.Message"
-                        : "CloseGuard.PendingOnlyMessage"),
-                    TextWrapping = TextWrapping.Wrap,
-                },
-            },
-        };
-
-        if (hasPendingCandidate)
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = localizer.GetString("CloseGuard.PendingCandidateNote"),
-                TextWrapping = TextWrapping.Wrap,
-                FontWeight = FontWeight.SemiBold,
-            });
-        }
-
-        var dialog = new Window
-        {
-            Title = localizer.GetString("CloseGuard.Title"),
-            Width = 480,
-            MinWidth = 480,
-            MaxWidth = 480,
-            CanResize = false,
-            SizeToContent = SizeToContent.Height,
-            Content = content,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
+        var dialog = new ConfirmationDialog(new ConfirmationDialogOptions(
+            Title: localizer.GetString("CloseGuard.Title"),
+            Message: localizer.GetString(hasUnexportedContent
+                ? "CloseGuard.Message"
+                : "CloseGuard.PendingOnlyMessage"),
+            PrimaryText: localizer.GetString("CloseGuard.ExportAndClose"),
+            CancelText: localizer.GetString("CloseGuard.Cancel"),
+            DestructiveText: localizer.GetString("CloseGuard.DiscardAndClose"),
+            NoteText: hasPendingCandidate ? localizer.GetString("CloseGuard.PendingCandidateNote") : null,
+            PrimaryName: "CloseGuard.ExportAndClose",
+            CancelName: "CloseGuard.Cancel",
+            DestructiveName: "CloseGuard.DiscardAndClose"));
         ActiveDialog = dialog;
-        var buttons = new WrapPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Width = content.Width,
-        };
-        content.Children.Add(buttons);
-
-        AddButton(buttons, localizer.GetString("CloseGuard.Cancel"), DesktopCloseDecision.Cancel, isDefault: false, isCancel: true);
-        AddButton(buttons, localizer.GetString("CloseGuard.DiscardAndClose"), DesktopCloseDecision.DiscardAndClose);
-        AddButton(buttons, localizer.GetString("CloseGuard.ExportAndClose"), DesktopCloseDecision.ExportAndClose, isDefault: true);
-
         try
         {
-            return await dialog.ShowDialog<DesktopCloseDecision>(owner);
+            var choice = await dialog.ShowDialog<ConfirmationDialogChoice>(owner);
+            return choice switch
+            {
+                ConfirmationDialogChoice.Primary => DesktopCloseDecision.ExportAndClose,
+                ConfirmationDialogChoice.Destructive => DesktopCloseDecision.DiscardAndClose,
+                _ => DesktopCloseDecision.Cancel,
+            };
         }
         finally
         {
             ActiveDialog = null;
-        }
-
-        void AddButton(Panel panel, string text, DesktopCloseDecision result, bool isDefault = false, bool isCancel = false)
-        {
-            var button = new Button
-            {
-                Name = $"CloseGuard.{result}",
-                Content = text,
-                MinWidth = 88,
-                Margin = new global::Avalonia.Thickness(4),
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                VerticalContentAlignment = VerticalAlignment.Center,
-                IsDefault = isDefault,
-                IsCancel = isCancel,
-            };
-            button.Click += (_, _) => dialog.Close(result);
-            panel.Children.Add(button);
         }
     }
 }

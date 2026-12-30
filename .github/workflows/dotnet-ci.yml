@@ -1,4 +1,4 @@
-name: .NET 10 CI
+name: .NET 11 CI
 
 on:
   push:
@@ -13,6 +13,10 @@ permissions:
 concurrency:
   group: dotnet-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
+
+env:
+  # Allow net10.0 tools and tests to run on .NET 11 when .NET 10 is absent.
+  DOTNET_ROLL_FORWARD: Major
 
 jobs:
   plan:
@@ -82,10 +86,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
@@ -124,10 +128,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
@@ -136,7 +140,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
       - name: Install native WASM workload
-        run: dotnet workload install wasm-tools
+        run: dotnet workload install wasm-tools-net10
       - name: Restore solution
         run: python3 scripts/ci/run.py --stage dotnet --step restore
       - name: Build solution
@@ -151,10 +155,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
@@ -212,10 +216,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v6
@@ -255,10 +259,10 @@ jobs:
           cache: npm
           cache-dependency-path: packages/chaptertool/package-lock.json
 
-      - name: Install .NET 10
+      - name: Install .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
@@ -266,8 +270,8 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'NuGet.config') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
-      - name: Install .NET wasm-tools workload
-        run: dotnet workload install wasm-tools
+      - name: Install .NET wasm-tools-net10 workload
+        run: dotnet workload install wasm-tools-net10
       - name: Install npm dependencies
         run: python3 scripts/ci/run.py --stage node --step install-npm-dependencies
       - name: Build Node.js package

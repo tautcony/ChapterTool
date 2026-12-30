@@ -14,8 +14,9 @@
   <UserControl.Styles>
     <Style Selector="ListBoxItem">
       <Setter Property="MinHeight" Value="42" />
-      <Setter Property="Padding" Value="6,5" />
-      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Margin" Value="2,1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="Button.logDetailsAction">
@@ -28,9 +29,6 @@
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Grid.toolToolbar">
-      <Setter Property="Background" Value="{DynamicResource Brush.Contents}" />
     </Style>
     <Style Selector=".logMenu Button.flat">
       <Setter Property="BorderThickness" Value="0" />
@@ -67,9 +65,7 @@
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,*,Auto"
-        RowSpacing="8"
-        Margin="8"
-        Background="{DynamicResource Brush.Contents}"
+        Background="{DynamicResource Brush.Window}"
         MinWidth="0"
         MinHeight="0"
         ClipToBounds="True">
@@ -77,6 +73,7 @@
           Classes="toolToolbar"
           ColumnDefinitions="Auto,*,Auto"
           ColumnSpacing="8"
+          Margin="10,8,10,8"
           MinWidth="0">
       <TextBlock Grid.Column="0"
                  VerticalAlignment="Center"
@@ -254,10 +251,7 @@
     </Grid>
 
     <Grid x:Name="LogContentSurface" Grid.Row="1" MinWidth="0" MinHeight="0">
-      <Border Background="{DynamicResource Brush.Contents}"
-              BorderBrush="{DynamicResource Brush.Border2}"
-              BorderThickness="1"
-              ClipToBounds="True">
+      <Border Classes="island" Margin="10,0,10,10">
         <Grid x:Name="LogLayout"
               ColumnDefinitions="*,0"
               MinWidth="0"
@@ -514,11 +508,16 @@
           </Border>
         </Grid>
       </Border>
+      <Border Margin="10,0,10,10"
+              BorderBrush="{DynamicResource Brush.Border2}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource Radius.Island}"
+              IsHitTestVisible="False" />
     </Grid>
 
     <Border x:Name="LogStatusBar"
             Grid.Row="2"
-            Padding="8,6"
+            Padding="10,6"
             Background="{DynamicResource Brush.StatusBar}"
             BorderBrush="{DynamicResource Brush.Border2}"
             BorderThickness="0,1,0,0"

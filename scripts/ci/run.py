@@ -265,8 +265,8 @@ def preflight(options: argparse.Namespace) -> None:
             raise ValueError(f"CI requires Node.js 22.x; found {version}.")
     if "dotnet" in commands or any(step.key.startswith(("build-node", "publish-desktop")) for step in steps):
         sdk = subprocess.check_output(["dotnet", "--version"], text=True, timeout=30).strip()
-        if not sdk.startswith("10."):
-            raise ValueError(f"CI requires .NET SDK 10.x; found {sdk}.")
+        if not sdk.startswith("11."):
+            raise ValueError(f"CI requires .NET SDK 11.x; found {sdk}.")
     required = commands.copy()
     if any(step.key in ("test-chaptertool-infrastructure-tests", "test-chaptertool-avalonia-tests") or
            (step.key == "run-tests" and options.test_project in
@@ -278,8 +278,8 @@ def preflight(options: argparse.Namespace) -> None:
         raise ValueError(f"Missing CI tools on PATH: {', '.join(missing)}. See scripts/README.md for setup.")
     if any(step.key in ("build-release", "build-node-js-package") for step in steps):
         workloads = subprocess.check_output(["dotnet", "workload", "list"], encoding="utf-8", timeout=30)
-        if "wasm-tools" not in workloads:
-            raise ValueError("CI requires wasm-tools. Run 'dotnet workload install wasm-tools' once, then retry.")
+        if "wasm-tools-net10" not in workloads.split():
+            raise ValueError("CI requires wasm-tools-net10. Run 'dotnet workload install wasm-tools-net10' once, then retry.")
     if options.stage == "pack-node" and not (ROOT / NODE / "dist/index.mjs").is_file():
         raise ValueError("pack-node needs the dist output from --stage node or --stage build-test.")
 

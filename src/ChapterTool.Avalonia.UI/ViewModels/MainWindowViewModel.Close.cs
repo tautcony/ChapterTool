@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Provides the desktop host with close-decision state and export handling.</summary>
+/// <content>Provides the desktop host with close-decision state and export handling.</content>
 public sealed partial class MainWindowViewModel
 {
     public bool RequiresDesktopCloseDecision => IsContentPreviewPending || Workspace.HasUnexportedChanges;

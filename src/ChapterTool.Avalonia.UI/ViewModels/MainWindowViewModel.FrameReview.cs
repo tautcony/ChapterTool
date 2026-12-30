@@ -4,7 +4,7 @@ using ChapterTool.Core.Session;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
 
-/// <summary>Provides hover guidance for chapter frame-rate conversions.</summary>
+/// <content>Provides hover guidance for chapter frame-rate conversions.</content>
 public sealed partial class MainWindowViewModel
 {
     private FrameRateValue? frameRateReviewSource;
