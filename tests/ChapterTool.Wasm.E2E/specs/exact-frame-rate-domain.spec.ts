@@ -199,6 +199,9 @@ test('frame guidance uses control hover and conversion shows exact source, targe
   expect(roundFrames.visible).toBe(true);
   await chooseCanvasControlOption(page, 'FrameRateBox', 3);
   await clickCanvasControl(page, 'ChangeFpsButton');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control =>
+    control.id === 'ApplyContentPreview' && control.visible && control.enabled)).toBe(true);
+  expect((await findCanvasControl(page, 'ChangeFpsButton')).enabled).toBe(false);
   await hoverCanvasControl(page, 'ChangeFpsButton');
   await expect.poll(async () => (await findCanvasControl(page, 'ChangeFpsButton')).toolTip).toContain('Chapter times will change');
   const reviewTip = (await findCanvasControl(page, 'ChangeFpsButton')).toolTip ?? '';

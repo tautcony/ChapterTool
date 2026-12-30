@@ -209,7 +209,7 @@ jobs:
             os: ubuntu-24.04
             artifact-path: artifacts/publish/framework-dependent/linux-x64
           - runtime: osx-arm64
-            os: macos-latest
+            os: macos-26-intel
             artifact-path: artifacts/publish/framework-dependent/osx-arm64/*.dmg
 
     steps:

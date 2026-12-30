@@ -159,8 +159,8 @@ function intersect(left: CanvasRect, right: CanvasRect): CanvasRect | null {
   return { x, y, width: rightEdge - x, height: bottomEdge - y };
 }
 
-function targetBounds(control: CanvasControl, canvas: CanvasLayout['canvas']): CanvasRect {
-  if (!control.enabled || !control.visible || !control.bounds) {
+function targetBounds(control: CanvasControl, canvas: CanvasLayout['canvas'], action: 'click' | 'hover' = 'click'): CanvasRect {
+  if ((action === 'click' && !control.enabled) || !control.visible || !control.bounds) {
     throw new Error(`Canvas control ${control.id} is not interactable.`);
   }
   const canvasBounds = { x: 0, y: 0, width: canvas.width, height: canvas.height };
@@ -212,7 +212,7 @@ export async function hoverCanvasControl(page: Page, id: string, occurrence = 0)
   const resolvedId = resolveCanvasControlId(layout, id);
   const control = resolvedId === null ? undefined : layout.controls.filter(item => item.id === resolvedId && item.visible)[occurrence];
   if (!control) throw new Error(`Visible Canvas control ${id} was not found.`);
-  const bounds = targetBounds(control, layout.canvas);
+  const bounds = targetBounds(control, layout.canvas, 'hover');
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
 }
 

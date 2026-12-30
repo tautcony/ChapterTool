@@ -291,6 +291,7 @@
                   Command="{Binding ChangeFpsCommand}"
                   AutomationProperties.AutomationId="ChangeFpsButton"
                   AutomationProperties.Name="{DynamicResource Main.ChangeFps}"
+                  ToolTip.ShowOnDisabled="True"
                   ToolTip.Tip="{Binding FrameRateReviewTooltip}">
             <i:Icon Value="fa-solid fa-gauge-high" FontSize="13" />
           </Button>
