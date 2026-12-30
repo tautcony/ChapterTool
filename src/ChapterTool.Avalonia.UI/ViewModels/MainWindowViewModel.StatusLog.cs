@@ -1,3 +1,4 @@
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.Workflows;
 using ChapterTool.Core.Diagnostics;
@@ -22,14 +23,7 @@ public sealed partial class MainWindowViewModel
 
     internal string LocalizeDiagnostic(ChapterDiagnostic diagnostic) => statusDiagnosticsPresenter.LocalizeDiagnostic(diagnostic);
 
-    internal void Log(string message, string? operation, params (string Name, object? Value)[] arguments)
-        => Log(LogLevel.Information, message, operation, arguments);
-
-    internal void Log(LogLevel level, string message, string? operation, params (string Name, object? Value)[] arguments)
-        => statusDiagnosticsPresenter.Log(level, message, operation, technicalDetail: null, arguments: arguments);
-
-    internal void Log(LogLevel level, string message, string? operation, string technicalDetail, params (string Name, object? Value)[] arguments)
-        => statusDiagnosticsPresenter.Log(level, message, operation, technicalDetail, arguments: arguments);
+    internal ILogger Logger => statusDiagnosticsPresenter.Logger;
 
     private void RefreshLocalizedState()
     {
@@ -100,20 +94,12 @@ public sealed partial class MainWindowViewModel
         if (exception is LocalizedHostEffectException hostEffectFailure)
         {
             SetStatus(hostEffectFailure.ResourceKey);
-            statusDiagnosticsPresenter.Log(
-                LogLevel.Warning,
-                Localizer.GetString(hostEffectFailure.ResourceKey),
-                technicalDetail: exception.ToString(),
-                exception: exception);
+            Logger.HostEffectFailed(exception, Localizer.GetString(hostEffectFailure.ResourceKey));
             return ValueTask.CompletedTask;
         }
 
         SetStatus("Status.UnexpectedError");
-        statusDiagnosticsPresenter.Log(
-            LogLevel.Error,
-            $"Unexpected UI operation failure: {exception.Message}",
-            technicalDetail: exception.ToString(),
-            exception: exception);
+        Logger.UnexpectedUiFailure(exception, exception.Message);
         return ValueTask.CompletedTask;
     }
 

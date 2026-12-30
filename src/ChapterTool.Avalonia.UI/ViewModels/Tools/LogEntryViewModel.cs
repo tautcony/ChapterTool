@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -17,8 +16,6 @@ public sealed class LogEntryViewModel(
     IAppLocalizer localizer)
     : ObservableViewModel
 {
-    private const int MaxSearchDepth = 32;
-    private const int MaxSearchValues = 4096;
     private const int MaxCompactSummaryLength = 180;
 
     private string? rawText;
@@ -39,34 +36,36 @@ public sealed class LogEntryViewModel(
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
     /// <summary>
-    /// Gets the short message used by the list. Technical arguments stay in the
-    /// inspector so a long path or import payload cannot take over the feed.
+    /// Gets the short message used by the list. Multi-line details and payload text
+    /// stay in the inspector so a long message cannot take over the feed.
     /// </summary>
     public string CompactSummary => compactSummary ??= CreateCompactSummary();
 
     public string Category => entry.Category ?? string.Empty;
 
-    public string EventName => entry.EventName ?? string.Empty;
+    public string EventName => entry.Event.Name ?? string.Empty;
 
     public string EventDisplay => string.IsNullOrWhiteSpace(EventName)
-        ? entry.EventId == 0 ? string.Empty : entry.EventId.ToString(CultureInfo.InvariantCulture)
-        : entry.EventId == 0 ? EventName : $"{EventName} ({entry.EventId})";
+        ? entry.Event.Id == 0 ? string.Empty : entry.Event.Id.ToString(CultureInfo.InvariantCulture)
+        : entry.Event.Id == 0 ? EventName : $"{EventName} ({entry.Event.Id})";
 
-    public string Operation => entry.Operation ?? string.Empty;
+    public string Operation => ExtractOperation(EventName);
 
     public bool HasOperation => !string.IsNullOrWhiteSpace(Operation);
 
     public bool HasContext => !string.IsNullOrWhiteSpace(Context);
 
-    /// <summary>Gets only identity that helps scan a row. The full category stays in the inspector.</summary>
+    /// <summary>Gets concise identity that helps scan a row. The full category stays in the inspector.</summary>
     public string RowContext
     {
         get
         {
-            var parts = new List<string>(capacity: 2);
-            AddContextPart(parts, Operation);
-            AddContextPart(parts, EventDisplay);
-            return string.Join(" / ", parts);
+            if (!string.IsNullOrWhiteSpace(EventDisplay))
+            {
+                return EventDisplay;
+            }
+
+            return ShortCategory(Category);
         }
     }
 
@@ -76,10 +75,9 @@ public sealed class LogEntryViewModel(
     {
         get
         {
-            var parts = new List<string>(capacity: 3);
-            AddContextPart(parts, Operation);
-            AddContextPart(parts, Category);
+            var parts = new List<string>(capacity: 2);
             AddContextPart(parts, EventDisplay);
+            AddContextPart(parts, Category);
             return string.Join(" / ", parts);
         }
     }
@@ -121,19 +119,19 @@ public sealed class LogEntryViewModel(
 
     public bool HasInspectorContent => HasTechnicalDetail || HasException || HasStructuredProperties;
 
-    public string TechnicalDetail => entry.TechnicalDetail?.Trim() ?? string.Empty;
+    public string TechnicalDetail => entry.Detail?.Trim() ?? string.Empty;
 
     public bool HasTechnicalDetail => !string.IsNullOrWhiteSpace(TechnicalDetail);
 
-    public string ExceptionText => entry.ExceptionText?.Trim() ?? string.Empty;
+    public string ExceptionText => entry.Exception?.Trim() ?? string.Empty;
 
     public bool HasException => !string.IsNullOrWhiteSpace(ExceptionText);
 
     /// <summary>Gets complete, deterministic JSON for diagnostics and clipboard export.</summary>
-    public string RawText => rawText ??= LogRawValueFormatter.Format(entry, Summary);
+    public string RawText => rawText ??= ApplicationLogSerializer.FormatEntryJson(entry);
 
     public IReadOnlyList<LogPropertyViewModel> StructuredProperties =>
-        field ??= entry.StructuredState is not { Count: > 0 }
+        field ??= entry.Properties is not { Count: > 0 }
             ? []
             : CreateStructuredProperties();
 
@@ -158,15 +156,8 @@ public sealed class LogEntryViewModel(
         _ => false
     };
 
-    public bool MatchesSearch(string query)
-    {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return true;
-        }
-
-        return Contains(SearchableText, query);
-    }
+    public bool MatchesSearch(string query) =>
+        string.IsNullOrWhiteSpace(query) || Contains(SearchableText, query);
 
     public void ApplySearchHighlight(string query)
     {
@@ -210,8 +201,6 @@ public sealed class LogEntryViewModel(
         additionalSearchableText = null;
         compactSummary = null;
 
-        // Clear derived text before raising notifications so bindings never read a stale
-        // accessible name or summary during a culture switch.
         OnPropertyChanged(nameof(LevelText));
         OnPropertyChanged(nameof(DetailsActionText));
         OnPropertyChanged(nameof(SearchMatchIndicatorText));
@@ -231,232 +220,51 @@ public sealed class LogEntryViewModel(
         ApplySearchHighlight(string.Empty);
     }
 
-    private string SearchableText => searchableText ??= BuildSearchableText();
+    private string SearchableText => searchableText ??= string.Join(
+        Environment.NewLine,
+        Summary,
+        CompactSummary,
+        AdditionalSearchableText);
 
     private string AdditionalSearchableText => additionalSearchableText ??= BuildAdditionalSearchableText();
-
-    private string BuildSearchableText()
-    {
-        var values = new List<string>
-        {
-            Summary,
-            CompactSummary,
-            AdditionalSearchableText
-        };
-
-        return string.Join(Environment.NewLine, values);
-    }
 
     private string BuildAdditionalSearchableText()
     {
         var values = new List<string>
         {
             entry.Message,
-            Summary,
             Category,
             Operation,
             EventDisplay,
-            entry.TechnicalDetail ?? string.Empty,
-            entry.ExceptionText ?? string.Empty
+            entry.Detail ?? string.Empty,
+            entry.Exception ?? string.Empty
         };
 
-        var budget = MaxSearchValues;
-        if (entry.StructuredState is not null)
+        if (entry.Properties is { Count: > 0 })
         {
-            AppendSearchablePairs(values, entry.StructuredState, ref budget);
-        }
-
-        // Some callers construct ApplicationLogEntry directly and provide arguments
-        // without mirroring them into StructuredState. Keep those fields searchable.
-        if (entry.Arguments is not null)
-        {
-            AppendSearchablePairs(values, entry.Arguments, ref budget);
+            foreach (var property in entry.Properties)
+            {
+                values.Add(property.Name);
+                property.Value.AppendSearchTerms(values);
+            }
         }
 
         return string.Join(Environment.NewLine, values);
     }
 
-    private static void AppendSearchablePairs(
-        List<string> values,
-        IEnumerable<KeyValuePair<string, object?>> pairs,
-        ref int budget)
-    {
-        foreach (var pair in pairs)
-        {
-            if (budget <= 0)
-            {
-                break;
-            }
+    private IReadOnlyList<LogPropertyViewModel> CreateStructuredProperties() =>
+        entry.Properties!
+            .Where(static property => property.Value.IsScalar)
+            .Select(static property => new LogPropertyViewModel(HumanizeKey(property.Name), property.Value.ToDisplayString()))
+            .ToList();
 
-            values.Add(pair.Key);
-            AppendSearchableValue(
-                values,
-                pair.Value,
-                depth: 0,
-                new HashSet<object>(ReferenceEqualityComparer.Instance),
-                ref budget);
-        }
-    }
-
-    private static void AppendSearchableValue(
-        List<string> values,
-        object? value,
-        int depth,
-        HashSet<object> path,
-        ref int budget)
-    {
-        if (value is null || budget-- <= 0)
-        {
-            return;
-        }
-
-        if (value is string text)
-        {
-            values.Add(text);
-            return;
-        }
-
-        if (depth >= MaxSearchDepth)
-        {
-            values.Add("[depth limit]");
-            return;
-        }
-
-        var runtimeType = value.GetType();
-        var trackReference = !runtimeType.IsValueType;
-        if (trackReference && !path.Add(value))
-        {
-            values.Add("[cycle]");
-            return;
-        }
-
-        try
-        {
-            AppendSearchableValueContent(values, value, depth, path, ref budget);
-        }
-        finally
-        {
-            if (trackReference)
-            {
-                path.Remove(value);
-            }
-        }
-    }
-
-    private static void AppendSearchableValueContent(
-        List<string> values,
-        object value,
-        int depth,
-        HashSet<object> path,
-        ref int budget)
-    {
-        if (value is IReadOnlyDictionary<string, object?> readOnlyDictionary)
-        {
-            AppendSearchablePairs(values, readOnlyDictionary, depth + 1, path, ref budget);
-        }
-        else if (value is IDictionary dictionary)
-        {
-            AppendSearchableDictionary(values, dictionary, depth + 1, path, ref budget);
-        }
-        else if (value is IEnumerable enumerable)
-        {
-            AppendSearchableItems(values, enumerable, depth + 1, path, ref budget);
-        }
-        else
-        {
-            values.Add(value.ToString() ?? string.Empty);
-        }
-    }
-
-    private static void AppendSearchablePairs(
-        List<string> values,
-        IEnumerable<KeyValuePair<string, object?>> pairs,
-        int depth,
-        HashSet<object> path,
-        ref int budget)
-    {
-        foreach (var pair in pairs)
-        {
-            if (budget <= 0)
-            {
-                break;
-            }
-
-            values.Add(pair.Key);
-            AppendSearchableValue(values, pair.Value, depth, path, ref budget);
-        }
-    }
-
-    private static void AppendSearchableDictionary(
-        List<string> values,
-        IDictionary pairs,
-        int depth,
-        HashSet<object> path,
-        ref int budget)
-    {
-        foreach (DictionaryEntry pair in pairs)
-        {
-            if (budget <= 0)
-            {
-                break;
-            }
-
-            values.Add(pair.Key?.ToString() ?? string.Empty);
-            AppendSearchableValue(values, pair.Value, depth, path, ref budget);
-        }
-    }
-
-    private static void AppendSearchableItems(
-        List<string> values,
-        IEnumerable items,
-        int depth,
-        HashSet<object> path,
-        ref int budget)
-    {
-        foreach (var item in items)
-        {
-            if (budget <= 0)
-            {
-                break;
-            }
-
-            AppendSearchableValue(values, item, depth, path, ref budget);
-        }
-    }
-
-    private static bool Contains(string value, string query) =>
-        value.Contains(query, StringComparison.OrdinalIgnoreCase);
-
-    private string CreateCompactSummary()
-    {
-        if (TryArgument("Summary", out var explicitSummary) || TryArgument("summary", out explicitSummary))
-        {
-            return TruncateSummary(explicitSummary);
-        }
-
-        // 摘要 = 完整消息去掉尾部的载荷（message='...'）。诊断等长消息保留
-        // operation/severity/code 等前置上下文，原文只进检查器，不会占据整行。
-        return TruncateSummary(TrimMessagePayload(Summary));
-    }
+    private string CreateCompactSummary() =>
+        TruncateSummary(TrimMessagePayload(Summary));
 
     private static string TrimMessagePayload(string value)
     {
         var index = value.IndexOf(", message='", StringComparison.Ordinal);
         return index > 0 ? value[..index].TrimEnd() : value;
-    }
-
-    private bool TryArgument(string key, out string value)
-    {
-        if (entry.Arguments is not null
-            && entry.Arguments.TryGetValue(key, out var argument)
-            && !string.IsNullOrWhiteSpace(argument?.ToString()))
-        {
-            value = argument.ToString()!;
-            return true;
-        }
-
-        value = string.Empty;
-        return false;
     }
 
     private static string TruncateSummary(string value)
@@ -467,26 +275,28 @@ public sealed class LogEntryViewModel(
             : normalized[..(MaxCompactSummaryLength - 1)].TrimEnd() + '\u2026';
     }
 
-    private IReadOnlyList<LogPropertyViewModel> CreateStructuredProperties()
+    private static string ExtractOperation(string eventName)
     {
-        var properties = entry.StructuredState!
-            .Where(static pair => !IsOverviewHiddenKey(pair.Key) && !IsContainer(pair.Value))
-            .OrderBy(static pair => pair.Key, StringComparer.Ordinal)
-            .Select(static pair => new LogPropertyViewModel(HumanizeKey(pair.Key), FormatValue(pair.Value)))
-            .ToList();
-
-        if (TryGetImportOverview(out var importOverview))
+        if (string.IsNullOrWhiteSpace(eventName))
         {
-            properties.Insert(0, new LogPropertyViewModel("Import Entries", importOverview));
+            return string.Empty;
         }
 
-        return properties;
+        var separator = eventName.IndexOf('.');
+        return separator > 0 ? eventName[..separator] : eventName;
     }
 
-    private bool TryGetImportOverview(out string value)
+    private static string ShortCategory(string category)
     {
-        value = entry.StructuredState is not null && entry.StructuredState.TryGetValue("importOverview", out var overview) ? overview?.ToString() ?? string.Empty : string.Empty;
-        return !string.IsNullOrWhiteSpace(value);
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            return string.Empty;
+        }
+
+        var separator = category.LastIndexOf('.');
+        return separator >= 0 && separator < category.Length - 1
+            ? category[(separator + 1)..]
+            : category;
     }
 
     private static string LevelKey(LogLevel level) => level switch
@@ -528,30 +338,8 @@ public sealed class LogEntryViewModel(
         return builder.ToString();
     }
 
-    /// <summary>
-    /// Keys hidden from the flat overview list: infrastructure keys, the operation tag,
-    /// and import details available in the raw representation.
-    /// </summary>
-    private static bool IsOverviewHiddenKey(string key) =>
-        string.Equals(key, "TechnicalDetail", StringComparison.Ordinal) ||
-        string.Equals(key, "Operation", StringComparison.Ordinal) ||
-        string.Equals(key, "operation", StringComparison.Ordinal) ||
-        string.Equals(key, "Summary", StringComparison.Ordinal) ||
-        string.Equals(key, "summary", StringComparison.Ordinal) ||
-        string.Equals(key, "severity", StringComparison.Ordinal) ||
-        string.Equals(key, "message", StringComparison.Ordinal) ||
-        string.Equals(key, "importOverview", StringComparison.Ordinal) ||
-        string.Equals(key, "details", StringComparison.Ordinal);
-
-    private static bool IsContainer(object? value) =>
-        value is IDictionary or IReadOnlyDictionary<string, object?> or (IEnumerable and not string);
-
-    private static string FormatValue(object? value) => value switch
-    {
-        null => string.Empty,
-        string text => text,
-        _ => value.ToString() ?? string.Empty
-    };
+    private static bool Contains(string value, string query) =>
+        value.Contains(query, StringComparison.OrdinalIgnoreCase);
 
     private static void AddContextPart(List<string> parts, string value)
     {

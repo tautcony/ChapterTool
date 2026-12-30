@@ -870,16 +870,17 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
 
   <Style Selector="ContextMenu">
     <Setter Property="MaxWidth" Value="1024"/>
+    <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="HorizontalOffset" Value="-6"/>
     <Setter Property="VerticalOffset" Value="-6"/>
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid Margin="6" Effect="drop-shadow(0 0 6 #80000000)">
+        <Grid Margin="6" Effect="drop-shadow(0 4 12 #240F172A)">
           <Border BorderThickness="1"
                   BorderBrush="{DynamicResource Brush.PopupBorder}"
                   Background="{DynamicResource Brush.Popup}"
                   CornerRadius="{TemplateBinding CornerRadius}"
-                  Padding="8,4"
+                  Padding="4"
                   MaxWidth="{TemplateBinding MaxWidth}"
                   MinHeight="{TemplateBinding MinHeight}"
                   HorizontalAlignment="{TemplateBinding HorizontalAlignment}">
@@ -897,14 +898,15 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
   </Style>
 
   <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid Margin="4" Effect="drop-shadow(0 0 4 #80000000)">
+        <Grid Margin="6" Effect="drop-shadow(0 4 12 #240F172A)">
           <Border Name="LayoutRoot"
-                  Background="{DynamicResource Brush.Contents}"
-                  BorderBrush="{DynamicResource Brush.Border2}"
+                  Background="{DynamicResource Brush.Popup}"
+                  BorderBrush="{DynamicResource Brush.PopupBorder}"
                   BorderThickness="1"
-                  Padding="4,2"
+                  Padding="4"
                   CornerRadius="{TemplateBinding CornerRadius}">
             <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
                           VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
@@ -921,7 +923,7 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
   </Style>
 
   <Style Selector="MenuItem">
-    <Setter Property="Height" Value="28"/>
+    <Setter Property="Height" Value="30"/>
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG1}" />
     <Setter Property="Cursor" Value="Arrow"/>
@@ -930,11 +932,11 @@ xmlns:controls="using:ChapterTool.Avalonia.UI.Views.Controls">
       <ControlTemplate>
         <Panel>
           <Border Name="PART_LayoutRoot"
-                  Padding="0,0,4,0"
+                  Padding="0,0,10,0"
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="3">
+                  CornerRadius="{DynamicResource Radius.Control}">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="28" SharedSizeGroup="MenuItemIcon" />

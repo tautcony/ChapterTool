@@ -813,7 +813,7 @@ public sealed class MainWindowViewModelTests
             Assert.True(vm.UseTemplateNames);
             Assert.Contains("Loaded template", vm.StatusText, StringComparison.Ordinal);
             Assert.Contains(log.Entries, static entry =>
-                entry.Operation == "Template" && entry.Message.StartsWith("Loaded chapter name template", StringComparison.Ordinal));
+                entry.Event.Name == "Template.Loaded" && entry.Message.StartsWith("Loaded chapter name template", StringComparison.Ordinal));
         }
         finally
         {
@@ -871,7 +871,7 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(2, vm.ChapterNameModeIndex);
         Assert.Contains("Failed to load chapter name template", vm.StatusText, StringComparison.Ordinal);
         Assert.Contains(log.Entries, static entry =>
-            entry.Operation == "Template" && entry.Message.StartsWith("Failed to load chapter name template", StringComparison.Ordinal));
+            entry.Event.Name == "Template.LoadFailed" && entry.Message.StartsWith("Failed to load chapter name template", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -924,24 +924,22 @@ public sealed class MainWindowViewModelTests
         await vm.LoadCommand.ExecuteAsync("movie.mpls");
 
         var summary = Assert.Single(log.Entries, static entry =>
-            entry.Operation == "Load" && entry.Message.StartsWith("Load completed", StringComparison.Ordinal));
+            entry.Event.Name == "Load.Completed" && entry.Message.StartsWith("Load completed", StringComparison.Ordinal));
         Assert.DoesNotContain(log.Entries, static entry =>
-            entry.Operation == "Load" && entry.Message.StartsWith("Load diagnostic", StringComparison.Ordinal));
-        Assert.Equal("Load", summary.Operation);
+            entry.Event.Name == "Load.Diagnostic" && entry.Message.StartsWith("Load diagnostic", StringComparison.Ordinal));
         Assert.Contains(
             "1) movie.mpls, 00001.m2ts, 0:00:00",
-            summary.StructuredState?["importOverview"]?.ToString(),
+            summary.Detail,
             StringComparison.Ordinal);
-        var details = Assert.IsType<Dictionary<string, object?>>(summary.StructuredState?["details"]);
-        var groups = Assert.IsType<List<object?>>(details["groups"]);
-        var group = Assert.IsType<Dictionary<string, object?>>(Assert.Single(groups));
-        Assert.Equal("movie.mpls", group["sourcePath"]);
-        var entries = Assert.IsType<List<object?>>(group["entries"]);
+        var importGroups = summary.Properties!.First(static p => p.Name == "importGroups").Value.ArrayValue;
+        var group = Assert.Single(importGroups).ObjectValue;
+        Assert.Equal("movie.mpls", group.First(static p => p.Name == "sourcePath").Value.ToDisplayString());
+        var entries = group.First(static p => p.Name == "entries").Value.ArrayValue;
         Assert.Equal(2, entries.Count);
-        Assert.Equal("entry-0", Assert.IsType<Dictionary<string, object?>>(entries[0])["id"]);
-        Assert.Equal("entry-1", Assert.IsType<Dictionary<string, object?>>(entries[1])["id"]);
-        var mediaTracks = Assert.IsType<List<object?>>(Assert.IsType<Dictionary<string, object?>>(entries[0])["mediaTracks"]);
-        Assert.Equal("h264/AVC, 1080p24/1.001 (16:9)", Assert.IsType<Dictionary<string, object?>>(mediaTracks[0])["summary"]);
+        Assert.Equal("entry-0", entries[0].ObjectValue.First(static p => p.Name == "id").Value.ToDisplayString());
+        Assert.Equal("entry-1", entries[1].ObjectValue.First(static p => p.Name == "id").Value.ToDisplayString());
+        var tracks = entries[0].ObjectValue.First(static p => p.Name == "mediaTracks").Value.ArrayValue;
+        Assert.Equal("h264/AVC, 1080p24/1.001 (16:9)", tracks[0].ObjectValue.First(static p => p.Name == "summary").Value.ToDisplayString());
     }
 
     [Fact]
@@ -968,14 +966,13 @@ public sealed class MainWindowViewModelTests
         await vm.LoadCommand.ExecuteAsync("index.bdmv");
 
         Assert.DoesNotContain(log.Entries, static entry =>
-            entry.Operation == "Load" && entry.Message.StartsWith("Load diagnostic", StringComparison.Ordinal));
+            entry.Event.Name == "Load.Diagnostic" && entry.Message.StartsWith("Load diagnostic", StringComparison.Ordinal));
         var summary = Assert.Single(log.Entries, static entry =>
-            entry.Operation == "Load" && entry.Message.StartsWith("Load completed", StringComparison.Ordinal));
-        var details = Assert.IsType<Dictionary<string, object?>>(summary.StructuredState?["details"]);
-        var diagnostics = Assert.IsType<List<object?>>(details["diagnostics"]);
-        var folded = Assert.IsType<Dictionary<string, object?>>(Assert.Single(diagnostics));
-        Assert.Equal("Clpi.Available", folded["code"]);
-        Assert.Equal("Loaded 12 CLPI files for 12 unique clips.", folded["message"]);
+            entry.Event.Name == "Load.Completed" && entry.Message.StartsWith("Load completed", StringComparison.Ordinal));
+        var diagnostics = summary.Properties!.First(static p => p.Name == "importDiagnostics").Value.ArrayValue;
+        var folded = Assert.Single(diagnostics).ObjectValue;
+        Assert.Equal("Clpi.Available", folded.First(static p => p.Name == "code").Value.ToDisplayString());
+        Assert.Equal("Loaded 12 CLPI files for 12 unique clips.", folded.First(static p => p.Name == "message").Value.ToDisplayString());
     }
 
     [Fact]
@@ -1326,13 +1323,12 @@ public sealed class MainWindowViewModelTests
         await vm.ApplyContentPreviewCommand.ExecuteAsync();
 
         Assert.Equal("00:00:04.800", vm.Rows[0].TimeText);
-        Assert.Contains(log.Entries, entry =>
-            entry is { Operation: "Edit", Arguments: not null }
+        Assert.Contains(log.Entries, static entry =>
+            entry.Event.Name == "Edit.ConvertFps"
+            && entry.Properties is not null
             && entry.Message.StartsWith("Convert to current FPS:", StringComparison.Ordinal)
-            && entry.Arguments.TryGetValue("sourceFps", out var sourceFps)
-            && entry.Arguments.TryGetValue("targetFps", out var targetFps)
-            && string.Equals(sourceFps?.ToString(), "24", StringComparison.Ordinal)
-            && string.Equals(targetFps?.ToString(), "50", StringComparison.Ordinal));
+            && entry.Properties.Any(static p => p.Name == "SourceFps" && p.Value.ToDisplayString() == "24")
+            && entry.Properties.Any(static p => p.Name == "TargetFps" && p.Value.ToDisplayString() == "50"));
     }
 
     [Fact]
@@ -1466,7 +1462,7 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("00:00:01.000", vm.Rows[0].TimeText);
         Assert.Equal("24", vm.Rows[0].FramesInfo);
         Assert.True(vm.Rows[0].IsFrameAccurate);
-        Assert.Contains("CHAPTER01=00:00:01.000", vm.BuildPreview(), StringComparison.Ordinal);
+        Assert.Contains("CHAPTER03=00:00:01.000", vm.BuildPreview(), StringComparison.Ordinal);
         Assert.True(vm.AutoGenerateNames);
         Assert.Equal(2, vm.OrderShift);
 
@@ -2213,10 +2209,10 @@ public sealed class MainWindowViewModelTests
         await vm.LoadCommand.ExecuteAsync("movie.txt");
 
         var entry = Assert.Single(log.Entries, static item =>
-            item.Operation == "Load" && item.Message.StartsWith("Load diagnostic:", StringComparison.Ordinal));
+            item.Event.Name == "Load.Diagnostic" && item.Message.StartsWith("Load diagnostic:", StringComparison.Ordinal));
         Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Equal("Parse.Partial", entry.Arguments?["code"]);
-        Assert.Equal("tail", entry.TechnicalDetail);
+        Assert.Contains(entry.Properties!, static p => p.Name == "code" && p.Value.ToDisplayString() == "Parse.Partial");
+        Assert.Equal("tail", entry.Detail);
     }
 
     [Fact]
@@ -2239,9 +2235,10 @@ public sealed class MainWindowViewModelTests
             Assert.Equal("t + 5", vm.Expression);
             Assert.Equal("previous.lua", vm.ExpressionSourceName);
             Assert.Contains(log.Entries, static entry =>
-                entry.Operation == "Lua expression script"
+                entry.Event.Name == "Lua expression script.Diagnostic"
                 && entry.Message.StartsWith("Lua expression script diagnostic:", StringComparison.Ordinal)
-                && Equals(entry.Arguments?["code"], "LuaExpression.CompileFailed"));
+                && entry.Properties is not null
+                && entry.Properties.Any(static p => p.Name == "code" && p.Value.ToDisplayString() == "LuaExpression.CompileFailed"));
         }
         finally
         {

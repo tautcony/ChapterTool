@@ -470,8 +470,9 @@
   <x:String x:Key="Expression.Preview.NoChanges" xml:space="preserve">チャプターの値は変更されません。</x:String>
   <x:String x:Key="Expression.Preview.Cancelled" xml:space="preserve">式のプレビューをキャンセルしました。</x:String>
   <x:String x:Key="Expression.Preview.Pending" xml:space="preserve">式のプレビューを更新しています…</x:String>
-  <x:String x:Key="Expression.Preview.Options" xml:space="preserve">オプションをプレビュー</x:String>
-  <x:String x:Key="Expression.Preview.Update" xml:space="preserve">変更プレビューを更新</x:String>
+  <x:String x:Key="Expression.Preview.Options" xml:space="preserve">変更をプレビュー</x:String>
+  <x:String x:Key="Expression.Preview.OptionsTooltip" xml:space="preserve">式および現在のオプションによる変更をプレビュー</x:String>
+  <x:String x:Key="Expression.Preview.Update" xml:space="preserve">プレビューを更新</x:String>
   <x:String x:Key="Expression.Preview.Discard" xml:space="preserve">破棄</x:String>
   <x:String x:Key="Expression.Preview.Stale" xml:space="preserve">プレビューが古くなっています。更新してから適用してください。</x:String>
   <x:String x:Key="Expression.Preview.ComparisonTooltip" xml:space="preserve">薄い値は確定済みです。矢印はプレビュー値を示します。</x:String>

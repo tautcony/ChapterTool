@@ -79,7 +79,7 @@ public sealed class BrowserApplicationLogExporterTests
     }
 
     private static ApplicationLogEntry Entry(DateTimeOffset timestamp, string message, LogLevel level = LogLevel.Information) =>
-        new(timestamp, level, message, Category: "ChapterTool.Catégorie", EventId: 12, EventName: "Test", Operation: "Export");
+        new(timestamp, level, message, Category: "ChapterTool.Catégorie", Event: new EventId(12, "Test"));
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {

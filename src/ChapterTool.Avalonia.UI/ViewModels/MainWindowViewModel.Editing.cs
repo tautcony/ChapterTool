@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Avalonia.UI.Workflows;
 using ChapterTool.Core.Models;
 using ChapterTool.Core.Session;
@@ -35,10 +36,7 @@ public sealed partial class MainWindowViewModel
             var source = CurrentInfo.SourceName ?? string.Empty;
             var sourceType = ChapterImportFormats.DisplayName(CurrentInfo.ImportFormat);
             var fps = $"{CurrentInfo.FrameRate.ToDecimal():0.###}";
-            Log($"Selected source option: index={index}, label='{label}', source='{source}', sourceType={sourceType}, chapters={CurrentInfo.Chapters.Count}, fps={fps}",
-                "Edit",
-                ("index", index), ("label", label), ("source", source), ("sourceType", sourceType),
-                ("chapters", CurrentInfo.Chapters.Count), ("fps", fps));
+            Logger.SourceOptionSelected(index, label, source, sourceType, CurrentInfo.Chapters.Count, fps);
         }
 
         SelectedFrameRateOption = frameRateService.FindByRate(CurrentInfo.FrameRate);
@@ -111,14 +109,12 @@ public sealed partial class MainWindowViewModel
         if (transition.Restored)
         {
             var action = CombineActionText("Split by boundaries", Workspace.ClipSession.OriginalGroup);
-            Log($"{action}: chapters {beforeCount} -> {afterCount}", "Edit",
-                ("action", action), ("before", beforeCount), ("after", afterCount));
+            Logger.ChaptersCombinedOrSplit(action, beforeCount, afterCount);
         }
         else
         {
             var action = CombineActionText("Combine segments", originalGroup);
-            Log($"{action}: chapters {beforeCount} -> {afterCount}", "Edit",
-                ("action", action), ("before", beforeCount), ("after", afterCount));
+            Logger.ChaptersCombinedOrSplit(action, beforeCount, afterCount);
         }
 
         NotifyStateChanged();
@@ -138,7 +134,7 @@ public sealed partial class MainWindowViewModel
             // invalid draft text cannot remain visible as if it had been committed.
             RefreshRows();
             StatusText = outcome.Errors.FirstOrDefault() ?? outcome.Kind.ToString();
-            Log(LogLevel.Warning, $"{action} rejected: {StatusText}", "Edit", ("action", action), ("outcome", outcome.Kind.ToString()));
+            Logger.EditRejected(action, StatusText, outcome.Kind);
             NotifyStateChanged();
             return;
         }
@@ -149,8 +145,7 @@ public sealed partial class MainWindowViewModel
         }
 
         SetStatus("Status.Updated");
-        Log($"{action}: chapters={CurrentInfo.Chapters.Count}, outcome={outcome.Kind}", "Edit",
-            ("action", action), ("chapters", CurrentInfo.Chapters.Count), ("outcome", outcome.Kind));
+        Logger.EditApplied(action, CurrentInfo.Chapters.Count, outcome.Kind);
         RefreshRows();
         NotifyStateChanged();
     }
@@ -326,13 +321,12 @@ public sealed partial class MainWindowViewModel
             var sourceFps = preview.Before.FrameRate.ToDouble();
             var targetFps = preview.Candidate.FrameRate.ToDouble();
             var optionName = SelectedFrameRateOption.DisplayName;
-            Log($"Convert to current FPS: option='{optionName}', source={sourceFps:0.###}, target={targetFps:0.###}, chapters {preview.Before.Tracks.Sum(static track => track.Chapters.Length)} -> {currentInfo.Chapters.Count}",
-                "Edit",
-                ("option", optionName),
-                ("sourceFps", $"{sourceFps:0.###}"),
-                ("targetFps", $"{targetFps:0.###}"),
-                ("before", preview.Before.Tracks.Sum(static track => track.Chapters.Length)),
-                ("after", currentInfo.Chapters.Count));
+            Logger.FpsConverted(
+                optionName,
+                $"{sourceFps:0.###}",
+                $"{targetFps:0.###}",
+                preview.Before.Tracks.Sum(static track => track.Chapters.Length),
+                currentInfo.Chapters.Count);
         }
 
         return outcome;
@@ -463,13 +457,13 @@ public sealed partial class MainWindowViewModel
                 message += $", autoDetected=true, confidence={detection.Confidence}";
             }
 
-            Log(message, "Edit",
-                ("option", appliedOption.DisplayName),
-                ("fps", $"{result.Rate.ToDecimal():0.###}"),
-                ("round", RoundFrames),
-                ("chapters", CurrentInfo.Chapters.Count),
-                ("autoDetected", detection is not null),
-                ("confidence", detection?.Confidence));
+            Logger.FrameInfoUpdated(
+                appliedOption.DisplayName,
+                $"{result.Rate.ToDecimal():0.###}",
+                RoundFrames,
+                CurrentInfo.Chapters.Count,
+                detection is not null,
+                detection?.Confidence.ToString());
         }
         SyncClipOptionsFromSession();
         OnPropertyChanged(nameof(RelatedMediaReferences));

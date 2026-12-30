@@ -26,7 +26,7 @@ public sealed class ApplicationLogPanelProviderTests
     }
 
     [Fact]
-    public void CapturesSeverityCategoryEventAndStructuredState()
+    public void CapturesSeverityCategoryEventAndNormalizedProperties()
     {
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
@@ -40,34 +40,56 @@ public sealed class ApplicationLogPanelProviderTests
         var entry = Assert.Single(service.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Equal("ChapterTool.Tests", entry.Category);
-        Assert.Equal(42, entry.EventId);
-        Assert.Equal("Log.Test", entry.EventName);
+        Assert.Equal(42, entry.Event.Id);
+        Assert.Equal("Log.Test", entry.Event.Name);
         Assert.Equal("Import diagnostic Parse.Partial at line 5", entry.Message);
-        Assert.Equal(ChapterDiagnosticCode.PartialParse, entry.StructuredState?["Code"]);
-        Assert.Equal("line 5", entry.StructuredState?["Location"]);
+        Assert.NotNull(entry.Properties);
+        Assert.Contains(entry.Properties, p => p.Name == "Code" && p.Value.ToDisplayString() == ChapterDiagnosticCode.PartialParse.ToString());
+        Assert.Contains(entry.Properties, p => p.Name == "Location" && p.Value.ToDisplayString() == "line 5");
     }
 
     [Fact]
-    public void PreservesMessageArgumentsAndTechnicalDetails()
+    public void RichLogStatePreservesDetailAndPropertiesWithoutMagicKeys()
+    {
+        var service = new ApplicationLogPanelProvider();
+        var logger = service.CreateLogger("ChapterTool.Tests");
+        var state = new RichLogState(
+            "Load diagnostic: code=Process.FfprobeFailed",
+            Detail: "exitCode=1 stderr=failed",
+            Properties: [new LogProperty("code", LogValue.From(ChapterDiagnosticCode.FfprobeProcessFailed.ToString()))]);
+
+        logger.Log(LogLevel.Error, new EventId(10, "Load.Diagnostic"), state, null, static (s, _) => s.Message);
+
+        var entry = Assert.Single(service.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.Equal("Load diagnostic: code=Process.FfprobeFailed", entry.Message);
+        Assert.Equal(new EventId(10, "Load.Diagnostic"), entry.Event);
+        Assert.Equal("exitCode=1 stderr=failed", entry.Detail);
+        Assert.Single(entry.Properties!);
+        Assert.Equal("code", entry.Properties![0].Name);
+        Assert.Equal(ChapterDiagnosticCode.FfprobeProcessFailed.ToString(), entry.Properties[0].Value.ToDisplayString());
+    }
+
+    [Fact]
+    public void RawDictionaryKeysAreNotInterpretedAsMetadata()
     {
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
         var state = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            ["operation"] = "Load",
-            ["code"] = ChapterDiagnosticCode.FfprobeProcessFailed,
-            ["TechnicalDetail"] = "exitCode=1 stderr=failed"
+            ["operation"] = "domain-op",
+            ["Operation"] = "DomainOp",
+            ["TechnicalDetail"] = "domain-detail"
         };
 
-        logger.Log(LogLevel.Error, new EventId(0, "Diagnostic"), state, null, static (_, _) => "Load diagnostic: code=Process.FfprobeFailed");
+        logger.Log(LogLevel.Information, new EventId(0), state, null, static (_, _) => "Saving chapters");
 
         var entry = Assert.Single(service.Entries);
-        Assert.Equal(LogLevel.Error, entry.Level);
-        Assert.Equal("Load diagnostic: code=Process.FfprobeFailed", entry.Message);
-        Assert.Equal("Load", entry.Arguments?["operation"]);
-        Assert.Equal(ChapterDiagnosticCode.FfprobeProcessFailed, entry.Arguments?["code"]);
-        Assert.Equal("exitCode=1 stderr=failed", entry.TechnicalDetail);
-        Assert.DoesNotContain(entry.Arguments!, pair => pair.Key == "TechnicalDetail");
+        Assert.Null(entry.Detail);
+        Assert.Equal(default, entry.Event);
+        Assert.Contains(entry.Properties!, p => p.Name == "operation" && p.Value.ToDisplayString() == "domain-op");
+        Assert.Contains(entry.Properties!, p => p.Name == "Operation" && p.Value.ToDisplayString() == "DomainOp");
+        Assert.Contains(entry.Properties!, p => p.Name == "TechnicalDetail" && p.Value.ToDisplayString() == "domain-detail");
     }
 
     [Fact]
@@ -140,40 +162,6 @@ public sealed class ApplicationLogPanelProviderTests
 
         Assert.Equal(["Before clear", "After clear"], messages);
         Assert.Equal("After clear", Assert.Single(service.Entries).Message);
-    }
-
-    [Fact]
-    public void CapturesOperationFromStructuredState()
-    {
-        var service = new ApplicationLogPanelProvider();
-        var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["success"] = true
-        };
-
-        logger.Log(LogLevel.Information, new EventId(0), state, null, static (_, _) => "Load completed");
-
-        var entry = Assert.Single(service.Entries);
-        Assert.Equal("Load", entry.Operation);
-        Assert.Equal("Load", entry.Arguments?["operation"]);
-    }
-
-    [Fact]
-    public void ExplicitOperationKeyWinsOverLowercaseOperationArgument()
-    {
-        var service = new ApplicationLogPanelProvider();
-        var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "ignored",
-            ["Operation"] = "Save"
-        };
-
-        logger.Log(LogLevel.Information, new EventId(0), state, null, static (_, _) => "Saving chapters");
-
-        Assert.Equal("Save", Assert.Single(service.Entries).Operation);
     }
 
     [Fact]

@@ -3,6 +3,19 @@ using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.PlatformPorts;
 
+/// <summary>
+/// Narrow state used exclusively for log entries that attach multi-line details or
+/// nested structured properties outside a single-line <c>[LoggerMessage]</c> template
+/// (import summaries and diagnostics).
+/// </summary>
+internal readonly record struct RichLogState(
+    string Message,
+    string? Detail = null,
+    IReadOnlyList<LogProperty>? Properties = null)
+{
+    public override string ToString() => Message;
+}
+
 public sealed class ApplicationLogPanelProvider(
     int capacity = ApplicationLogPanelProvider.DefaultCapacity,
     LogLevel minimumLevel = LogLevel.Information)
@@ -58,10 +71,18 @@ public sealed class ApplicationLogPanelProvider(
             return;
         }
 
-        var structuredState = StructuredState(state);
-        var technicalDetail = StateString(structuredState, "TechnicalDetail");
-        var operation = StateString(structuredState, "Operation") ?? StateString(structuredState, "operation");
-        var arguments = Arguments(structuredState);
+        string? detail = null;
+        IReadOnlyList<LogProperty>? properties;
+        if (state is RichLogState richState)
+        {
+            detail = string.IsNullOrWhiteSpace(richState.Detail) ? null : richState.Detail;
+            properties = richState.Properties;
+        }
+        else
+        {
+            properties = ExtractProperties(state);
+        }
+
         var message = formatter(state, exception).Trim();
         if (string.IsNullOrWhiteSpace(message) && exception is null)
         {
@@ -72,14 +93,11 @@ public sealed class ApplicationLogPanelProvider(
             DateTimeOffset.Now,
             logLevel,
             string.IsNullOrWhiteSpace(message) ? exception!.Message : message,
-            arguments,
-            technicalDetail,
             category,
-            eventId.Id,
-            eventId.Name,
+            eventId,
+            detail,
             exception?.ToString(),
-            structuredState,
-            operation);
+            properties);
 
         lock (gate)
         {
@@ -90,31 +108,32 @@ public sealed class ApplicationLogPanelProvider(
             }
         }
 
-        var handler = EntryAdded;
-        handler?.Invoke(this, entry);
+        EntryAdded?.Invoke(this, entry);
     }
 
-    private static Dictionary<string, object?> StructuredState<TState>(TState state)
+    private static IReadOnlyList<LogProperty>? ExtractProperties<TState>(TState state)
     {
         if (state is IEnumerable<KeyValuePair<string, object?>> pairs)
         {
-            return pairs
-                .Where(static pair => !string.Equals(pair.Key, "{OriginalFormat}", StringComparison.Ordinal))
-                .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+            List<LogProperty>? properties = null;
+            foreach (var (key, value) in pairs)
+            {
+                if (string.Equals(key, "{OriginalFormat}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                properties ??= [];
+                properties.Add(new LogProperty(key, LogValue.FromObject(value)));
+            }
+
+            return properties;
         }
 
         return state is null
-            ? new Dictionary<string, object?>(StringComparer.Ordinal)
-            : new Dictionary<string, object?>(StringComparer.Ordinal) { ["State"] = state };
+            ? null
+            : [new LogProperty("State", LogValue.FromObject(state))];
     }
-
-    private static Dictionary<string, object?> Arguments(IReadOnlyDictionary<string, object?> structuredState) =>
-        structuredState
-            .Where(static pair => !string.Equals(pair.Key, "TechnicalDetail", StringComparison.Ordinal))
-            .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
-
-    private static string? StateString(IReadOnlyDictionary<string, object?> state, string key) =>
-        state.TryGetValue(key, out var value) ? value?.ToString() : null;
 
     private sealed class ApplicationLogPanelLogger(ApplicationLogPanelProvider owner, string category) : ILogger
     {

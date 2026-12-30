@@ -38,15 +38,15 @@ public interface IApplicationLogExporter
         CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Single, orthogonal, acyclic log entry normalized once at the capture boundary.
+/// </summary>
 public sealed record ApplicationLogEntry(
     DateTimeOffset Timestamp,
     LogLevel Level,
     string Message,
-    IReadOnlyDictionary<string, object?>? Arguments = null,
-    string? TechnicalDetail = null,
     string? Category = null,
-    int EventId = 0,
-    string? EventName = null,
-    string? ExceptionText = null,
-    IReadOnlyDictionary<string, object?>? StructuredState = null,
-    string? Operation = null);
+    EventId Event = default,
+    string? Detail = null,
+    string? Exception = null,
+    IReadOnlyList<LogProperty>? Properties = null);

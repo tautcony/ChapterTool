@@ -32,6 +32,9 @@ internal sealed class LoggingModule(string settingsDirectory) : Module
             }))
             .As<ILoggerFactory>()
             .SingleInstance();
+        builder.RegisterGeneric(typeof(Logger<>))
+            .As(typeof(ILogger<>))
+            .SingleInstance();
         builder.Register(context => context.Resolve<ILoggerFactory>().CreateLogger<UI.ViewModels.MainWindowViewModel>())
             .As<ILogger<UI.ViewModels.MainWindowViewModel>>()
             .SingleInstance();

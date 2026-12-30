@@ -6,9 +6,10 @@
 
 所有 UI 日志统一经由以下路径写入：
 
-- 调用入口：`MainWindowViewModel.Log(...)`（`ViewModels/MainWindowViewModel.StatusLog.cs`，薄封装转发）与 `StatusDiagnosticsPresenter.Log / LogImportSummary / LogDiagnostics`
-- 实现：`StatusDiagnosticsPresenter.Log(...)`（`Workflows/StatusDiagnosticsPresenter.cs`）
-- 输出：结构化 `ILogger`（`Microsoft.Extensions.Logging`），每个条目为一个键值对集合（命名参数）
+- 调用入口：常规场景经 `UiLog`（`Logging/UiLog.cs`，`[LoggerMessage]` 源生成扩展方法）直接写入 `ILogger`；富摘要与诊断经 `StatusDiagnosticsPresenter.LogImportSummary / LogDiagnostics` 构造 `RichLogState` 写入 `ILogger`
+- 输出：单一 `ILogger` 扇出（`LoggerFactory`），同时写入 Serilog 文件和 `ApplicationLogPanelProvider`
+- 归一化契约：`ApplicationLogEntry(Timestamp, Level, Message, Category, Event, Detail, Exception, Properties)`；`Properties` 为闭合无环的 `LogValue` 树，在捕获边界一次性完成深度限制与环检测
+- 共享序列化：`ApplicationLogSerializer`（`ChapterTool.Contracts/PlatformPorts/`）统一提供单条 JSON、列表 JSON 和 RFC 4180 CSV，供 Raw 检查器、桌面导出器和 Wasm 导出器共用
 
 日志存储位置（`LoggingModule.cs`）：
 

@@ -1,3 +1,4 @@
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Core.Session;
 using Microsoft.Extensions.Logging;
 
@@ -84,7 +85,7 @@ public sealed partial class MainWindowViewModel
     {
         ArgumentNullException.ThrowIfNull(exception);
         SetStatus("Status.SaveFailed");
-        Log(LogLevel.Error, "Export requested before closing the desktop window failed", "Close", exception.Message);
+        Logger.CloseExportFailed(exception.Message);
     }
 
     public void ReportCloseRequestStateChanged() => SetStatus("CloseGuard.StateChanged");

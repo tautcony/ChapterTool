@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using Avalonia.Input;
 using Avalonia.Threading;
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.PlatformPorts.SessionPorts;
 using ChapterTool.Avalonia.UI.ViewModels.Tools;
@@ -1157,10 +1158,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
         var result = editingService.CreateZones(CurrentInfo, indexes, ComputationFrameRate);
         SetStatus(result.Diagnostics.Count == 0 ? "Status.ZonesGenerated" : null, diagnostic: result.Diagnostics.FirstOrDefault());
         var zoneCount = string.IsNullOrEmpty(result.Zones) ? 0 : result.Zones.Split('/').Length - 1;
-        Log(LogLevel.Information,
-            $"Create zones: selectedRows={indexes.Count}, chapters={CurrentInfo.Chapters.Count}, zones={zoneCount}",
-            "Zones",
-            ("selectedRows", indexes.Count), ("chapters", CurrentInfo.Chapters.Count), ("zones", zoneCount));
+        Logger.ZonesCreated(indexes.Count, CurrentInfo.Chapters.Count, zoneCount);
         LogDiagnostics("Create zones", result.Diagnostics);
         NotifyStateChanged();
         return result.Zones;
@@ -1277,10 +1275,7 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
         if (shellService is null || !Capabilities.CanOpenLocalPaths)
         {
             SetStatus("Status.ShellUnavailable");
-            Log(LogLevel.Warning,
-                "Open related media skipped: shell unavailable",
-                "Open",
-                ("reference", (parameter as ReferencedMediaFile)?.RelativePath ?? string.Empty));
+            Logger.OpenMediaShellUnavailable((parameter as ReferencedMediaFile)?.RelativePath ?? string.Empty);
             NotifyStateChanged();
             return;
         }
@@ -1291,20 +1286,17 @@ public sealed partial class MainWindowViewModel : ObservableViewModel, IDisposab
         if (string.IsNullOrWhiteSpace(target) || !File.Exists(target))
         {
             SetStatus("Status.RelatedMediaNotFound");
-            Log(LogLevel.Warning,
-                $"Related media not found: reference='{reference?.RelativePath ?? string.Empty}', resolved='{target ?? string.Empty}'",
-                "Open",
-                ("status", StatusText),
-                ("reference", reference?.RelativePath ?? string.Empty),
-                ("resolved", target ?? string.Empty));
+            Logger.RelatedMediaNotFound(
+                reference?.RelativePath ?? string.Empty,
+                target ?? string.Empty,
+                StatusText);
             NotifyStateChanged();
             return;
         }
 
         await shellService.OpenAsync(target, cancellationToken);
         SetStatus("Status.OpenedFile", ("fileName", Path.GetFileName(target)));
-        Log(LogLevel.Information, $"Opened related media: path='{target}'", "Open",
-            ("status", StatusText), ("path", target));
+        Logger.RelatedMediaOpened(target, StatusText);
         NotifyStateChanged();
     }
 

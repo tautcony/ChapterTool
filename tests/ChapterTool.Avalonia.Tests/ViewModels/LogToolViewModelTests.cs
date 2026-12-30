@@ -100,15 +100,12 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["code"] = "Import.Partial",
-            ["message"] = "Import failed",
-            ["TechnicalDetail"] = "stderr=failed"
-        };
-        logger.Log(LogLevel.Error, new EventId(7, "Diagnostic"), state, null,
-            static (_, _) => "Load diagnostic: severity=Error, code=Import.Partial, message='Import failed'");
+        var state = new RichLogState(
+            "Load diagnostic: severity=Error, code=Import.Partial, message='Import failed'",
+            Detail: "stderr=failed",
+            Properties: [new LogProperty("code", LogValue.From("Import.Partial"))]);
+        logger.Log(LogLevel.Error, new EventId(7, "Load.Diagnostic"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
 
@@ -133,16 +130,8 @@ public sealed class LogToolViewModelTests
             DateTimeOffset.UtcNow,
             LogLevel.Error,
             "Load diagnostic: severity=Error, message='Import failed'",
-            Arguments: new Dictionary<string, object?>
-            {
-                ["message"] = "Import failed",
-                ["sourcePath"] = "/disc/BDMV/PLAYLIST/00042.mpls"
-            },
-            TechnicalDetail: "decoder rejected packet 17",
-            StructuredState: new Dictionary<string, object?>
-            {
-                ["sourcePath"] = "/disc/BDMV/PLAYLIST/00042.mpls"
-            });
+            Detail: "decoder rejected packet 17",
+            Properties: [new LogProperty("sourcePath", LogValue.From("/disc/BDMV/PLAYLIST/00042.mpls"))]);
         var localizer = new AppLocalizationManager("en-US");
         var viewModel = new LogEntryViewModel(entry, localizer);
 
@@ -181,105 +170,53 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["result"] = "completed",
-            ["entries"] = 2,
-            ["chapters"] = 10,
-            ["importOverview"] = string.Join(Environment.NewLine,
-                "1) 00015.mpls, 00007.m2ts, 0:23:41",
-                "   - Chapters, 3 chapters",
-                "   - h264/AVC, 1080p24/1.001 (16:9)",
-                "   - RAW/PCM, [jpn], stereo, 48kHz",
-                "   - RAW/PCM, [jpn], stereo, 48kHz",
-                string.Empty,
-                "2) VTS_05_0.IFO, VTS_05_1, 1:49:13",
-                "   - Chapters, 7 chapters",
-                "   - Format, DVD IFO",
-                string.Empty,
-                "Diagnostics:",
-                "- Info: Loaded 12 CLPI files for 12 unique clips."),
-            ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["groups"] = new object?[]
-                {
-                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["sourcePath"] = @"C:\disc\00015.mpls",
-                        ["entries"] = new object?[]
-                        {
-                            new Dictionary<string, object?>(StringComparer.Ordinal)
-                            {
-                                ["label"] = "00007.m2ts",
-                                ["source"] = "00007",
-                                ["sourceType"] = "Blu-ray MPLS",
-                                ["chapters"] = 3,
-                                ["duration"] = "0:23:41",
-                                ["fps"] = "23.976",
-                                ["mediaTracks"] = new object?[]
-                                {
-                                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                                    {
-                                        ["kind"] = "video",
-                                        ["summary"] = "h264/AVC, 1080p24/1.001 (16:9)"
-                                    },
-                                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                                    {
-                                        ["kind"] = "audio",
-                                        ["summary"] = "RAW/PCM, [jpn], stereo, 48kHz"
-                                    },
-                                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                                    {
-                                        ["kind"] = "audio",
-                                        ["summary"] = "RAW/PCM, [jpn], stereo, 48kHz"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["sourcePath"] = @"C:\dvd\VTS_05_0.IFO",
-                        ["entries"] = new object?[]
-                        {
-                            new Dictionary<string, object?>(StringComparer.Ordinal)
-                            {
-                                ["label"] = "VTS_05_1",
-                                ["source"] = "VTS_05_1",
-                                ["sourceType"] = "DVD IFO",
-                                ["chapters"] = 7,
-                                ["duration"] = "1:49:13",
-                                ["fps"] = "29.97"
-                            }
-                        }
-                    }
-                },
-                ["diagnostics"] = new object?[]
-                {
-                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["severity"] = "Info",
-                        ["code"] = "Clpi.Available",
-                        ["message"] = "Loaded 12 CLPI files for 12 unique clips."
-                    }
-                }
-            }
-        };
-        logger.Log(LogLevel.Information, new EventId(0), state, null,
-            static (_, _) => "Load completed: groups=2, entries=2, chapters=10, diagnostics=1");
+        var overview = string.Join(Environment.NewLine,
+            "1) 00015.mpls, 00007.m2ts, 0:23:41",
+            "   - Chapters, 3 chapters",
+            "   - h264/AVC, 1080p24/1.001 (16:9)",
+            "   - RAW/PCM, [jpn], stereo, 48kHz",
+            "   - RAW/PCM, [jpn], stereo, 48kHz",
+            string.Empty,
+            "2) VTS_05_0.IFO, VTS_05_1, 1:49:13",
+            "   - Chapters, 7 chapters",
+            "   - Format, DVD IFO",
+            string.Empty,
+            "Diagnostics:",
+            "- Info: Loaded 12 CLPI files for 12 unique clips.");
+        var state = new RichLogState(
+            "Load completed: groups=2, entries=2, chapters=10, diagnostics=1",
+            Detail: overview,
+            Properties:
+            [
+                new LogProperty("result", LogValue.From("completed")),
+                new LogProperty("entries", LogValue.From(2)),
+                new LogProperty("chapters", LogValue.From(10)),
+                new LogProperty("importGroups", LogValue.FromArray(
+                [
+                    LogValue.FromObject(
+                    [
+                        new LogProperty("sourcePath", LogValue.From(@"C:\disc\00015.mpls"))
+                    ]),
+                    LogValue.FromObject(
+                    [
+                        new LogProperty("sourcePath", LogValue.From(@"C:\dvd\VTS_05_0.IFO"))
+                    ])
+                ]))
+            ]);
+        logger.Log(LogLevel.Information, new EventId(1010, "Load.Completed"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
 
         var entry = Assert.Single(viewModel.FilteredEntries);
-        var importProperty = Assert.Single(entry.StructuredProperties, static property => property.Name == "Import Entries");
-        Assert.Contains("1) 00015.mpls, 00007.m2ts, 0:23:41", importProperty.Value, StringComparison.Ordinal);
-        Assert.Contains("   - Chapters, 3 chapters", importProperty.Value, StringComparison.Ordinal);
-        Assert.Contains("   - h264/AVC, 1080p24/1.001 (16:9)", importProperty.Value, StringComparison.Ordinal);
-        Assert.Equal(2, importProperty.Value.Split("RAW/PCM, [jpn], stereo, 48kHz").Length - 1);
-        Assert.Contains("2) VTS_05_0.IFO, VTS_05_1, 1:49:13", importProperty.Value, StringComparison.Ordinal);
-        Assert.Contains("   - Chapters, 7 chapters", importProperty.Value, StringComparison.Ordinal);
-        Assert.Contains("   - Format, DVD IFO", importProperty.Value, StringComparison.Ordinal);
+        Assert.Contains("1) 00015.mpls, 00007.m2ts, 0:23:41", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.Contains("   - Chapters, 3 chapters", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.Contains("   - h264/AVC, 1080p24/1.001 (16:9)", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.Equal(2, entry.TechnicalDetail.Split("RAW/PCM, [jpn], stereo, 48kHz").Length - 1);
+        Assert.Contains("2) VTS_05_0.IFO, VTS_05_1, 1:49:13", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.Contains("   - Chapters, 7 chapters", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.Contains("   - Format, DVD IFO", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.True(entry.MatchesSearch("00015.mpls"));
     }
 
     [Fact]
@@ -288,52 +225,18 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["result"] = "completed",
-            ["importOverview"] = "1) 00001.mpls (1:38:41) 00002.m2ts",
-            ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["groups"] = new object?[]
-                {
-                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["sourcePath"] = @"C:\disc\DISC2",
-                        ["entries"] = new object?[]
-                        {
-                            new Dictionary<string, object?>(StringComparer.Ordinal)
-                            {
-                                ["label"] = "00001.mpls (1:38:41) 00002.m2ts",
-                                ["source"] = "00001.mpls",
-                                ["sourceType"] = "Blu-ray MPLS",
-                                ["chapters"] = 12,
-                                ["duration"] = "1:38:41",
-                                ["fps"] = "23.976",
-                                ["mediaTracks"] = new object?[]
-                                {
-                                    new Dictionary<string, object?>(StringComparer.Ordinal)
-                                    {
-                                        ["kind"] = "video",
-                                        ["summary"] = "h264/AVC, 1080p24/1.001 (16:9)"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                ["diagnostics"] = Array.Empty<object?>()
-            }
-        };
-        logger.Log(LogLevel.Information, new EventId(0), state, null,
-            static (_, _) => "Load completed: groups=1, entries=1, chapters=12, diagnostics=0");
+        var state = new RichLogState(
+            "Load completed: groups=1, entries=1, chapters=12, diagnostics=0",
+            Detail: "1) 00001.mpls (1:38:41) 00002.m2ts",
+            Properties: [new LogProperty("result", LogValue.From("completed"))]);
+        logger.Log(LogLevel.Information, new EventId(1010, "Load.Completed"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
 
         var entry = Assert.Single(viewModel.FilteredEntries);
-        var importProperty = Assert.Single(entry.StructuredProperties, static property => property.Name == "Import Entries");
-        Assert.Contains("1) 00001.mpls (1:38:41) 00002.m2ts", importProperty.Value, StringComparison.Ordinal);
-        Assert.DoesNotContain("00002.m2ts, 1:38:41", importProperty.Value, StringComparison.Ordinal);
+        Assert.Contains("1) 00001.mpls (1:38:41) 00002.m2ts", entry.TechnicalDetail, StringComparison.Ordinal);
+        Assert.DoesNotContain("00002.m2ts, 1:38:41", entry.TechnicalDetail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -342,12 +245,11 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["status"] = "Ready",
-            ["TechnicalDetail"] = "path=/tmp/source"
-        };
-        logger.Log(LogLevel.Information, new EventId(0), state, null, static (_, _) => "Status: Ready");
+        var state = new RichLogState(
+            "Status: Ready",
+            Detail: "path=/tmp/source",
+            Properties: [new LogProperty("status", LogValue.From("Ready"))]);
+        logger.Log(LogLevel.Information, new EventId(0), state, null, static (s, _) => s.Message);
         var clipboard = new FakeClipboardService();
         using var viewModel = new LogToolViewModel(service, localizer, clipboard);
         viewModel.SelectedEntry = Assert.Single(viewModel.FilteredEntries);
@@ -420,13 +322,11 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["format"] = "ogm",
-            ["Operation"] = "Save"
-        };
-        logger.Log(LogLevel.Information, new EventId(0), state, null,
-            static (_, _) => "Saving chapters");
+        var state = new RichLogState(
+            "Saving chapters",
+            Properties: [new LogProperty("format", LogValue.From("ogm"))]);
+        logger.Log(LogLevel.Information, new EventId(1201, "Save.Start"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
 
@@ -442,13 +342,9 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["message"] = "Import failed"
-        };
-        logger.Log(LogLevel.Error, new EventId(0), state, null,
-            static (_, _) => "Load diagnostic: severity=Error, message='Import failed'");
+        var state = new RichLogState("Load diagnostic: severity=Error, message='Import failed'");
+        logger.Log(LogLevel.Error, new EventId(2002, "Load.Diagnostic"), state, null,
+            static (s, _) => s.Message);
         logger.LogInformation("Saved 10 chapters");
         using var viewModel = new LogToolViewModel(service, localizer);
         Assert.Equal(2, viewModel.FilteredEntries.Count);
@@ -471,20 +367,21 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("en-US");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["message"] = "Import failed",
-            ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["sourcePath"] = "/disc/BDMV/PLAYLIST/00042.mpls"
-            }
-        };
+        var state = new RichLogState(
+            "Load diagnostic: severity=Error, message='Import failed'",
+            Properties:
+            [
+                new LogProperty("details", LogValue.FromObject(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["sourcePath"] = "/disc/BDMV/PLAYLIST/00042.mpls"
+                }))
+            ]);
         logger.Log(
             LogLevel.Error,
-            new EventId(9, "Diagnostic"),
+            new EventId(9, "Load.Diagnostic"),
             state,
             new InvalidOperationException("decoder rejected packet 17"),
-            static (_, _) => "Load diagnostic: severity=Error, message='Import failed'");
+            static (s, _) => s.Message);
         using var viewModel = new LogToolViewModel(service, localizer);
 
         viewModel.SearchText = "00042.mpls";
@@ -502,11 +399,8 @@ public sealed class LogToolViewModelTests
             DateTimeOffset.UtcNow,
             LogLevel.Error,
             "Visible summary",
-            TechnicalDetail: "hidden diagnostic token",
-            StructuredState: new Dictionary<string, object?>
-            {
-                ["diagnosticCode"] = "D-42"
-            });
+            Detail: "hidden diagnostic token",
+            Properties: [new LogProperty("diagnosticCode", LogValue.From("D-42"))]);
         var viewModel = new LogEntryViewModel(entry, localizer);
 
         viewModel.ApplySearchHighlight("diagnostic");
@@ -530,13 +424,13 @@ public sealed class LogToolViewModelTests
                 DateTimeOffset.UtcNow,
                 LogLevel.Information,
                 "Summary",
-                Arguments: new Dictionary<string, object?>
-                {
-                    ["source"] = new Dictionary<string, object?>
+                Properties:
+                [
+                    new LogProperty("source", LogValue.FromObject(new Dictionary<string, object?>
                     {
                         ["pathToken"] = "needle-value"
-                    }
-                }),
+                    }))
+                ]),
             localizer);
 
         Assert.True(viewModel.MatchesSearch("pathToken"));
@@ -652,15 +546,12 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("zh-CN");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["operation"] = "Load",
-            ["message"] = "正在加载源：index.bdmv",
-            ["code"] = "Import.Partial",
-            ["TechnicalDetail"] = "stderr=failed"
-        };
-        logger.Log(LogLevel.Error, new EventId(7, "Diagnostic"), state, null,
-            static (_, _) => "Load diagnostic: severity=Error, code=Import.Partial, message='正在加载源：index.bdmv'");
+        var state = new RichLogState(
+            "Load diagnostic: severity=Error, code=Import.Partial, message='正在加载源：index.bdmv'",
+            Detail: "stderr=failed",
+            Properties: [new LogProperty("code", LogValue.From("Import.Partial"))]);
+        logger.Log(LogLevel.Error, new EventId(7, "Load.Diagnostic"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
         var raw = Assert.Single(viewModel.FilteredEntries).RawText;
@@ -670,11 +561,11 @@ public sealed class LogToolViewModelTests
         using var document = JsonDocument.Parse(raw);
         var root = document.RootElement;
         Assert.Equal("Error", root.GetProperty("level").GetString());
-        Assert.Equal("Load", root.GetProperty("operation").GetString());
+        Assert.Equal("Load.Diagnostic", root.GetProperty("eventName").GetString());
         Assert.Equal("ChapterTool.Tests", root.GetProperty("category").GetString());
         Assert.Equal(7, root.GetProperty("eventId").GetInt32());
         Assert.Equal("Load diagnostic: severity=Error, code=Import.Partial, message='正在加载源：index.bdmv'", root.GetProperty("message").GetString());
-        Assert.Equal("Import.Partial", root.GetProperty("structuredState").GetProperty("code").GetString());
+        Assert.Equal("Import.Partial", root.GetProperty("properties").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -683,13 +574,11 @@ public sealed class LogToolViewModelTests
         var localizer = new AppLocalizationManager("zh-CN");
         var service = new ApplicationLogPanelProvider();
         var logger = service.CreateLogger("ChapterTool.Tests");
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["path"] = "index.bdmv",
-            ["Operation"] = "Load"
-        };
-        logger.Log(LogLevel.Information, new EventId(0), state, null,
-            static (_, _) => "Loading source: path='index.bdmv'");
+        var state = new RichLogState(
+            "Loading source: path='index.bdmv'",
+            Properties: [new LogProperty("path", LogValue.From("index.bdmv"))]);
+        logger.Log(LogLevel.Information, new EventId(1002, "Load.Start"), state, null,
+            static (s, _) => s.Message);
 
         using var viewModel = new LogToolViewModel(service, localizer);
 

@@ -30,9 +30,9 @@ public sealed partial class LogToolView : UserControl
         {
             IsReadOnly = true,
             ShowLineNumbers = true,
-            WordWrap = false,
+            WordWrap = true,
             FontSize = 12,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Background = Brushes.Transparent,
             Padding = new Thickness(6, 4),

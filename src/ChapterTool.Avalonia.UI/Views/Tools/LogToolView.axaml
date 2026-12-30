@@ -405,9 +405,8 @@
             <Grid RowDefinitions="Auto,*" MinWidth="0" MinHeight="0">
               <Border x:Name="LogDetailsHeader"
                       Grid.Row="0"
-                      Padding="6,5"
-                      Margin="4,5,4,1"
-                      Height="42"
+                      Padding="8,6"
+                      Margin="6,5,6,1"
                       MinHeight="42"
                       Background="{DynamicResource Brush.Contents}"
                       CornerRadius="0"
@@ -484,11 +483,15 @@
                         <TextBlock Classes="logSectionTitle" Text="{DynamicResource Tool.Log.Exception}" />
                         <SelectableTextBlock Classes="logMono" Text="{Binding SelectedEntry.ExceptionText}" TextWrapping="Wrap" />
                       </StackPanel>
-                      <ItemsControl ItemsSource="{Binding SelectedEntry.StructuredProperties}" IsVisible="{Binding SelectedEntry.HasStructuredProperties}">
+                      <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding SelectedEntry.StructuredProperties}" IsVisible="{Binding SelectedEntry.HasStructuredProperties}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:LogPropertyViewModel">
-                            <Grid ColumnDefinitions="120,*" ColumnSpacing="8" Margin="0,2" MinWidth="0">
-                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <Grid ColumnSpacing="16" Margin="0,2" MinWidth="0">
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LogPropertyName" MinWidth="120" MaxWidth="220" />
+                                <ColumnDefinition Width="*" />
+                              </Grid.ColumnDefinitions>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                               <SelectableTextBlock Grid.Column="1" Classes="logMono" Text="{Binding Value}" TextWrapping="Wrap" />
                             </Grid>
                           </DataTemplate>

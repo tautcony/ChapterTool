@@ -1,5 +1,7 @@
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Avalonia.UI.PlatformPorts;
 using ChapterTool.Avalonia.UI.Workflows;
+using ChapterTool.Contracts.PlatformPorts;
 using ChapterTool.Core.Diagnostics;
 using ChapterTool.Core.Exporting;
 using ChapterTool.Core.Importing;
@@ -36,8 +38,7 @@ public sealed partial class MainWindowViewModel
             if (string.IsNullOrWhiteSpace(text))
             {
                 SetStatus("Status.TemplateLoadFailed", ("path", document.FileName));
-                Log(LogLevel.Warning, $"Failed to load chapter name template from '{document.FileName}': file is empty", "Template",
-                    ("path", document.FileName), ("reason", "empty"));
+                Logger.TemplateEmpty(document.FileName);
                 return;
             }
 
@@ -45,8 +46,7 @@ public sealed partial class MainWindowViewModel
             ChapterNameTemplateStatus = document.FileName;
             ChapterNameModeIndex = 2;
             SetStatus("Status.TemplateLoaded", ("name", ChapterNameTemplateStatus));
-            Log(LogLevel.Information, $"Loaded chapter name template '{ChapterNameTemplateStatus}'", "Template",
-                ("name", ChapterNameTemplateStatus));
+            Logger.TemplateLoaded(ChapterNameTemplateStatus);
 
             if (CurrentInfo is not null)
             {
@@ -63,8 +63,7 @@ public sealed partial class MainWindowViewModel
             ChapterNameTemplateStatus = previousStatus;
 
             SetStatus("Status.TemplateLoadFailed", ("path", document.FileName));
-            Log(LogLevel.Warning, $"Failed to load chapter name template '{document.FileName}': {exception.Message}", "Template",
-                technicalDetail: exception.Message, ("path", document.FileName));
+            Logger.TemplateLoadFailed(exception, document.FileName, exception.Message);
         }
     }
 
@@ -89,15 +88,13 @@ public sealed partial class MainWindowViewModel
         if (string.IsNullOrWhiteSpace(source.DisplayName))
         {
             SetStatus("Status.NoSourceSelected");
-            Log(LogLevel.Information, "Load source skipped: no source selected", "Load",
-                ("displayName", source.DisplayName));
+            Logger.LoadSourceSkipped(source.DisplayName);
             NotifyStateChanged();
             return;
         }
 
         var sourcePath = source is LocalPathChapterSource localSource ? localSource.NormalizedPath : source.DisplayName;
-        Log(LogLevel.Information, $"Loading source: path='{sourcePath}'", "Load",
-            ("path", sourcePath), ("displayName", source.DisplayName));
+        Logger.LoadingSource(sourcePath, source.DisplayName);
         Progress = 0.05;
         SetProgressStatus(ChapterImportProgressPhase.LoadingSource);
         var outcome = await loadSaveWorkflow.LoadAsync(source, update =>
@@ -111,8 +108,7 @@ public sealed partial class MainWindowViewModel
                 return;
             case LoadWorkflowState.EmptyPath:
                 SetStatus("Status.NoSourceSelected");
-                Log(LogLevel.Information, "Load source skipped: no source selected", "Load",
-                    ("displayName", source.DisplayName));
+                Logger.LoadSourceSkipped(source.DisplayName);
                 NotifyStateChanged();
                 return;
             case LoadWorkflowState.Cancelled:
@@ -144,12 +140,33 @@ public sealed partial class MainWindowViewModel
         SourcePath = source is LocalPathChapterSource local ? local.Path : source.DisplayName;
         OnPropertyChanged(nameof(CurrentPath));
         OnPropertyChanged(nameof(DisplayPath));
+        ResetDraftExpressionForNewSource();
         ApplyClipSessionUi(session, selectIndex: session.SelectedIndex);
         SetStatus(Rows.Count == 1 ? "Status.LoadedChapter" : "Status.LoadedChapters", ("count", Rows.Count));
         ClearProgressStatus();
         Progress = 1;
         LogImportDiagnostics("Load", result.Diagnostics);
         NotifyStateChanged();
+    }
+
+    private void ResetDraftExpressionForNewSource()
+    {
+        expressionPreviewTimer.Stop();
+        if (pendingContentPreview is { } preview)
+        {
+            CancelContentPreview(preview);
+            pendingContentPreview = null;
+        }
+
+        ExpressionPreviewText = string.Empty;
+        Workspace.SetExpressionOperationDrafts("t", applyExpression: false, string.Empty, string.Empty);
+        OnPropertyChanged(nameof(Expression));
+        OnPropertyChanged(nameof(ExpressionPresetId));
+        OnPropertyChanged(nameof(ExpressionSourceName));
+        OnPropertyChanged(nameof(IsContentPreviewPending));
+        OnPropertyChanged(nameof(CanPreviewContentOptions));
+        OnPropertyChanged(nameof(CanApplyContentPreview));
+        OnPropertyChanged(nameof(CanRefreshContentPreview));
     }
 
     private async ValueTask SaveAsync(string? directoryOverride, CancellationToken cancellationToken)
@@ -167,19 +184,15 @@ public sealed partial class MainWindowViewModel
         var directory = ResolveSaveDirectory(directoryOverride);
         var chapterSet = workspaceContentRows.GetCurrentChapterSet();
         var entries = Workspace.CreateSerializationOptions();
-        Log(LogLevel.Information,
-            $"Saving chapters: format={entries.Format}, directory='{directory ?? string.Empty}', source='{CurrentInfo.SourceName ?? string.Empty}', " +
-            $"chapters={chapterSet.Chapters.Count}, expression='{Expression}', " +
-            $"xmlLanguage='{entries.XmlLanguage ?? string.Empty}', encoding={entries.TextEncoding}, bom={entries.EmitBom}",
-            "Save",
-            ("format", entries.Format),
-            ("directory", directory ?? string.Empty),
-            ("source", CurrentInfo.SourceName ?? string.Empty),
-            ("chapters", chapterSet.Chapters.Count),
-            ("expression", Expression),
-            ("xmlLanguage", entries.XmlLanguage ?? string.Empty),
-            ("encoding", entries.TextEncoding),
-            ("bom", entries.EmitBom));
+        Logger.SavingChapters(
+            entries.Format,
+            directory ?? string.Empty,
+            CurrentInfo.SourceName ?? string.Empty,
+            chapterSet.Chapters.Count,
+            Expression,
+            entries.XmlLanguage ?? string.Empty,
+            entries.TextEncoding,
+            entries.EmitBom);
         var exportSnapshot = Workspace.CaptureExportSnapshot(chapterSet, entries, Workspace.CurrentTrackIndex);
         var result = await loadSaveWorkflow.SaveAsync(chapterSet, entries, directory, cancellationToken);
         if (result.Success && exportSnapshot is not null)
@@ -226,17 +239,17 @@ public sealed partial class MainWindowViewModel
         if (Workspace.ClipSession is null)
         {
             SetStatus("Status.NoCurrentMplsGroup");
-            Log(LogLevel.Information, "Append MPLS skipped: no active MPLS group", "Append");
+            Logger.AppendSkipped();
             NotifyStateChanged();
             return;
         }
 
         var sourcePath = source is LocalPathChapterSource localSource ? localSource.NormalizedPath : source.DisplayName;
-        Log(LogLevel.Information,
-            $"Appending MPLS: path='{sourcePath}', currentEntries={Workspace.ClipSession.ClipOptions.Count}, currentChapters={CurrentInfo?.Chapters.Count ?? 0}",
-            "Append",
-            ("path", sourcePath), ("displayName", source.DisplayName),
-            ("currentEntries", Workspace.ClipSession.ClipOptions.Count), ("currentChapters", CurrentInfo?.Chapters.Count ?? 0));
+        Logger.AppendingSource(
+            sourcePath,
+            source.DisplayName,
+            Workspace.ClipSession.ClipOptions.Count,
+            CurrentInfo?.Chapters.Count ?? 0);
         var outcome = await loadSaveWorkflow.AppendAsync(source, cancellationToken);
         switch (outcome.State)
         {
@@ -244,7 +257,7 @@ public sealed partial class MainWindowViewModel
                 return;
             case AppendWorkflowState.NoSession:
                 SetStatus("Status.NoCurrentMplsGroup");
-                Log(LogLevel.Information, "Append MPLS skipped: no active MPLS group", "Append");
+                Logger.AppendSkipped();
                 NotifyStateChanged();
                 return;
             case AppendWorkflowState.FailedLoad:

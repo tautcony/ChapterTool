@@ -1,3 +1,4 @@
+using ChapterTool.Avalonia.UI.Logging;
 using Microsoft.Extensions.Logging;
 
 namespace ChapterTool.Avalonia.UI.ViewModels;
@@ -21,17 +22,13 @@ public sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(settings);
         ToolSession.Preferences.ApplyLoadedSettings(settings.Application);
         SetShortcutSettings(settings.Shortcuts);
-        Log(LogLevel.Information,
-            $"Settings loaded: savingPath='{SaveDirectory ?? string.Empty}', language='{UiLanguage}', " +
-            $"defaultSaveFormat={SaveFormat}, frameDisplay={EditingOptions.FrameDisplay}, " +
-            $"frameAccuracy={FrameAccuracyTolerance}, xmlLanguage='{XmlLanguage}'",
-            "Settings",
-            ("savingPath", SaveDirectory ?? string.Empty),
-            ("language", UiLanguage),
-            ("defaultSaveFormat", SaveFormat),
-            ("frameDisplay", EditingOptions.FrameDisplay),
-            ("frameAccuracy", FrameAccuracyTolerance),
-            ("xmlLanguage", XmlLanguage));
+        Logger.SettingsLoaded(
+            SaveDirectory ?? string.Empty,
+            UiLanguage,
+            SaveFormat,
+            EditingOptions.FrameDisplay,
+            FrameAccuracyTolerance,
+            XmlLanguage);
         NotifyStateChanged();
     }
 

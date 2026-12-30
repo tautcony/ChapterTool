@@ -42,7 +42,7 @@ public sealed class ApplicationLogFileExporterTests : IDisposable
 
         Assert.True(result.Succeeded, result.Error);
         var content = await File.ReadAllTextAsync(result.Path!);
-        Assert.StartsWith("timestamp,level,message,category,eventId,eventName,operation,technicalDetail,exception\r\n", content, StringComparison.Ordinal);
+        Assert.StartsWith("timestamp,level,message,category,eventId,eventName,detail,exception\r\n", content, StringComparison.Ordinal);
         Assert.Contains("\"值,\"\"quoted\"\"\nnext\"", content, StringComparison.Ordinal);
         Assert.EndsWith("\r\n", content, StringComparison.Ordinal);
     }
@@ -118,9 +118,7 @@ public sealed class ApplicationLogFileExporterTests : IDisposable
         LogLevel.Warning,
         message,
         Category: "测试,Category",
-        EventId: 42,
-        EventName: "Export",
-        Operation: "Load");
+        Event: new EventId(42, "Export"));
 
     private async Task AssertEnumerationFailureReturnsResult(Exception exception)
     {

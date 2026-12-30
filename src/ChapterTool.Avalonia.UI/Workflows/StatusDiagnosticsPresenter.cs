@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.PlatformPorts;
+using ChapterTool.Contracts.PlatformPorts;
 using ChapterTool.Core.Diagnostics;
 using ChapterTool.Core.Importing;
 using ChapterTool.Core.Models;
@@ -9,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace ChapterTool.Avalonia.UI.Workflows;
 
 /// <summary>
-/// Owns localized status/progress rendering and structured diagnostic logging for the main shell.
+/// Owns localized status/progress rendering and rich structured diagnostic/import logging for the main shell.
 /// </summary>
 internal sealed partial class StatusDiagnosticsPresenter(
     IAppLocalizer localizer,
@@ -19,6 +21,8 @@ internal sealed partial class StatusDiagnosticsPresenter(
 {
     private LocalizedMessage? statusMessage;
     private LocalizedMessage? progressMessage;
+
+    public ILogger Logger => logger;
 
     public void SetStatus(string? key, params (string Name, object? Value)[] arguments)
     {
@@ -66,39 +70,9 @@ internal sealed partial class StatusDiagnosticsPresenter(
     }
 
     /// <summary>
-    /// Logs a fully rendered English message with structured arguments. The message is
-    /// written verbatim to the file sink, so every entry is self-describing.
-    /// </summary>
-    public void Log(
-        LogLevel level,
-        string message,
-        string? operation = null,
-        string? technicalDetail = null,
-        Exception? exception = null,
-        params (string Name, object? Value)[] arguments)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
-
-        var state = arguments.ToDictionary(static item => item.Name, static item => item.Value, StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(technicalDetail))
-        {
-            state["TechnicalDetail"] = technicalDetail;
-        }
-
-        if (!string.IsNullOrWhiteSpace(operation))
-        {
-            state["Operation"] = operation;
-        }
-
-        logger.Log(level, new EventId(0), state, exception, (_, _) => message);
-    }
-
-    /// <summary>
-    /// Logs an import result as a single summary entry with per-group/per-entry details
-    /// folded into the structured state instead of flooding the log with one entry each.
+    /// Logs an import result as a single summary entry with the multi-line overview in
+    /// <see cref="RichLogState.Detail"/> and per-group/per-diagnostic records normalized
+    /// into structured <see cref="LogProperty"/> entries.
     /// </summary>
     public void LogImportSummary(string operation, ChapterImportResult result)
     {
@@ -107,18 +81,88 @@ internal sealed partial class StatusDiagnosticsPresenter(
         var resultText = result.Success
             ? result.IsPartial ? "completed with partial results" : "completed"
             : "failed";
-        Log(result.Success ? LogLevel.Information : LogLevel.Error,
-            $"{operation} {resultText}: groups={result.Groups.Count}, entries={entryCount}, chapters={chapterCount}, diagnostics={result.Diagnostics.Count}",
-            operation,
-            arguments:
-            [
-                ("result", resultText),
-                ("success", result.Success), ("partial", result.IsPartial), ("groups", result.Groups.Count),
-                ("entries", entryCount), ("chapters", chapterCount), ("diagnostics", result.Diagnostics.Count),
-                ("details", ImportDetails(result)),
-                ("importOverview", ImportOverview(result))
-            ]);
+        var message = $"{operation} {resultText}: groups={result.Groups.Count}, entries={entryCount}, chapters={chapterCount}, diagnostics={result.Diagnostics.Count}";
+        var overview = ImportOverview(result);
+        var properties = new List<LogProperty>
+        {
+            new("result", LogValue.From(resultText)),
+            new("success", LogValue.From(result.Success)),
+            new("partial", LogValue.From(result.IsPartial)),
+            new("groups", LogValue.From(result.Groups.Count)),
+            new("entries", LogValue.From(entryCount)),
+            new("chapters", LogValue.From(chapterCount)),
+            new("diagnostics", LogValue.From(result.Diagnostics.Count)),
+            new("importGroups", BuildImportGroupsValue(result)),
+            new("importDiagnostics", BuildImportDiagnosticsValue(result.Diagnostics))
+        };
+
+        var level = result.Success ? LogLevel.Information : LogLevel.Error;
+        var eventId = result.Success
+            ? new EventId(1010, $"{operation}.Completed")
+            : new EventId(1011, $"{operation}.Failed");
+        logger.Log(level, eventId, new RichLogState(message, overview, properties), null, static (state, _) => state.Message);
     }
+
+    public void LogDiagnostics(string operation, IReadOnlyList<ChapterDiagnostic> diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            var properties = new List<LogProperty>
+            {
+                new("code", LogValue.From(diagnostic.DisplayCode))
+            };
+            if (!string.IsNullOrWhiteSpace(diagnostic.Location))
+            {
+                properties.Add(new("location", LogValue.From(diagnostic.Location)));
+            }
+            if (diagnostic.Arguments is { Count: > 0 })
+            {
+                foreach (var (key, value) in diagnostic.Arguments)
+                {
+                    if (string.Equals(key, "code", StringComparison.Ordinal)
+                        || string.Equals(key, "location", StringComparison.Ordinal)
+                        || (string.Equals(key, "message", StringComparison.Ordinal)
+                            && string.Equals(value?.ToString(), diagnostic.Message, StringComparison.Ordinal)))
+                    {
+                        continue;
+                    }
+
+                    properties.Add(new LogProperty(key, LogValue.FromObject(value)));
+                }
+            }
+
+            var location = string.IsNullOrWhiteSpace(diagnostic.Location)
+                ? string.Empty
+                : $", location='{diagnostic.Location}'";
+            var message = $"{operation} diagnostic: severity={diagnostic.Severity}, code={diagnostic.DisplayCode}{location}, message='{diagnostic.Message}'";
+            var eventId = new EventId(2000 + (int)diagnostic.Severity, $"{operation}.Diagnostic");
+            logger.Log(
+                LogLevelFor(diagnostic.Severity),
+                eventId,
+                new RichLogState(message, diagnostic.Details, properties),
+                null,
+                static (state, _) => state.Message);
+        }
+    }
+
+    public void RefreshLocalizedStatus()
+    {
+        if (statusMessage is not null)
+        {
+            setStatusText(localizer.Format(statusMessage));
+        }
+        else if (progressMessage is not null)
+        {
+            setStatusText(localizer.Format(progressMessage));
+        }
+    }
+
+    public static LogLevel LogLevelFor(DiagnosticSeverity severity) => severity switch
+    {
+        DiagnosticSeverity.Error => LogLevel.Error,
+        DiagnosticSeverity.Warning => LogLevel.Warning,
+        _ => LogLevel.Information
+    };
 
     private static string ImportOverview(ChapterImportResult result)
     {
@@ -150,6 +194,7 @@ internal sealed partial class StatusDiagnosticsPresenter(
             {
                 lines.Add($"   - Format, {format}");
             }
+
             if (entry.ChapterSet.FrameRate.IsKnown)
             {
                 lines.Add($"   - FPS, {entry.ChapterSet.FrameRate.ToDecimal():0.###}");
@@ -171,117 +216,69 @@ internal sealed partial class StatusDiagnosticsPresenter(
         return string.Join(Environment.NewLine, lines);
     }
 
-    private Dictionary<string, object?> ImportDetails(ChapterImportResult result)
+    private LogValue BuildImportGroupsValue(ChapterImportResult result)
     {
-        var groups = new List<object?>();
+        var groups = new List<LogValue>(result.Groups.Count);
         for (var groupIndex = 0; groupIndex < result.Groups.Count; groupIndex++)
         {
             var group = result.Groups[groupIndex];
-            var entries = new List<object?>();
+            var entries = new List<LogValue>(group.Entries.Count);
             for (var entryIndex = 0; entryIndex < group.Entries.Count; entryIndex++)
             {
                 var entry = group.Entries[entryIndex];
                 var info = entry.ChapterSet;
-                entries.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
-                {
-                    ["entryIndex"] = entryIndex + 1,
-                    ["id"] = entry.Id,
-                    ["label"] = entry.DisplayName,
-                    ["importDisplayName"] = entry.ImportDisplayName ?? string.Empty,
-                    ["source"] = info.SourceName ?? string.Empty,
-                    ["sourceType"] = ChapterImportFormats.DisplayName(info.ImportFormat),
-                    ["chapters"] = info.Chapters.Count,
-                    ["duration"] = timeFormatter.Format(info.Duration),
-                    ["fps"] = $"{info.FrameRate.ToDecimal():0.###}",
-                    ["mediaTracks"] = entry.MediaTracks?.Select(static track => new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["kind"] = track.Kind,
-                        ["summary"] = track.Summary,
-                        ["codec"] = track.Codec ?? string.Empty,
-                        ["format"] = track.Format ?? string.Empty,
-                        ["language"] = track.Language ?? string.Empty,
-                        ["channels"] = track.Channels ?? string.Empty,
-                        ["sampleRate"] = track.SampleRate ?? string.Empty,
-                        ["aspectRatio"] = track.AspectRatio ?? string.Empty
-                    }).Cast<object?>().ToList() ?? []
-                });
+                var tracks = entry.MediaTracks?
+                    .Select(static track => LogValue.FromObject(
+                    [
+                        new("kind", LogValue.From(track.Kind)),
+                        new("summary", LogValue.From(track.Summary)),
+                        new("codec", LogValue.From(track.Codec ?? string.Empty)),
+                        new("format", LogValue.From(track.Format ?? string.Empty)),
+                        new("language", LogValue.From(track.Language ?? string.Empty)),
+                        new("channels", LogValue.From(track.Channels ?? string.Empty)),
+                        new("sampleRate", LogValue.From(track.SampleRate ?? string.Empty)),
+                        new("aspectRatio", LogValue.From(track.AspectRatio ?? string.Empty))
+                    ]))
+                    .ToList() ?? [];
+                entries.Add(LogValue.FromObject(
+                [
+                    new("entryIndex", LogValue.From(entryIndex + 1)),
+                    new("id", LogValue.From(entry.Id)),
+                    new("label", LogValue.From(entry.DisplayName)),
+                    new("importDisplayName", LogValue.From(entry.ImportDisplayName ?? string.Empty)),
+                    new("source", LogValue.From(info.SourceName ?? string.Empty)),
+                    new("sourceType", LogValue.From(ChapterImportFormats.DisplayName(info.ImportFormat))),
+                    new("chapters", LogValue.From(info.Chapters.Count)),
+                    new("duration", LogValue.From(timeFormatter.Format(info.Duration))),
+                    new("fps", LogValue.From($"{info.FrameRate.ToDecimal():0.###}")),
+                    new("mediaTracks", LogValue.FromArray(tracks))
+                ]));
             }
 
-            groups.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["groupIndex"] = groupIndex + 1,
-                ["sourcePath"] = group.SourcePath,
-                ["defaultEntryIndex"] = group.DefaultEntryIndex,
-                ["entries"] = entries
-            });
+            groups.Add(LogValue.FromObject(
+            [
+                new("groupIndex", LogValue.From(groupIndex + 1)),
+                new("sourcePath", LogValue.From(group.SourcePath)),
+                new("defaultEntryIndex", LogValue.From(group.DefaultEntryIndex)),
+                new("entries", LogValue.FromArray(entries))
+            ]));
         }
 
-        return new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["groups"] = groups,
-            ["diagnostics"] = result.Diagnostics.Select(DiagnosticDetails).Cast<object?>().ToList()
-        };
+        return LogValue.FromArray(groups);
     }
 
-    public void LogDiagnostics(string operation, IReadOnlyList<ChapterDiagnostic> diagnostics)
-    {
-        foreach (var diagnostic in diagnostics)
-        {
-            var arguments = new List<(string Name, object? Value)>
-            {
-                ("severity", diagnostic.Severity),
-                ("code", diagnostic.DisplayCode),
-                ("location", diagnostic.Location ?? string.Empty),
-                ("message", diagnostic.Message),
-                ("details", diagnostic.Details ?? string.Empty)
-            };
-            if (diagnostic.Arguments is { Count: > 0 })
-            {
-                arguments.AddRange(diagnostic.Arguments
-                    .Where(pair => !arguments.Any(existing => string.Equals(existing.Name, pair.Key, StringComparison.Ordinal)))
-                    .Select(static pair => (pair.Key, pair.Value)));
-            }
-
-            var location = string.IsNullOrWhiteSpace(diagnostic.Location)
-                ? string.Empty
-                : $", location='{diagnostic.Location}'";
-            Log(LogLevelFor(diagnostic.Severity),
-                $"{operation} diagnostic: severity={diagnostic.Severity}, code={diagnostic.DisplayCode}{location}, message='{diagnostic.Message}'",
-                operation,
-                diagnostic.Details,
-                arguments: [.. arguments]);
-        }
-    }
-
-    public void RefreshLocalizedStatus()
-    {
-        if (statusMessage is not null)
-        {
-            setStatusText(localizer.Format(statusMessage));
-        }
-        else if (progressMessage is not null)
-        {
-            setStatusText(localizer.Format(progressMessage));
-        }
-    }
-
-    private static Dictionary<string, object?> DiagnosticDetails(ChapterDiagnostic diagnostic) =>
-        new(StringComparer.Ordinal)
-        {
-            ["severity"] = diagnostic.Severity.ToString(),
-            ["code"] = diagnostic.DisplayCode,
-            ["message"] = diagnostic.Message,
-            ["location"] = diagnostic.Location ?? string.Empty,
-            ["details"] = diagnostic.Details ?? string.Empty,
-            ["arguments"] = diagnostic.Arguments
-        };
-
-    public static LogLevel LogLevelFor(DiagnosticSeverity severity) => severity switch
-    {
-        DiagnosticSeverity.Error => LogLevel.Error,
-        DiagnosticSeverity.Warning => LogLevel.Warning,
-        _ => LogLevel.Information
-    };
+    private static LogValue BuildImportDiagnosticsValue(IReadOnlyList<ChapterDiagnostic> diagnostics) =>
+        LogValue.FromArray(diagnostics
+            .Select(static diagnostic => LogValue.FromObject(
+            [
+                new("severity", LogValue.From(diagnostic.Severity.ToString())),
+                new("code", LogValue.From(diagnostic.DisplayCode)),
+                new("message", LogValue.From(diagnostic.Message)),
+                new("location", LogValue.From(diagnostic.Location ?? string.Empty)),
+                new("details", LogValue.From(diagnostic.Details ?? string.Empty)),
+                new("arguments", LogValue.FromObject(diagnostic.Arguments))
+            ]))
+            .ToList());
 
     private static LocalizedMessage Message(string key, (string Name, object? Value)[] arguments) =>
         new(key, arguments.ToDictionary(static item => item.Name, static item => item.Value, StringComparer.Ordinal));

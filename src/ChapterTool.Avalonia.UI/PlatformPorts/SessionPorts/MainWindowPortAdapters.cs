@@ -1,4 +1,5 @@
 using ChapterTool.Avalonia.UI.Localization;
+using ChapterTool.Avalonia.UI.Logging;
 using ChapterTool.Avalonia.UI.ViewModels;
 using ChapterTool.Contracts.Configuration;
 using ChapterTool.Core.Diagnostics;
@@ -93,8 +94,7 @@ public sealed class ExpressionSessionPortAdapter(MainWindowViewModel owner, IMai
         owner.ExpressionSourceName = document.FileName;
         notifications.RefreshExpressionFields();
         owner.SetStatus("Status.LuaExpressionScriptLoaded", ("path", ExpressionSourceName));
-        owner.Log(LogLevel.Information, $"Lua expression script loaded: path='{ExpressionSourceName}'", "Edit",
-            ("path", ExpressionSourceName));
+        owner.Logger.LuaScriptLoaded(ExpressionSourceName);
         return ValueTask.FromResult<ChapterDiagnostic?>(null);
     }
 
@@ -165,8 +165,7 @@ public sealed class PreferenceSinkAdapter(MainWindowViewModel owner) : IPreferen
         await owner.SettingsStore.UpdateAsync(
             current => current with { Application = current.Application with { Language = owner.UiLanguage } },
             cancellationToken);
-        owner.Log(LogLevel.Information, $"Language set to {owner.UiLanguage}", "Settings",
-            ("language", owner.UiLanguage));
+        owner.Logger.LanguageChanged(owner.UiLanguage);
         owner.NotifyStateChanged();
     }
 

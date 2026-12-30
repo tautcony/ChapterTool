@@ -456,9 +456,10 @@ public sealed class ToolWindowViewModelTests
         Assert.False(expression.CanApplyPreview);
         Assert.Contains("Lua expression syntax error", expression.StatusText, StringComparison.Ordinal);
         Assert.Contains(owner.LogService.Entries, static entry =>
-            entry.Operation == "Lua expression script"
+            entry.Event.Name == "Lua expression script.Diagnostic"
             && entry.Message.StartsWith("Lua expression script diagnostic:", StringComparison.Ordinal)
-            && Equals(entry.Arguments?["code"], "LuaExpression.CompileFailed"));
+            && entry.Properties is not null
+            && entry.Properties.Any(static p => p.Name == "code" && p.Value.ToDisplayString() == "LuaExpression.CompileFailed"));
 
         await expression.CancelPreviewCommand.ExecuteAsync();
         Assert.Equal("00:00:05.000", owner.Rows[0].TimeText);

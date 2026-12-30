@@ -108,7 +108,7 @@ public sealed class AuxiliaryToolHeadlessTests
             Assert.True(viewModel.ShowDetails);
             var detailsHeader = window.GetVisualDescendants().OfType<Border>()
                 .Single(control => control.Name == "LogDetailsHeader");
-            Assert.Equal(42, detailsHeader.Bounds.Height);
+            Assert.Equal(48, detailsHeader.Bounds.Height);
             Assert.Equal(new Thickness(0), detailsHeader.BorderThickness);
             Assert.Equal(1, detailsHeader.GetVisualDescendants().OfType<Button>()
                 .Count(static button => button.IsEffectivelyVisible));
@@ -299,18 +299,16 @@ public sealed class AuxiliaryToolHeadlessTests
         var localizer = new AppLocalizationManager("en-US");
         using var localizationAdapter = new AvaloniaLocalizationResourceAdapter(localizer);
         var logService = new ApplicationLogPanelProvider();
-        var state = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["message"] = "Import finished",
-            ["code"] = "Import.Partial",
-            ["TechnicalDetail"] = "hidden-token"
-        };
+        var state = new RichLogState(
+            "Import diagnostic: severity=Warning, code=Import.Partial",
+            Detail: "hidden-token",
+            Properties: [new LogProperty("code", LogValue.From("Import.Partial"))]);
         logService.CreateLogger("ChapterTool.Headless").Log(
             LogLevel.Warning,
-            new EventId(4, "Diagnostic"),
+            new EventId(4, "Load.Diagnostic"),
             state,
             null,
-            static (_, _) => "Import diagnostic: severity=Warning, code=Import.Partial");
+            static (s, _) => s.Message);
         using var viewModel = new LogToolViewModel(logService, localizer);
         var view = new LogToolView { DataContext = viewModel };
         var window = new Window { Content = view, Width = 760, Height = 460 };

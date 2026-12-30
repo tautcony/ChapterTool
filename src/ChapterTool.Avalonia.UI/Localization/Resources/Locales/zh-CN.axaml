@@ -470,8 +470,9 @@
   <x:String x:Key="Expression.Preview.NoChanges" xml:space="preserve">章节值不会发生变化。</x:String>
   <x:String x:Key="Expression.Preview.Cancelled" xml:space="preserve">已取消表达式预览。</x:String>
   <x:String x:Key="Expression.Preview.Pending" xml:space="preserve">正在更新表达式预览…</x:String>
-  <x:String x:Key="Expression.Preview.Options" xml:space="preserve">预览其他选项</x:String>
-  <x:String x:Key="Expression.Preview.Update" xml:space="preserve">更新修改预览</x:String>
+  <x:String x:Key="Expression.Preview.Options" xml:space="preserve">预览更改</x:String>
+  <x:String x:Key="Expression.Preview.OptionsTooltip" xml:space="preserve">预览表达式与当前章节选项将产生的变更</x:String>
+  <x:String x:Key="Expression.Preview.Update" xml:space="preserve">更新预览</x:String>
   <x:String x:Key="Expression.Preview.Discard" xml:space="preserve">放弃</x:String>
   <x:String x:Key="Expression.Preview.Stale" xml:space="preserve">预览已过期。请更新后再应用。</x:String>
   <x:String x:Key="Expression.Preview.ComparisonTooltip" xml:space="preserve">浅色值为已提交内容；箭头指向预览值。</x:String>

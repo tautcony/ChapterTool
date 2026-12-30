@@ -32,7 +32,7 @@
             Padding="12,3">
       <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="26">
         <Grid Grid.Column="0"
-                    ColumnDefinitions="Auto,*"
+                    ColumnDefinitions="Auto,Auto,*"
                     ColumnSpacing="10"
                     VerticalAlignment="Center">
           <TextBlock x:Name="StatusBlock"
@@ -44,14 +44,21 @@
                      AutomationProperties.AutomationId="StatusText"
                      AutomationProperties.Name="{Binding StatusText}"
                      TextTrimming="CharacterEllipsis" />
-          <TextBlock x:Name="OutputDirectoryBlock" Grid.Column="1"
+          <Border Grid.Column="1"
+                  Width="1"
+                  Height="12"
+                  Background="{DynamicResource Brush.Hairline}"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding EffectiveSaveDirectoryDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock x:Name="OutputDirectoryBlock" Grid.Column="2"
                      VerticalAlignment="Center"
+                     Margin="0,0,8,0"
                      FontSize="{DynamicResource ChapterTool.FontSize.Small}"
                      Opacity="0.65"
                      Foreground="{DynamicResource Brush.FG2}"
                      Text="{Binding EffectiveSaveDirectoryDisplay}"
                      ToolTip.Tip="{Binding EffectiveSaveDirectoryDisplay}"
-                     TextTrimming="CharacterEllipsis"
+                     TextTrimming="PrefixCharacterEllipsis"
                      AutomationProperties.AutomationId="OutputDirectoryDisplay" />
         </Grid>
         <ProgressBar x:Name="ProgressBar"
@@ -104,12 +111,20 @@
                           Header="{DynamicResource Main.Reload}"
                           InputGesture="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadShortcutKeyGesture}"
                           ToolTip.Tip="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadButtonTooltip}"
-                          Command="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadCommand}" />
+                          Command="{Binding #RootView.((vm:MainWindowViewModel)DataContext).ReloadCommand}">
+                  <MenuItem.Icon>
+                    <i:Icon Width="13" Height="13" Value="fa-solid fa-rotate-right" />
+                  </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem x:Name="AppendLoadMenuItem"
                           AutomationProperties.AutomationId="LoadMenu.AppendMpls"
                           Header="{DynamicResource Main.AppendMpls}"
                           IsEnabled="{Binding #RootView.((vm:MainWindowViewModel)DataContext).CanAppendMpls}"
-                          Command="{Binding #RootView.AppendMplsCommand}" />
+                          Command="{Binding #RootView.AppendMplsCommand}">
+                  <MenuItem.Icon>
+                    <i:Icon Width="13" Height="13" Value="fa-solid fa-file-circle-plus" />
+                  </MenuItem.Icon>
+                </MenuItem>
               </MenuFlyout>
             </SplitButton.Flyout>
           </SplitButton>
@@ -758,6 +773,7 @@
                     Height="32"
                     VerticalAlignment="Center"
                     Content="{DynamicResource Expression.Preview.Options}"
+                    ToolTip.Tip="{DynamicResource Expression.Preview.OptionsTooltip}"
                     IsVisible="{Binding CanPreviewContentOptions}"
                     Command="{Binding PreviewContentOptionsCommand}"
                     AutomationProperties.AutomationId="PreviewContentOptions" />
