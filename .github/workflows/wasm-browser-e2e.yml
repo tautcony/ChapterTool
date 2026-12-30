@@ -81,7 +81,7 @@ jobs:
           retention-days: 14
 
   browser-acceptance:
-    name: Browser workflows (${{ matrix.engine }})
+    name: Browser workflows (${{ matrix.engine }} ${{ matrix.shard }})
     needs: prepare-site
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -89,6 +89,8 @@ jobs:
       fail-fast: false
       matrix:
         engine: ${{ fromJSON((inputs.suite == 'full') && '["chromium","firefox","webkit"]' || '["chromium","webkit"]') }}
+        shard: [1, 2, 3]
+        exclude: ${{ fromJSON((inputs.suite == 'full') && '[]' || '[{"engine":"webkit","shard":2},{"engine":"webkit","shard":3}]') }}
     env:
       BROWSER_SUITE: ${{ (inputs.suite == 'full') && 'full' || 'pr' }}
     steps:
@@ -106,7 +108,7 @@ jobs:
           name: wasm-prepared-site
           path: artifacts/wasm-e2e/site/
       - name: Download app-update font-cache fixture
-        if: matrix.engine == 'chromium' || matrix.engine == 'webkit'
+        if: matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit')
         uses: actions/download-artifact@v8
         with:
           name: wasm-font-cache-update
@@ -117,22 +119,26 @@ jobs:
         run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --install-browser-deps --step install-browser-engines
       - name: Run Chromium workflows
         if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'chromium'
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/3
         run: python3 scripts/ci/run.py --stage browser --browser-engine chromium --step run-chromium-e2e
       - name: Run WebKit modal and editing regressions
         if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'webkit'
         run: python3 scripts/ci/run.py --stage browser --browser-engine webkit --step run-webkit-regressions
       - name: Run full ${{ matrix.engine }} acceptance without retries
         if: inputs.suite == 'full'
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/3
         run: python3 scripts/ci/run.py --stage browser --browser-suite full --browser-engine ${{ matrix.engine }} --step run-full-browser-acceptance
       - name: Run persistent font-cache suite
-        if: matrix.engine == 'chromium' || matrix.engine == 'webkit'
+        if: matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit')
         run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --step run-persistent-font-cache-${{ matrix.engine }}
 
       - name: Upload browser diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: wasm-browser-acceptance-${{ matrix.engine }}
+          name: wasm-browser-acceptance-${{ matrix.engine }}-${{ matrix.shard }}
           path: |
             artifacts/wasm-e2e/report*/
             artifacts/wasm-e2e/results*/

@@ -146,10 +146,12 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
         engines = [engine]
     steps.append(Step("Install browser engines", ["npm", "exec", "--", "playwright", "install", *(["--with-deps"] if install_deps else []), *engines], E2E))
     args = ["npm", "run", "test:e2e", "--"]
+    shard = os.environ.get("E2E_SHARD")
+    shard_args = [f"--shard={shard}"] if shard else []
     if suite == "full":
-        steps.append(Step("Run full browser acceptance", [*args, *([f"--project={engine}"] if engine else [])], E2E, {"E2E_RUN_NAME": engine} if engine else {}))
+        steps.append(Step("Run full browser acceptance", [*args, *shard_args, *([f"--project={engine}"] if engine else [])], E2E, {"E2E_RUN_NAME": engine} if engine else {}))
     elif "chromium" in engines:
-        steps.append(Step("Run Chromium E2E", [*args, "--project=chromium"], E2E))
+        steps.append(Step("Run Chromium E2E", [*args, "--project=chromium", *shard_args], E2E))
     if suite == "pr" and "webkit" in engines:
         steps.append(Step("Run WebKit regressions", [*args, "--project=webkit", "modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], E2E, {"E2E_RUN_NAME": "webkit"}))
     for cache_engine in (name for name in engines if name in ("chromium", "webkit")):
