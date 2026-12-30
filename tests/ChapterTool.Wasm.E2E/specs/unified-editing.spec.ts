@@ -95,6 +95,15 @@ test('B19 history navigates between retained sibling edits and redoes the select
   expect((await controls(page)).some(item => item.name === 'First branch')).toBe(true);
 });
 
+test('first import preserves the expression drafted before opening a file', async ({ readyPage: page }, testInfo) => {
+  await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');
+  await expect.poll(async () => (await findCanvasControl(page, 'ExpressionText')).value).toBe('t / 2');
+  await loadFixture(page, 'minimal-ogm.txt');
+  await expect.poll(async () => (await findCanvasControl(page, 'ExpressionText')).value).toBe('t / 2');
+  const exported = await downloadText(page, testInfo);
+  expect(exported.content.toString('utf8')).toContain('00:00:12.500');
+});
+
 test('B20 expression candidate is read-only until applied, then export and undo use committed content', async ({ readyPage: page }, testInfo) => {
   await loadFixture(page, 'minimal-ogm.txt');
   await typeIntoCanvasControl(page, 'ExpressionText', 't / 2');

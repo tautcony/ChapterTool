@@ -16,6 +16,27 @@ namespace ChapterTool.Avalonia.Headless.Tests.Headless;
 public sealed class MainWindowInteractionHeadlessTests
 {
     [AvaloniaFact]
+    public async Task First_load_preserves_expression_typed_in_empty_window()
+    {
+        using var host = new MainWindowHeadlessTestHost();
+        await host.LayoutAsync();
+        var editor = host.RequiredControl<ExpressionEditor>("ExpressionBox");
+        editor.MoveCaretToEnd();
+        host.Window.KeyTextInput(" + 1");
+        await host.LayoutAsync();
+        Assert.Equal("t + 1", host.ViewModel.Expression);
+
+        await host.LoadAsync("movie.txt");
+
+        Assert.NotEmpty(host.ViewModel.Rows);
+        Assert.Equal("t + 1", editor.EditorText);
+        Assert.Equal("t + 1", host.ViewModel.Expression);
+        host.ViewModel.RefreshExpressionPreviewNow();
+        Assert.True(host.ViewModel.CanApplyContentPreview);
+        Assert.Single(host.ViewModel.HistoryEntries);
+    }
+
+    [AvaloniaFact]
     public async Task Template_picker_cancellation_preserves_draft_and_document_selection_loads_content()
     {
         using var host = new MainWindowHeadlessTestHost();
