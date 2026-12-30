@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -242,7 +243,24 @@ public sealed class MainWindowCloseHeadlessTests
         Assert.Equal(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation);
         var buttons = dialog.GetVisualDescendants().OfType<Button>().ToArray();
         Assert.Equal(3, buttons.Length);
-        Assert.All(buttons, button => Assert.True(button.Bounds.Right <= dialog.Bounds.Width));
+        var footer = dialog.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("toolFooter"));
+        var content = new Rect(footer.Bounds.Size).Deflate(footer.Padding);
+        var bounds = buttons.Select(button =>
+        {
+            var origin = button.TranslatePoint(default, footer);
+            Assert.NotNull(origin);
+            return new Rect(origin.Value, button.Bounds.Size);
+        }).OrderBy(rect => rect.Left).ToArray();
+        Assert.All(bounds, rect =>
+        {
+            Assert.True(rect.Width > 0 && rect.Height > 0);
+            Assert.True(content.Contains(rect), $"Button {rect} exceeds footer content {content} for {culture}.");
+        });
+        for (var index = 1; index < bounds.Length; index++)
+        {
+            Assert.True(bounds[index - 1].Right <= bounds[index].Left, $"Close buttons overlap for {culture}.");
+        }
+
         if (culture == "zh-CN")
         {
             MainWindowHeadlessTestHost.CaptureRenderedFrame(dialog, "artifacts/main-layout/close-confirmation-480.png");
