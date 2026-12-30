@@ -58,14 +58,18 @@ test('B02–B04 @smoke imports, edits, undoes, redoes, previews, and downloads a
 
   const nameId = await cellId(page, 'Name', 0);
   await clickCanvasControl(page, nameId, { clickCount: 2 });
-  await page.keyboard.press('Control+a');
-  await page.keyboard.insertText('Revised opening');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control =>
+    control.id === nameId && control.type === 'TextBox' && control.focused)).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type('Revised opening');
   await page.keyboard.press('Enter');
   await expect.poll(() => cellName(page, 'Name', 0)).toBe('Revised opening');
 
   await clickCanvasControl(page, 'HistoryButton');
   await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'HistoryEntries' && control.visible)).toBe(true);
   await page.keyboard.press('Escape');
+  await clickCanvasControl(page, 'ChapterGrid');
   await page.keyboard.press('Control+z');
   await expect.poll(() => cellName(page, 'Name', 0)).toBe('Opening');
   await page.keyboard.press('Control+y');

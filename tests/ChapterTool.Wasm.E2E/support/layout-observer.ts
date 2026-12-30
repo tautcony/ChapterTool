@@ -194,8 +194,8 @@ export async function clickCanvasControl(page: Page, id: string, options: { occu
     return { layout, control };
   };
   let { layout, control } = await target();
-  if (!control) {
-    await expect.poll(async () => (await target()).control, { message: `Visible Canvas control ${id}` }).toBeDefined();
+  if (!control?.enabled) {
+    await expect.poll(async () => (await target()).control?.enabled, { message: `Enabled Canvas control ${id}` }).toBe(true);
     ({ layout, control } = await target());
   }
   if (!control) throw new Error(`Visible Canvas control ${id} was not found.`);
