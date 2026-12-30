@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '../support/fixtures';
 import {
+  chooseCanvasControlOption,
   clickCanvasControl,
   findCanvasControl,
   readCanvasLayout,
@@ -246,20 +247,39 @@ test('P11 settings validate the draft and preserve it after storage failure', as
   expect((await save(page, testInfo)).bytes.toString('utf8')).toContain('Storage failure edit');
 });
 
+async function selectedClip(page: Page): Promise<string | null> {
+  return (await controls(page)).find(control => control.id === 'ClipSelector' && control.visible)?.value ?? null;
+}
+
+test('narrow viewports allow switching clips from the visible selector', async ({ readyPage: page }) => {
+  await loadPath(page, new URL('../../ChapterTool.Core.Tests/Fixtures/Importing/Disc/Mpls/00001_Hidan_no_Aria_AA.mpls', import.meta.url));
+  await expect.poll(() => selectedClip(page)).toBeTruthy();
+  const firstClip = await selectedClip(page);
+  for (const [width, index] of [[320, 1], [390, 0]] as const) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect.poll(async () => (await readCanvasLayout(page)).canvas.width).toBe(width);
+    await chooseCanvasControlOption(page, 'ClipSelector', index);
+    await expect.poll(() => selectedClip(page)).toBeTruthy();
+    await expect.poll(async () => (await selectedClip(page)) === firstClip).toBe(index === 0);
+  }
+});
+
 test('P12 row command prerequisites and clip shortcuts preserve bounds', async ({ readyPage: page }) => {
   await page.keyboard.press('Insert');
   await page.keyboard.press('Delete');
   expect((await withPrefix(page, 'ChapterCell.Name.')).length).toBe(0);
   const bytes = await readFile(new URL('../../ChapterTool.Core.Tests/Fixtures/Importing/Disc/Mpls/00001_Hidan_no_Aria_AA.mpls', import.meta.url));
   await loadPath(page, 'unused', '00001_Hidan_no_Aria_AA.mpls', bytes);
-  const firstClip = await named(page, 'ClipSelector');
+  await expect.poll(() => selectedClip(page)).toBeTruthy();
+  const firstClip = await selectedClip(page);
+  await page.keyboard.press('Tab');
   await page.keyboard.press('PageUp');
-  await expect.poll(() => named(page, 'ClipSelector')).toBe(firstClip);
+  await expect.poll(() => selectedClip(page)).toBe(firstClip);
   await page.keyboard.press('PageDown');
-  await expect.poll(() => named(page, 'ClipSelector')).not.toBe(firstClip);
-  const finalClip = await named(page, 'ClipSelector');
+  await expect.poll(() => selectedClip(page)).not.toBe(firstClip);
+  const finalClip = await selectedClip(page);
   await page.keyboard.press('PageDown');
-  await expect.poll(() => named(page, 'ClipSelector')).toBe(finalClip);
+  await expect.poll(() => selectedClip(page)).toBe(finalClip);
   const firstRow = await cell(page, 'Number', 0);
   await clickControl(page, firstRow);
   const rowsBefore = (await withPrefix(page, 'ChapterCell.Name.')).length;

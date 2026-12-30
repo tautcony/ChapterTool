@@ -130,6 +130,7 @@ test('main candidate actions remain reachable at supported sizes and capture rev
     { name: 'default', width: 1280, height: 800 },
     { name: 'wide', width: 1920, height: 1080 },
     { name: 'narrow', width: 390, height: 844 },
+    { name: 'medium', width: 600, height: 720 },
     { name: 'short', width: 390, height: 640 },
     { name: 'landscape', width: 844, height: 390 },
   ]) {
