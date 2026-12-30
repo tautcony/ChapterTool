@@ -165,10 +165,13 @@ test('narrow history details retain reachable restore and modal keyboard focus',
   const root = entries.find(item => item.name === 'Initial document')!;
   await clickCanvasControl(page, root.id);
   await clickCanvasControl(page, 'History.DetailsTab');
-  current = await controls(page);
-  expect(current.some(item => item.name === 'Initial document')).toBe(true);
-  expect(current.some(item => item.name === 'Opening')).toBe(true);
-  const restore = current.find(item => item.id === 'History.Restore' && item.enabled);
+  await expect.poll(async () => {
+    const details = await controls(page);
+    return details.some(item => item.name === 'Initial document')
+      && details.some(item => item.name === 'Opening')
+      && details.some(item => item.id === 'History.Restore' && item.enabled);
+  }).toBe(true);
+  const restore = (await controls(page)).find(item => item.id === 'History.Restore' && item.enabled);
   expect(restore).toBeDefined();
   expect(restore!.bounds).not.toBeNull();
   expect(restore!.clipBounds).not.toBeNull();
