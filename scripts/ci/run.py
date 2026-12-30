@@ -54,7 +54,7 @@ def resource_steps() -> list[Step]:
 def dotnet_steps(root: Path) -> list[Step]:
     steps = [
         Step("Restore", ["dotnet", "restore", "ChapterTool.slnx"]),
-        Step("Build Release", ["dotnet", "build", "ChapterTool.slnx", "--configuration", "Release", "--no-restore"]),
+        Step("Build Release", ["dotnet", "build", "ChapterTool.slnx", "--configuration", "Release", "--no-restore", "-m:1"]),
     ]
     for project, output in (("ChapterTool.Core", "nuget"), ("ChapterTool.CommandLine", "cli-nuget")):
         steps.append(Step(f"Pack {project}", ["dotnet", "pack", f"src/{project}/{project}.csproj", "--configuration", "Release", "--no-build", "--no-restore", "--output", f"artifacts/{output}", "/p:ContinuousIntegrationBuild=true"]))
@@ -71,7 +71,7 @@ def test_dotnet_steps(root: Path, project: str | None) -> list[Step]:
     path = projects[project]
     return [
         Step("Restore test project", ["dotnet", "restore", path]),
-        Step("Build test project", ["dotnet", "build", path, "--configuration", "Release", "--no-restore"]),
+        Step("Build test project", ["dotnet", "build", path, "--configuration", "Release", "--no-restore", "-m:1"]),
         Step("Run tests", ["dotnet", "test", path, "--configuration", "Release", "--no-build", "--no-restore", "--timeout", "10m"]),
     ]
 
