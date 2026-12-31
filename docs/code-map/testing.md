@@ -242,6 +242,7 @@ LogTool coverage is split by boundary. `LogToolViewModelTests` covers list-first
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/MainWindowHeadlessTests.cs`
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/MainWindowEditingUxScreenshotHeadlessTests.cs` (optional main, history, and preview screenshots)
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/MainWindowInteractionHeadlessTests.cs`
+  - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/MainWindowOptionsHeadlessTests.cs`
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/MainWindowStateHeadlessTests.cs`
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/UiScreenshotCaptureHeadlessTests.cs` (optional default, wide, and narrow screenshot capture)
   - `tests/ChapterTool.Avalonia.Headless.Tests/Headless/ToolViewsHeadlessTests.cs`
@@ -262,7 +263,11 @@ LogTool coverage is split by boundary. `LogToolViewModelTests` covers list-first
 
 `MainWindowCloseHeadlessTests` verifies close decisions through the rendered window. It covers export failure, cancellation, other unexported tracks, repeated close, and changes before the queued retry. It clicks the dialog buttons in English, Chinese, and Japanese. It checks that the buttons fit inside the footer without overlap.
 
-`MainWindowStateHeadlessTests` uses pointer and keyboard events to switch tracks at narrow widths. It checks the chapter name controls and expression actions in three languages across five preview states.
+`MainWindowStateHeadlessTests` uses pointer and keyboard events to switch tracks at narrow widths.
+
+`MainWindowOptionsHeadlessTests` checks empty, pending, valid, invalid, and stale previews in English, Chinese, and Japanese. Each case checks action availability across viewport sizes. The discard workflow checks chapter content and history. The XML export workflow selects a language with the mouse and keyboard. It changes the interface language and window size. It then checks the chapter data and options sent to the save service.
+
+`MainViewTopToolbarHeadlessTests` checks that the toolbar, chapter workspace, options, and status bar remain visible without overlap. Use rendered screenshots to review spacing and alignment.
 
 Use `tests/ChapterTool.Avalonia.Tests/PlatformPorts/AuxiliaryToolContractTests.cs` for typed tool identifiers, duplicate catalog validation, custom descriptor selection, embedded reuse, close callbacks, disposal, and unknown-tool results. Use `tests/ChapterTool.Avalonia.Headless.Tests/Headless/AvaloniaWindowServiceHeadlessTests.cs` for Native Window history and close behavior. Keep Native Window and Headless test projects in separate processes. Set `CHAPTERTOOL_MAIN_WINDOW_UX_SCREENSHOTS=1` to capture the main, history, and preview surfaces under `artifacts/main-window-editing-ux/`.
 

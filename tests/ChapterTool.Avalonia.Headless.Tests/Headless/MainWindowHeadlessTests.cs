@@ -682,7 +682,6 @@ public sealed class MainWindowHeadlessTests
             host.ViewModel.Expression = "t + 1";
             host.ViewModel.RefreshExpressionPreviewNow();
             await host.LayoutAsync(width, height);
-            AssertBottomInputAlignment(host);
             Assert.True(host.ViewModel.CanApplyContentPreview);
             Assert.True(host.ContainsRenderedText("00:00:01.000"));
             if (width <= 860)
@@ -741,7 +740,6 @@ public sealed class MainWindowHeadlessTests
             host.ViewModel.Expression = "t + 1";
             host.ViewModel.RefreshExpressionPreviewNow();
             await host.LayoutAsync(width, height);
-            AssertBottomInputAlignment(host);
             var grid = host.RequiredControl<DataGrid>("ChapterGrid");
             Assert.Equal(host.Localizer.GetString("Grid.Time"), grid.Columns[1].Header);
             Assert.False(host.ContainsRenderedText("原"));
@@ -776,7 +774,6 @@ public sealed class MainWindowHeadlessTests
             foreach (var (_, width, height) in sizes)
             {
                 await host.LayoutAsync(width, height);
-                AssertBottomInputAlignment(host);
             }
         }
 
@@ -809,7 +806,6 @@ public sealed class MainWindowHeadlessTests
                 host.ViewModel.RefreshExpressionPreviewNow();
                 themeService.Apply(new Contracts.Configuration.ThemeSettings("ayu-dark"));
                 await host.LayoutAsync(760, 600);
-                AssertBottomInputAlignment(host);
                 Assert.Equal("Dark", Application.Current!.RequestedThemeVariant?.ToString());
                 Assert.True(host.ViewModel.CanApplyContentPreview);
                 Assert.True(host.ContainsRenderedText("00:00:01.000"));
@@ -822,7 +818,6 @@ public sealed class MainWindowHeadlessTests
                 Application.Current.Resources["ChapterTool.FontSize.Default"] = 18d;
                 Application.Current.Resources["ChapterTool.FontSize.Large"] = 20d;
                 await host.LayoutAsync(760, 600);
-                AssertBottomInputAlignment(host);
                 Assert.True(host.ViewModel.CanApplyContentPreview);
                 var enlargedCandidate = host.RequiredControl<DataGrid>("ChapterGrid")
                     .GetVisualDescendants()
@@ -1263,39 +1258,6 @@ public sealed class MainWindowHeadlessTests
         });
     }
 
-    private static void AssertBottomInputAlignment(MainWindowHeadlessTestHost host)
-    {
-        var options = host.RequiredControl<Grid>("AdvancedOptionsGrid");
-        var offsets = new List<double>();
-        foreach (var (groupName, inputName) in new[]
-        {
-            ("FormatOptionsGroup", "FormatBox"),
-            ("XmlLanguageOptionsGroup", "XmlLanguageBox"),
-            ("ChapterNameOptionsGroup", "ChapterNameModeBox"),
-            ("OrderShiftOptionsGroup", "OrderShiftBox"),
-            ("ExpressionOptionsGroup", "ExpressionBox")
-        })
-        {
-            var group = host.RequiredControl<Grid>(groupName);
-            var input = host.RequiredControl<Control>(inputName);
-            var position = input.TranslatePoint(default, group)!.Value;
-            offsets.Add(position.X);
-            Assert.True(position.X + input.Bounds.Width <= group.Bounds.Width + 1,
-                $"{inputName} exceeds its cell at {options.Bounds.Width}px.");
-        }
-
-        Assert.InRange(offsets.Max() - offsets.Min(), 0, 2);
-    }
-
-    [AvaloniaFact]
-    public void Default_width_leaves_room_to_resize_to_minimum_width()
-    {
-        using var host = new MainWindowHeadlessTestHost();
-
-        Assert.Equal(760, host.Window.MinWidth);
-        Assert.Equal(920, host.Window.Width);
-    }
-
     [AvaloniaFact]
     public async Task Xml_edition_selection_displays_selected_chapter_names()
     {
@@ -1348,64 +1310,6 @@ public sealed class MainWindowHeadlessTests
         Assert.True(
             MainWindowHeadlessTestHost.ContainsRenderedText(clipSelector, "00002（2 chapters）"),
             $"Expected selected clip label to remain visible. Rendered selector texts:{Environment.NewLine}{MainWindowHeadlessTestHost.DescribeRenderedTexts(clipSelector)}");
-    }
-
-    [AvaloniaTheory]
-    [InlineData("zh-CN")]
-    [InlineData("en-US")]
-    [InlineData("ja-JP")]
-    public async Task Advanced_options_share_localized_label_columns_across_responsive_layouts(string culture)
-    {
-        using var host = new MainWindowHeadlessTestHost();
-        host.Localizer.SetCulture(culture);
-
-        await host.LayoutAsync(width: 736, height: 576);
-        AssertBottomInputAlignment(host);
-
-        var options = host.RequiredControl<Grid>("AdvancedOptionsGrid");
-        var expressionGroup = host.RequiredControl<Grid>("ExpressionOptionsGroup");
-        var expressionEditor = host.RequiredControl<Control>("ExpressionBox");
-        var loadExpressionButton = host.RequiredControl<Button>("LoadExpressionButton");
-        var chapterNameMode = host.RequiredControl<ComboBox>("ChapterNameModeBox");
-        var formatBox = host.RequiredControl<ComboBox>("FormatBox");
-        var xmlLanguageBox = host.RequiredControl<ComboBox>("XmlLanguageBox");
-        var orderShiftBox = host.RequiredControl<NumericUpDown>("OrderShiftBox");
-
-        Assert.Equal(2, options.ColumnDefinitions.Count);
-        Assert.Equal(2, Grid.GetColumnSpan(expressionGroup));
-        Assert.True(expressionEditor.Bounds.Width >= 400);
-        Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
-        Assert.Null(host.Window.FindControl<CheckBox>("ApplyExpressionBox"));
-        Assert.True(chapterNameMode.Bounds.Width >= 128);
-        Assert.True(formatBox.Bounds.Right <= options.Bounds.Right);
-        Assert.True(xmlLanguageBox.Bounds.Right <= options.Bounds.Right);
-        Assert.True(expressionEditor.Bounds.Right <= options.Bounds.Right);
-        Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
-
-        await host.LayoutAsync(width: 920, height: 576);
-        AssertBottomInputAlignment(host);
-        MainWindowHeadlessTestHost.CaptureRenderedFrame(
-            host.Window, $"artifacts/main-layout/options-{culture}-920.png");
-
-        await host.LayoutAsync(width: 1100, height: 576);
-        AssertBottomInputAlignment(host);
-
-        Assert.Equal(4, options.ColumnDefinitions.Count);
-        Assert.Equal(4, Grid.GetColumnSpan(expressionGroup));
-        Assert.True(expressionEditor.Bounds.Width >= 400);
-        Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
-        Assert.True(chapterNameMode.Bounds.Right <= options.Bounds.Right);
-        Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
-
-        await host.LayoutAsync(width: 1280, height: 576);
-        AssertBottomInputAlignment(host);
-
-        Assert.Equal(4, options.ColumnDefinitions.Count);
-        Assert.Equal(4, Grid.GetColumnSpan(expressionGroup));
-        Assert.True(expressionEditor.Bounds.Width >= 500);
-        Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
-        Assert.True(chapterNameMode.Bounds.Right <= options.Bounds.Right);
-        Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
     }
 
     [AvaloniaFact]

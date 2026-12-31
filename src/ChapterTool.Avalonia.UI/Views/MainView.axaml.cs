@@ -283,8 +283,6 @@ public sealed partial class MainView : UserControl
 
     internal static bool IsNarrowAdvancedOptions(double width) => width <= 860;
 
-    internal static bool UseTwoColumnAdvancedOptions(double width) => width <= 1100;
-
     /// <summary>Gets whether this view currently observes the static shortcut save event.</summary>
     internal bool ShortcutSettingsSubscribed => shortcutSettingsSubscribed;
 
@@ -1251,7 +1249,7 @@ public sealed partial class MainView : UserControl
         AdvancedOptionsScroll.MaxHeight = layoutHeight > 0
             ? Math.Max(128, layoutHeight * 0.45)
             : double.PositiveInfinity;
-        var columns = layoutWidth <= 560 ? 1 : layoutWidth < 900 ? 2 : 4;
+        var columns = layoutWidth <= 560 ? 1 : layoutWidth < 1024 ? 2 : 4;
         var stackedActions = layoutWidth <= 640;
         viewModel.SetNarrowPreviewLayout(IsNarrowAdvancedOptions(layoutWidth));
 

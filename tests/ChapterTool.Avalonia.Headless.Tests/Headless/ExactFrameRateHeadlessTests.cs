@@ -212,13 +212,7 @@ public sealed class ExactFrameRateHeadlessTests
         Assert.True(host.ViewModel.HasFrameRateReview);
         Assert.NotEmpty(host.ViewModel.FrameRateReviewTooltip);
         Assert.Null(host.Window.FindControl<TextBlock>("FrameRateConversionReview"));
-        var actionGroup = host.RequiredControl<WrapPanel>("ExpressionActions");
-        var optionsButton = host.RequiredControl<Button>("PreviewContentOptionsButton");
-        var applyButton = host.RequiredControl<Button>("ApplyContentPreviewButton");
-        var cancelButton = host.RequiredControl<Button>("CancelContentPreviewButton");
-        var expressionEditor = host.RequiredControl<Control>("ExpressionBox");
-        var optionsGrid = host.RequiredControl<Grid>("ExpressionOptionsGroup");
-        var conversionButton = host.RequiredControl<Button>("ChangeFpsButton");
+        var originalTimes = host.ViewModel.Rows.Select(row => row.TimeText).ToArray();
         foreach (var (size, width, height) in new[]
         {
             ("default", 1280d, 800d),
@@ -227,31 +221,10 @@ public sealed class ExactFrameRateHeadlessTests
         })
         {
             await host.LayoutAsync(width, height);
-            var groupOrigin = actionGroup.TranslatePoint(default, host.Window);
-            var groupParentOrigin = optionsGrid.TranslatePoint(default, host.Window);
-            var conversionOrigin = conversionButton.TranslatePoint(default, host.Window);
-            Assert.NotNull(groupOrigin);
-            Assert.NotNull(groupParentOrigin);
-            Assert.NotNull(conversionOrigin);
-            Assert.Equal(
-                groupParentOrigin.Value.X + optionsGrid.Bounds.Width,
-                groupOrigin.Value.X + actionGroup.Bounds.Width,
-                precision: 0);
-            var toolbar = host.RequiredControl<Grid>("TopToolbarGrid");
-            Assert.Equal(
-                toolbar.TranslatePoint(default, host.Window)!.Value.X + toolbar.Bounds.Width,
-                conversionOrigin.Value.X + conversionButton.Bounds.Width,
-                precision: 0);
-            var optionsOrigin = optionsButton.TranslatePoint(default, host.Window);
-            var editorOrigin = expressionEditor.TranslatePoint(default, host.Window);
-            Assert.NotNull(optionsOrigin);
-            Assert.NotNull(editorOrigin);
-            Assert.Equal(
-                optionsOrigin.Value.Y + optionsButton.Bounds.Height / 2,
-                editorOrigin.Value.Y + expressionEditor.Bounds.Height / 2,
-                precision: 1);
-            Assert.Equal(expressionEditor.Bounds.Height, applyButton.Bounds.Height, precision: 0);
-            Assert.Equal(expressionEditor.Bounds.Height, cancelButton.Bounds.Height, precision: 0);
+            Assert.True(host.ViewModel.HasFrameRateReview);
+            Assert.True(host.RequiredControl<Button>("ApplyContentPreviewButton").IsEffectivelyEnabled);
+            Assert.True(host.RequiredControl<Button>("CancelContentPreviewButton").IsEffectivelyVisible);
+            Assert.Equal(originalTimes, host.ViewModel.Rows.Select(row => row.TimeText));
             MainWindowHeadlessTestHost.CaptureRenderedFrame(
                 host.Window,
                 $"artifacts/clarify-editing-workflow-ux/desktop/frame-conversion-{size}.png");

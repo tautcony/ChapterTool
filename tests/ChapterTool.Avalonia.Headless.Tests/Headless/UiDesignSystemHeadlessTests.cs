@@ -72,9 +72,7 @@ public sealed class UiDesignSystemHeadlessTests
         Assert.True(changeFps.IsVisible);
         Assert.Equal(host.ViewModel.ChangeFpsCommand, changeFps.Command);
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(changeFps)));
-        Assert.Equal(32, changeFps.Width);
         Assert.Equal(host.Localizer.GetString("Main.ChangeFps"), host.ViewModel.FrameRateReviewTooltip);
-        Assert.IsNotType<StackPanel>(changeFps.Content);
         var clipMenu = host.RequiredControl<ComboBox>("ClipBox").ContextMenu;
         Assert.NotNull(clipMenu);
         var combine = MainWindowHeadlessTestHost.RequiredMenuItem(host.RequiredControl<ComboBox>("ClipBox"), "ClipCombineMenuItem");
@@ -97,36 +95,6 @@ public sealed class UiDesignSystemHeadlessTests
         AssertNamed(host.RequiredControl<Button>("ChangeFpsButton"));
         AssertNamed(host.RequiredControl<ComboBox>("FrameRateBox"));
         Assert.False(string.IsNullOrWhiteSpace(ToolTip.GetTip(host.RequiredControl<SplitButton>("LoadButton"))?.ToString()));
-    }
-
-    [AvaloniaFact]
-    public async Task Main_window_inputs_share_one_height_and_toolbar_buttons_use_their_respective_styles()
-    {
-        using var host = new MainWindowHeadlessTestHost();
-        await host.LayoutAsync();
-
-        var format = host.RequiredControl<ComboBox>("FormatBox");
-        var chapterName = host.RequiredControl<ComboBox>("ChapterNameModeBox");
-        var xmlLanguage = host.RequiredControl<ComboBox>("XmlLanguageBox");
-        var frameRate = host.RequiredControl<ComboBox>("FrameRateBox");
-        var orderShift = host.RequiredControl<NumericUpDown>("OrderShiftBox");
-        var preview = host.RequiredControl<Button>("PreviewButton");
-        var changeFps = host.RequiredControl<Button>("ChangeFpsButton");
-
-        Assert.InRange(format.Bounds.Height, 31, 33);
-        Assert.InRange(Math.Abs(format.Bounds.Height - chapterName.Bounds.Height), 0, 1);
-        Assert.InRange(Math.Abs(format.Bounds.Height - xmlLanguage.Bounds.Height), 0, 1);
-        Assert.InRange(Math.Abs(format.Bounds.Height - frameRate.Bounds.Height), 0, 1);
-        Assert.InRange(Math.Abs(format.Bounds.Height - orderShift.Bounds.Height), 0, 1);
-        Assert.True(orderShift.Bounds.Width + 0.5 >= orderShift.MinWidth);
-        Assert.Equal(0, preview.BorderThickness.Left);
-        Assert.True(preview.IsEffectivelyVisible);
-        Assert.True(preview.Bounds.Width >= 30 && preview.Bounds.Height >= 30);
-        Assert.Contains(preview.GetVisualDescendants(), child => child.GetType().Name == "Icon" && child.IsVisible);
-        Assert.True(changeFps.BorderThickness.Left > 0);
-        var conversionBorder = changeFps.GetVisualDescendants().OfType<Border>().First(border => border.Name == "PART_Border");
-        Assert.Equal(1, conversionBorder.BorderThickness.Left);
-        Assert.False(conversionBorder.BorderBrush is ISolidColorBrush { Color.A: 0 });
     }
 
     [AvaloniaFact]

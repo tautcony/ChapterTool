@@ -220,11 +220,11 @@ test('B17 UTF-8, UTF-16LE, and UTF-16BE downloads preserve BOM and Unicode bytes
   await page.goto('./');
   await expect(page.locator('#out')).toHaveAttribute('data-app-ready', 'true');
   expect(await page.evaluate(() => window.localStorage.getItem('chaptertool.wasm.settings'))).toBe(storedChinesePreference);
-  await expect.poll(async () => (await findCanvasControl(page, 'SettingsWindow')).toolTip).toBe('Settings');
+  await expect.poll(async () => (await findCanvasControl(page, 'SettingsWindow')).toolTip).toBe('设置');
   await loadFixture(page, 'unicode-ogm.txt');
   for (const [index, prefix] of [[0, [0xef, 0xbb, 0xbf]], [1, [0xff, 0xfe]], [2, [0xfe, 0xff]]] as const) {
     await clickCanvasControl(page, 'SettingsWindow');
-    await expect.poll(async () => (await findCanvasControl(page, 'Settings.Save')).name).toBe('Save');
+    await expect.poll(async () => (await findCanvasControl(page, 'Settings.Save')).name).toBe('保存');
     await clickCanvasControl(page, 'Settings.Tab.Output');
     await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control =>
       control.id === 'Settings.OutputEncoding' && control.visible)).toBe(true);
