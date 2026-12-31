@@ -20,12 +20,25 @@ public sealed class BrowserSettingsAdapterTests
 
         var loaded = await store.LoadAsync(CancellationToken.None);
 
-        Assert.Equal("en-US", loaded.Application.Language);
+        Assert.Equal("zh-CN", loaded.Application.Language);
         Assert.Equal("Xml", loaded.Application.DefaultSaveFormat);
         Assert.Equal(ShortcutSettings.Default, loaded.Shortcuts);
         Assert.Equal(BrowserSettingsCodec.StorageKey, interop.SettingsReadKey);
         Assert.Equal(0, interop.SettingsWriteCount);
         Assert.Equal(legacySettings, interop.SettingsJson);
+    }
+
+    [Theory]
+    [InlineData("zh-Hans-CN", "zh-CN")]
+    [InlineData("ja-JP", "ja-JP")]
+    [InlineData("en-GB", "en-US")]
+    [InlineData("de-DE", "en-US")]
+    public async Task FirstRunUsesBrowserLanguageWithoutWritingSettings(string browserLanguage, string expected)
+    {
+        var interop = new FakeBrowserInterop();
+        await using var store = new BrowserSettingsStore(interop, browserLanguage);
+        Assert.Equal(expected, (await store.LoadAsync(CancellationToken.None)).Application.Language);
+        Assert.Equal(0, interop.SettingsWriteCount);
     }
 
     [Fact]

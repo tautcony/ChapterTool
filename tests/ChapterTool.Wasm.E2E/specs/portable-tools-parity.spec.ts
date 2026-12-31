@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../support/fixtures';
 import type { Page, TestInfo } from '@playwright/test';
-import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, readCanvasLayout } from '../support/layout-observer';
+import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, openOutputTab, readCanvasLayout } from '../support/layout-observer';
 
 async function controls(page: Page) {
   return (await readCanvasLayout(page)).controls.filter(control => control.visible);
@@ -39,7 +39,7 @@ async function resetSettingsClose(page: Page) {
 test('portable output settings validate drafts, cancel cleanly, and retain a failed apply', async ({ readyPage: page }) => {
   await loadFixture(page, 'minimal-ogm.txt');
   await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   const language = (await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')!;
   const encoding = (await controls(page)).find(item => item.id === 'Settings.OutputEncoding')!;
   const bom = (await controls(page)).find(item => item.id === 'Settings.EmitBom')!;
@@ -51,7 +51,7 @@ test('portable output settings validate drafts, cancel cleanly, and retain a fai
   await resetSettingsClose(page);
 
   await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   expect((await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')?.value).toBe(original.language);
   expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(original.encoding);
   expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(original.bom);
@@ -72,7 +72,7 @@ test('portable output settings validate drafts, cancel cleanly, and retain a fai
   expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(!original.bom);
   await resetSettingsClose(page);
   await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   expect((await controls(page)).find(item => item.id === 'Settings.DefaultXmlLanguage')?.value).toBe(original.language);
   expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(original.encoding);
   expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(original.bom);

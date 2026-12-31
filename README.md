@@ -80,7 +80,7 @@ dotnet run --project src/ChapterTool.CommandLine -- formats
 
 ## Browser App
 
-The Avalonia Browser app runs the shared Avalonia UI and `ChapterTool.Core` in WebAssembly. It supports byte-based imports, chapter editing, templates, multi-selection, previews, exports, drag and drop, and browser settings. The browser interface is English-only.
+The Avalonia Browser app runs the shared Avalonia UI and `ChapterTool.Core` in WebAssembly. It supports byte-based imports, chapter editing, templates, multi-selection, previews, exports, drag and drop, and browser settings. The browser interface supports English, Simplified Chinese, and Japanese.
 
 Open the deployed app at [tautcony.github.io/ChapterTool](https://tautcony.github.io/ChapterTool/).
 

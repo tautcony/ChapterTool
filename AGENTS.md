@@ -10,7 +10,7 @@
 - For an explicit WinForms-to-Avalonia migration, use `.agents/skills/README-winforms-to-avalonia.md` and the `winforms-to-avalonia` orchestrator skill.
 - Store user-facing Chinese strings as valid UTF-8.
 - Validate localization through behavior, rendered UI, or resource-level checks. Do not hard-code incidental mojibake examples.
-- Treat `src/ChapterTool.Avalonia.UI/Localization/Resources/Locales/*.axaml` as the shared Avalonia UI translation source. The browser interface remains English-only and has no generated locale copies. CLI JSON resources remain separate.
+- Treat `src/ChapterTool.Avalonia.UI/Localization/Resources/Locales/*.axaml` as the shared Avalonia UI translation source. The browser uses the same resources without generated locale copies. CLI JSON resources remain separate.
 - Define, parse, and bind command-line interface (CLI) arguments through `DotMake.CommandLine`.
 - Do not write code in `Program.cs` or CLI support files that recognizes or dispatches raw `args`.
 - Keep this file focused on durable repository guidance. Do not add one-off implementation notes, completed change records, or transient archive paths here.

@@ -11,7 +11,7 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
     public static IReadOnlyList<string> ImportedThemeColorKeys { get; } =
     [
         "Color.Window", "Color.WindowBorder", "Color.ToolBar", "Color.Popup",
-        "Color.PopupBorder", "Color.Contents", "Color.Border1", "Color.Border2",
+        "Color.PopupBorder", "Color.Contents", "Color.TableHeader", "Color.Border1", "Color.Border2",
         "Color.Hairline", "Color.FlatButton.Background", "Color.PillBackground",
         "Color.Accent", "Color.AccentHover", "Color.AccentPressed", "Color.AccentForeground",
         "Color.FG1", "Color.FG2", "Color.Hover", "Color.Active", "Color.Selection", "Color.Success"
@@ -73,6 +73,7 @@ public sealed class AvaloniaThemeApplicationService : IThemeApplicationService
             ["Color.Popup"] = auxiliary.Popup,
             ["Color.PopupBorder"] = auxiliary.SubtleBorder,
             ["Color.Contents"] = auxiliary.Content,
+            ["Color.TableHeader"] = auxiliary.Toolbar,
             ["Color.Border1"] = auxiliary.SubtleBorder,
             ["Color.Border2"] = auxiliary.SubtleBorder,
             ["Color.Hairline"] = dark ? "#18FFFFFF" : "#14000000",

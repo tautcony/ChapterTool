@@ -207,7 +207,7 @@ WASM integration rules:
 - `src/ChapterTool.Wasm` is the Avalonia Browser WebAssembly host. `Program.cs` starts `App.axaml` through `Avalonia.Browser`.
 - `src/ChapterTool.Avalonia.UI/Views/MainView.axaml` and its ViewModels own browser and desktop workflows. `ChapterTool.Wasm/App.axaml.cs` supplies browser-specific composition and ports.
 - `BrowserFilePickerService`, `BrowserChapterSourceLoader`, `BrowserSettingsStore`, `BrowserFontLoadCoordinator`, and the browser JavaScript modules implement browser boundaries. Their shared contracts live in `ChapterTool.Contracts` and `ChapterTool.Avalonia.UI`.
-- The browser interface is English-only. It uses shared Avalonia views and resources; it has no browser locale copies or locale generator.
+- The browser uses shared Avalonia views and translations. It has no browser locale copies or locale generator.
 - `BrowserSettingsCodec` keeps the version-one persisted settings schema compatible. `BrowserSettingsStore` reads and writes the existing browser storage key.
 - `tests/ChapterTool.Wasm.Tests` covers browser adapters and startup. `tests/ChapterTool.Wasm.E2E` covers the rendered browser workflows and browser APIs.
 - GitHub Pages deploys the app through `.github/workflows/github-pages.yml` (`https://tautcony.github.io/ChapterTool/`).

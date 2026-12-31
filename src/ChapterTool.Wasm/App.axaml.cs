@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -80,17 +81,20 @@ internal sealed class BrowserAppComposition : IDisposable
     private bool browserReady;
     private bool disposed;
 
+    private ResourceDictionary? languageResources;
+
     public BrowserAppComposition()
     {
-        settingsStore = new BrowserSettingsStore(browserInterop);
+        settingsStore = new BrowserSettingsStore(browserInterop, BrowserInterop.GetBrowserLanguage());
         loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(logs));
         startupSettingsLoader = new BrowserStartupSettingsLoader(
             settingsStore,
             exception => loggerFactory.CreateLogger<BrowserAppComposition>().LogWarning(
                 exception,
-                "Saved browser settings could not be read; the editable browser defaults remain active."));
+                "Saved browser settings could not be read; the editable browser defaults remain active."),
+            settingsStore.DefaultLanguage);
         pageCloseWarning = new BrowserPageCloseWarning(browserInterop);
-        _ = new AvaloniaLocalizationResourceAdapter(localizer);
+        localizer.CultureChanged += OnCultureChanged;
         fontApplication = new AvaloniaFontApplicationService(
             fontFamilyCatalog,
             BrowserFontCollection.LatinUiFamily,
@@ -129,7 +133,12 @@ internal sealed class BrowserAppComposition : IDisposable
         startupView?.SetLoading();
         await browserInterop.SetBrowserReadyAsync(false, CancellationToken.None);
         startupSettings ??= await startupSettingsLoader.LoadAsync();
-        localizer.SetCulture("en-US");
+        localizer.SetCulture(startupSettings.Application.Language);
+        if (languageResources is null)
+        {
+            ApplyLanguage();
+        }
+
         themeApplication.Apply(startupSettings.Theme);
 
         fontLoadCoordinator ??= new BrowserFontLoadCoordinator(
@@ -177,6 +186,35 @@ internal sealed class BrowserAppComposition : IDisposable
         await Dispatcher.UIThread.InvokeAsync(activeMainView.UpdateLayout, DispatcherPriority.Render);
         await browserInterop.SetBrowserReadyAsync(true, CancellationToken.None);
         browserReady = true;
+    }
+
+    private void OnCultureChanged(object? sender, EventArgs args) => ApplyLanguage();
+
+    private void ApplyLanguage()
+    {
+        var culture = localizer.CurrentCultureName;
+        BrowserInterop.SetDocumentLanguage(culture);
+
+        // Publish one dictionary to avoid invalidating the entire browser view for each string.
+        var resources = new ResourceDictionary();
+        foreach (var (key, value) in AppLocalizationResources.Fallback)
+        {
+            resources[key] = value;
+        }
+
+        foreach (var (key, value) in AppLocalizationResources.All[culture])
+        {
+            resources[key] = value;
+        }
+
+        var dictionaries = Application.Current!.Resources.MergedDictionaries;
+        dictionaries.Add(resources);
+        if (languageResources is not null)
+        {
+            dictionaries.Remove(languageResources);
+        }
+
+        languageResources = resources;
     }
 
     private void CreateMainView(ISingleViewApplicationLifetime lifetime)
@@ -360,6 +398,7 @@ internal sealed class BrowserAppComposition : IDisposable
         }
 
         disposed = true;
+        localizer.CultureChanged -= OnCultureChanged;
         BrowserFileDropBridge.SetReceiver(null);
         if (viewModel is not null)
         {

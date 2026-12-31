@@ -100,7 +100,7 @@ public sealed class UiDesignSystemHeadlessTests
     }
 
     [AvaloniaFact]
-    public async Task Main_window_inputs_share_one_height_and_icon_buttons_have_visible_chrome()
+    public async Task Main_window_inputs_share_one_height_and_toolbar_buttons_use_their_respective_styles()
     {
         using var host = new MainWindowHeadlessTestHost();
         await host.LayoutAsync();
@@ -119,32 +119,30 @@ public sealed class UiDesignSystemHeadlessTests
         Assert.InRange(Math.Abs(format.Bounds.Height - frameRate.Bounds.Height), 0, 1);
         Assert.InRange(Math.Abs(format.Bounds.Height - orderShift.Bounds.Height), 0, 1);
         Assert.True(orderShift.Bounds.Width + 0.5 >= orderShift.MinWidth);
-        Assert.True(preview.BorderThickness.Left > 0);
+        Assert.Equal(0, preview.BorderThickness.Left);
+        Assert.True(preview.IsEffectivelyVisible);
+        Assert.True(preview.Bounds.Width >= 30 && preview.Bounds.Height >= 30);
+        Assert.Contains(preview.GetVisualDescendants(), child => child.GetType().Name == "Icon" && child.IsVisible);
         Assert.True(changeFps.BorderThickness.Left > 0);
-        Assert.NotNull(preview.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "PART_Border"));
-        Assert.NotNull(changeFps.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "PART_Border"));
-        Assert.False(preview.Background is ISolidColorBrush { Color.A: 0 });
-
-        preview.Background = new SolidColorBrush(Color.Parse("#D6E9F8"));
-        await host.LayoutAsync();
-        var previewBorder = preview.GetVisualDescendants().OfType<Border>().First(border => border.Name == "PART_Border");
-        Assert.Equal(1, previewBorder.BorderThickness.Left);
-        Assert.False(previewBorder.BorderBrush is ISolidColorBrush { Color.A: 0 });
+        var conversionBorder = changeFps.GetVisualDescendants().OfType<Border>().First(border => border.Name == "PART_Border");
+        Assert.Equal(1, conversionBorder.BorderThickness.Left);
+        Assert.False(conversionBorder.BorderBrush is ISolidColorBrush { Color.A: 0 });
     }
 
     [AvaloniaFact]
-    public async Task Chapter_grid_header_lines_use_shared_border_brush()
+    public async Task Chapter_grid_header_lines_use_theme_hairline_and_border_brushes()
     {
         using var host = new MainWindowHeadlessTestHost();
         await host.LayoutAsync();
 
         var grid = host.RequiredControl<DataGrid>("ChapterGrid");
-        var expected = ResourceBrushColor("Brush.Border1");
+        var expected = ResourceBrushColor("Brush.Border2");
         var headers = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().ToArray();
         Assert.NotEmpty(headers);
         Assert.All(headers, header =>
         {
-            Assert.Equal(expected, BrushColor(header.SeparatorBrush));
+            Assert.Equal(ResourceBrushColor("Brush.Hairline"), BrushColor(header.SeparatorBrush));
+            Assert.Equal(expected, BrushColor(header.BorderBrush));
             Assert.Equal(HorizontalAlignment.Center, header.HorizontalContentAlignment);
         });
 
@@ -153,7 +151,7 @@ public sealed class UiDesignSystemHeadlessTests
             .Where(rectangle => rectangle.Name == "VerticalSeparator")
             .ToArray();
         Assert.NotEmpty(verticalSeparators);
-        Assert.All(verticalSeparators, separator => Assert.Equal(expected, BrushColor(separator.Fill)));
+        Assert.All(verticalSeparators, separator => Assert.Equal(ResourceBrushColor("Brush.Hairline"), BrushColor(separator.Fill)));
 
         var headerSeparator = grid.GetVisualDescendants()
             .OfType<Rectangle>()

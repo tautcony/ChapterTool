@@ -186,7 +186,7 @@ They do not describe product priority.
 | Process execution | Provides no process boundary | Runs external import tools through Infrastructure | Runs external import tools through Infrastructure | Cannot start local processes | `src/ChapterTool.Infrastructure/Processes/ProcessRunner.cs` `[Desktop and CLI]` |
 | Theme presets | Provides no UI resource layer | Uses terminal text only | Uses Avalonia theme resources | Uses CSS theme resources | `ThemePresetCatalog`, Avalonia theme service, and WASM styles `[Host variant]` |
 | System fonts | Provides no font enumeration | Uses terminal output only | Enumerates and applies system fonts | Uses CSS font stacks | `AvaloniaFontFamilyCatalog` and WASM CSS `[Desktop only]` |
-| Language selection | Provides no UI localization | Uses CLI-owned `.json` resources | Uses shared `.axaml` resources | Browser interface is English-only | `CliLocalizationManager` and `AvaloniaLocalizationResourceAdapter` `[Host variant]` |
+| Language selection | Provides no UI localization | Uses CLI-owned `.json` resources | Uses shared `.axaml` resources | Uses shared `.axaml` resources | `CliLocalizationManager` and `AvaloniaLocalizationResourceAdapter` `[Host variant]` |
 | Shell operations | Provides no shell boundary | Does not open paths | Opens paths through `IShellService` | Uses browser links or browser APIs | `src/ChapterTool.Infrastructure/Platform/ShellService.cs` `[Desktop only]` |
 | Clipboard | Provides no clipboard boundary | Uses standard streams | Uses the desktop clipboard adapter | Uses browser clipboard APIs | `IClipboardService` and browser JavaScript `[Host variant]` |
 | Application telemetry | Provides no telemetry startup | Does not initialize Sentry | Initializes Sentry for GUI startup when configured | Does not use the desktop Sentry startup | `src/ChapterTool.Avalonia/Program.cs` `[Desktop only]` |
@@ -270,14 +270,14 @@ The Avalonia executable starts the GUI without parsing process arguments.
 
 ### 4.5 Avalonia Browser WebAssembly
 
-The browser host composes the shared Avalonia UI and supplies browser-specific ports. The browser interface is English-only. Startup applies English resources after it loads settings. It creates the main view after that. This keeps older saved language values from changing the browser interface. Shared Avalonia resources continue to serve desktop localization.
+The browser host composes the shared Avalonia UI and supplies browser-specific ports. Startup applies the saved language before it creates the main view. Without a saved language, the host uses the browser language. It falls back to English for unsupported languages.
 
 Start with these paths for browser behavior:
 
 - Application startup and shared view: `src/ChapterTool.Wasm/Program.cs`, `src/ChapterTool.Wasm/App.axaml.cs`, and `src/ChapterTool.Avalonia.UI/Views/MainView.axaml`
 - Shared state and commands: `src/ChapterTool.Avalonia.UI/ViewModels/MainWindowViewModel.cs` and `src/ChapterTool.Avalonia.UI/Workflows/`
 - Browser source selection and loading: `src/ChapterTool.Wasm/Services/BrowserFilePickerService.cs` and `BrowserChapterSourceLoader.cs`
-- Browser settings: `src/ChapterTool.Wasm/Services/BrowserSettingsStore.cs` normalizes every runtime read to English. It does not rewrite the stored version-one language value. `src/ChapterTool.Avalonia.UI/PlatformPorts/BrowserSettingsCodec.cs` preserves the stored schema.
+- `src/ChapterTool.Wasm/Services/BrowserSettingsStore.cs` reads the saved language without rewriting storage. `src/ChapterTool.Avalonia.UI/PlatformPorts/BrowserSettingsCodec.cs` preserves the stored schema.
 - Browser font delivery: `src/ChapterTool.Wasm/Services/BrowserFontLoadCoordinator.cs`, `BrowserFontCollection.cs`, and `wwwroot/js/browser-font-cache.mjs`
 - Browser downloads: `src/ChapterTool.Wasm/Services/BrowserChapterSaveService.cs`, `BrowserChapterDownloadAdapter.cs`, and `JavaScriptBrowserDownloadPort.cs`
 - Browser JavaScript boundaries: `src/ChapterTool.Wasm/wwwroot/js/`

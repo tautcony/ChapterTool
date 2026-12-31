@@ -12,18 +12,20 @@ public sealed class BrowserSettingsStore : ISettingsStore<ChapterToolSettings>, 
     private readonly SemaphoreSlim updateGate = new(1, 1);
     private readonly IBrowserInterop interop;
 
-    public BrowserSettingsStore(IBrowserInterop? interop = null) => this.interop = interop ?? new BrowserInterop();
+    public BrowserSettingsStore(IBrowserInterop? interop = null, string? browserLanguage = null)
+    {
+        this.interop = interop ?? new BrowserInterop();
+        DefaultLanguage = UiLanguageCode.Normalize(browserLanguage?.Split('-')[0]);
+    }
+
+    public string DefaultLanguage { get; }
 
     public async ValueTask<ChapterToolSettings> LoadAsync(CancellationToken cancellationToken)
     {
         await updateGate.WaitAsync(cancellationToken);
         try
         {
-            var normalized = ChapterToolSettings.Normalize(await LoadCoreAsync(cancellationToken));
-            return normalized with
-            {
-                Application = normalized.Application with { Language = UiLanguageCode.English }
-            };
+            return await LoadCoreAsync(cancellationToken);
         }
         finally
         {
@@ -80,17 +82,16 @@ public sealed class BrowserSettingsStore : ISettingsStore<ChapterToolSettings>, 
             throw new IOException("The browser could not read saved settings.", exception);
         }
 
-        if (json is null)
-        {
-            return ChapterToolSettings.Default;
-        }
-
-        if (!BrowserSettingsCodec.TryDeserialize(json, out var settings))
+        var settings = ChapterToolSettings.Default;
+        if (json is not null && !BrowserSettingsCodec.TryDeserialize(json, out settings))
         {
             throw new InvalidDataException("The browser settings document is invalid or uses an unsupported schema.");
         }
 
-        return settings;
+        var language = UiLanguageCode.TryNormalize(settings.Application.Language, out var saved)
+            ? saved
+            : DefaultLanguage;
+        return settings with { Application = settings.Application with { Language = language } };
     }
 
     private async ValueTask WriteCoreAsync(ChapterToolSettings settings, CancellationToken cancellationToken)

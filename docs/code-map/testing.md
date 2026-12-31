@@ -29,7 +29,7 @@ Use ASD-STE100 principles in this document. Keep each sentence short and direct.
 - Avalonia Headless UI shell/interaction (separate process):
   - `tests/ChapterTool.Avalonia.Headless.Tests`
 
-`BrowserSettingsAdapterTests` verifies that a version-one Chinese language value reads as English in the browser runtime without rewriting storage. `BrowserStartupLocalizationHeadlessTests` opens Settings after browser startup and verifies that its shared resources stay in English. `BrowserStartupSettingsLoaderTests` verifies that startup keeps other version-one settings without writing them.
+`BrowserSettingsAdapterTests` checks browser language defaults and saved language values. `BrowserStartupSettingsLoaderTests` checks startup reads and storage failures. `settings-localization.spec.ts` checks live language changes, discarded edits, and saved preferences after reload.
 
 DVD presentation coverage uses `tests/ChapterTool.Avalonia.Headless.Tests/Headless/DvdPresentationHeadlessTests.cs`. It verifies title selection, localized labels, diagnostic counts, and single-chapter text in three languages. It verifies the workflow at default, wide, and narrow window sizes. It writes review images under `artifacts/dvd-presentation/`. The images support visual review and do not replace workflow assertions.
 

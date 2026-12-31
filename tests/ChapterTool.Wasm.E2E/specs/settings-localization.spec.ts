@@ -5,6 +5,7 @@ import {
   chooseCanvasControlOption,
   clickCanvasControl,
   findCanvasControl,
+  openOutputTab,
   readCanvasLayout,
 } from '../support/layout-observer';
 
@@ -12,16 +13,16 @@ async function visibleNames(page: import('@playwright/test').Page) {
   return (await readCanvasLayout(page)).controls.filter(control => control.visible).map(control => control.name).filter((name): name is string => name !== null);
 }
 
-async function openSettings(page: import('@playwright/test').Page) {
+async function openSettings(page: import('@playwright/test').Page, loaded = /settings loaded/i) {
   await clickCanvasControl(page, 'SettingsWindow');
-  await expect.poll(() => findCanvasControl(page, 'Settings.Status').then(control => control.name)).toMatch(/settings loaded/i);
+  await expect.poll(() => findCanvasControl(page, 'Settings.Status').then(control => control.name)).toMatch(loaded);
   await expect.poll(async () => {
     const controls = (await readCanvasLayout(page)).controls.filter(control => control.visible);
     return {
       hasGeneralTab: controls.some(control => control.id === 'Settings.Tab.General'),
-      hasOutputSettings: controls.some(control => control.id === 'Settings.DefaultSaveFormat'),
+      hasLanguage: controls.some(control => control.id === 'Settings.Language'),
     };
-  }).toEqual({ hasGeneralTab: false, hasOutputSettings: true });
+  }).toEqual({ hasGeneralTab: true, hasLanguage: true });
 }
 
 async function saveOutput(page: import('@playwright/test').Page, testInfo: import('@playwright/test').TestInfo) {
@@ -40,10 +41,10 @@ async function loadFile(page: import('@playwright/test').Page, path: string) {
   await (await chooser).setFiles(path);
 }
 
-test('B08 browser settings stay English and saved preferences persist while canceled drafts are discarded', async ({ readyPage: page }) => {
+test('B08 browser settings show the language selector and saved preferences persist while canceled drafts are discarded', async ({ readyPage: page }) => {
   expect(await findCanvasControl(page, 'LoadButton').then(control => control.name)).toBe('Load');
   await openSettings(page);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   await clickCanvasControl(page, 'Settings.EmitBom');
   await clickCanvasControl(page, 'Settings.Save');
   await expect.poll(() => findCanvasControl(page, 'SaveButton').then(control => control.name)).toBe('Save');
@@ -52,14 +53,14 @@ test('B08 browser settings stay English and saved preferences persist while canc
   await expect.poll(() => findCanvasControl(page, 'LoadButton').then(control => control.name)).toBe('Load');
 
   await openSettings(page);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   expect((await findCanvasControl(page, 'Settings.EmitBom')).checked).toBe(true);
   await clickCanvasControl(page, 'Settings.EmitBom');
   await clickCanvasControl(page, 'SecondarySurface.Close');
   await expect.poll(async () => (await readCanvasLayout(page)).controls.some(control => control.id === 'Settings.CloseConfirmation.Discard' && control.visible)).toBe(true);
   await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
   await openSettings(page);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   expect((await findCanvasControl(page, 'Settings.EmitBom')).checked).toBe(true);
   await clickCanvasControl(page, 'SecondarySurface.Close');
 });
@@ -107,7 +108,7 @@ test('repeating frame preference stays in the settings draft until a successful 
   await clickCanvasControl(page, 'SecondarySurface.Close');
 });
 
-test('B09 keeps browser UI English and preserves supported schema v1 settings and Unicode chapter text', async ({ readyPage: page }, testInfo) => {
+test('B09 restores the saved language and preserves supported schema v1 settings and Unicode chapter text', async ({ readyPage: page }, testInfo) => {
   await page.evaluate(() => {
     localStorage.setItem('chaptertool.wasm.settings', JSON.stringify({
       schemaVersion: 1,
@@ -130,9 +131,10 @@ test('B09 keeps browser UI English and preserves supported schema v1 settings an
   });
   await page.reload();
   await expect(page.locator('#out')).toHaveAttribute('data-app-ready', 'true');
-  await expect.poll(() => findCanvasControl(page, 'LoadButton').then(control => control.name)).toBe('Load');
-  await openSettings(page);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await expect.poll(() => findCanvasControl(page, 'LoadButton').then(control => control.name)).toBe('加载');
+  await openSettings(page, /设置已载入/);
+  expect((await findCanvasControl(page, 'Settings.Language')).value).toBe('简体中文');
+  await openOutputTab(page);
   await expect.poll(() => findCanvasControl(page, 'Settings.OutputEncoding').then(control => control.value)).toContain('UTF-16 LE');
   expect((await findCanvasControl(page, 'Settings.EmitBom')).checked).toBe(true);
   await clickCanvasControl(page, 'Settings.Save');
@@ -142,6 +144,7 @@ test('B09 keeps browser UI English and preserves supported schema v1 settings an
   };
   expect(savedSettings.schemaVersion).toBe(1);
   expect(savedSettings.application).toMatchObject({
+    language: 'zh-CN',
     outputTextEncoding: 'utf16le',
     emitBom: true,
     frameDisplayMode: 'full-precision',
@@ -181,4 +184,45 @@ test('B05 exports representative formats through the visible controls', async ({
       expect(output.content.toString('utf8')).toContain(marker);
     });
   }
+});
+
+test.describe('browser language', () => {
+  test.use({ locale: 'ja-JP' });
+
+  test('follows the browser until saved and previews changes on an open document', async ({ readyPage: page }) => {
+    await loadFile(page, fileURLToPath(new URL('../fixtures/minimal-ogm.txt', import.meta.url)));
+    const names = expect.arrayContaining(['Opening', '第二章']);
+    await expect.poll(() => visibleNames(page)).toEqual(names);
+    await openSettings(page, /設定を読み込みました/);
+
+    async function checkLanguage(code: string, label: string, general: string, load: string) {
+      await expect(page.locator('html')).toHaveAttribute('lang', code);
+      await expect.poll(async () => {
+        const { controls } = await readCanvasLayout(page);
+        const get = (id: string) => controls.find(control => control.visible && control.id === id);
+        return [get('Settings.Language')?.value, get('Settings.Tab.General')?.name, get('LoadButton')?.name];
+      }).toEqual([label, general, load]);
+      await expect.poll(() => visibleNames(page)).toEqual(names);
+    }
+
+    await checkLanguage('ja-JP', '日本語', '一般', '読み込み');
+    await chooseCanvasControlOption(page, 'Settings.Language', 1);
+    await checkLanguage('en-US', 'English', 'General', 'Load');
+    await chooseCanvasControlOption(page, 'Settings.Language', 2);
+    await checkLanguage('ja-JP', '日本語', '一般', '読み込み');
+    await chooseCanvasControlOption(page, 'Settings.Language', 0);
+    await checkLanguage('zh-CN', '简体中文', '常规', '加载');
+    await clickCanvasControl(page, 'Settings.Save');
+    await clickCanvasControl(page, 'SecondarySurface.Close');
+    await openSettings(page, /设置已载入/);
+    await chooseCanvasControlOption(page, 'Settings.Language', 1);
+    await checkLanguage('en-US', 'English', 'General', 'Load');
+    await clickCanvasControl(page, 'SecondarySurface.Close');
+    await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await page.reload();
+    await expect(page.locator('#out')).toHaveAttribute('data-app-ready', 'true');
+    await openSettings(page, /设置已载入/);
+    expect((await findCanvasControl(page, 'Settings.Language')).value).toBe('简体中文');
+  });
 });

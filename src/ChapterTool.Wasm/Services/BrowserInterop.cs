@@ -19,6 +19,12 @@ internal sealed partial class BrowserInterop : IBrowserInterop
         }
     }
 
+    [JSImport("getBrowserLanguage", ModuleName)]
+    internal static partial string GetBrowserLanguage();
+
+    [JSImport("setDocumentLanguage", ModuleName)]
+    internal static partial void SetDocumentLanguage(string language);
+
     public Task<string?> PickFileAsync(string accept, CancellationToken cancellationToken) =>
         InvokeAsync(async () =>
         {

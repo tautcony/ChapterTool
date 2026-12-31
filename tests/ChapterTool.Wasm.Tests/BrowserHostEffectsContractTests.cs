@@ -37,6 +37,8 @@ public sealed class BrowserHostEffectsContractTests
         Assert.False(capabilities.CanConfigureExternalTools);
         Assert.False(capabilities.CanRunExternalProcesses);
         Assert.False(capabilities.CanOpenLocalPaths);
+        Assert.True(settings.IsGeneralTabVisible);
+        Assert.True(settings.IsUiLanguageVisible);
         Assert.False(settings.IsSaveDirectoryVisible);
         Assert.False(settings.IsExternalToolsVisible);
         Assert.False(settings.IsSettingsFolderVisible);

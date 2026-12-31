@@ -23,6 +23,14 @@ export async function releaseAllFiles() {
   browserFiles.releaseAllFiles();
 }
 
+export function getBrowserLanguage() {
+  return navigator.language;
+}
+
+export function setDocumentLanguage(language) {
+  document.documentElement.lang = language;
+}
+
 export async function readSettings(key) {
   return browserSettings.readSettings(key);
 }

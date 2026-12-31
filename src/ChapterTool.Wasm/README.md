@@ -2,7 +2,7 @@
 
 ChapterTool Browser runs the shared Avalonia UI in WebAssembly. The Avalonia desktop and browser hosts use the same views, ViewModels, workflows, and localization resources.
 
-The browser interface is English-only. Browser storage, source files, fonts, and downloads use browser APIs. The host does not use local file paths, local processes, desktop system-font enumeration, or desktop telemetry.
+The browser interface supports English, Simplified Chinese, and Japanese. Browser storage, source files, fonts, and downloads use browser APIs. The host does not use local file paths, local processes, desktop system-font enumeration, or desktop telemetry.
 
 ## Build and run
 
@@ -36,7 +36,7 @@ Browser adapter and JavaScript contract tests are in `tests/ChapterTool.Wasm.Tes
 
 The browser host provides file selection and bounded byte reads, browser settings storage, font loading and cache, page-close warnings, JavaScript download handoff, and browser startup. Shared editing, tools, settings views, localization, and history remain in `ChapterTool.Avalonia.UI`.
 
-The interface uses English text. It accepts and exports Unicode content. Browser UI locale selection is not available.
+Open Settings → General to change the interface language. Changes take effect immediately. Save the settings to keep the language after reload. The first visit uses the browser language and falls back to English. The interface accepts and exports Unicode content.
 
 ## GitHub Pages
 

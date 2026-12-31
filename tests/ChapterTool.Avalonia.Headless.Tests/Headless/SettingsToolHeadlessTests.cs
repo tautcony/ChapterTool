@@ -436,9 +436,9 @@ public sealed class SettingsToolHeadlessTests
             Assert.Contains("Ayu Dark", AutomationProperties.GetName(preview), StringComparison.Ordinal);
             Assert.All(headers, header =>
             {
-                Assert.Equal(Color.Parse(darkTokens["Color.Contents"]), BrushColor(header.Background));
-                Assert.Equal(Color.Parse(darkTokens["Color.FG1"]), BrushColor(header.Foreground));
-                Assert.Equal(Color.Parse(darkTokens["Color.Border1"]), BrushColor(header.BorderBrush));
+                Assert.Equal(Color.Parse(darkTokens["Color.TableHeader"]), BrushColor(header.Background));
+                Assert.Equal(Color.Parse(darkTokens["Color.FG2"]), BrushColor(header.Foreground));
+                Assert.Equal(Color.Parse(darkTokens["Color.Border2"]), BrushColor(header.BorderBrush));
             });
             Assert.Equal(Color.Parse(darkTokens["Color.Hover"]), ColorResource("Color.Hover"));
             Assert.Equal(Color.Parse(darkTokens["Color.Active"]), ColorResource("Color.Active"));
@@ -449,7 +449,7 @@ public sealed class SettingsToolHeadlessTests
             await MainWindowHeadlessTestHost.ExecuteLayoutAsync(host.Window);
             var lightTokens = AvaloniaThemeApplicationService.ComputeImportedThemeColors(ThemePresetCatalog.Resolve("solarized-light"));
             Assert.Equal(ThemeVariant.Light, Application.Current.RequestedThemeVariant);
-            Assert.All(headers, header => Assert.Equal(Color.Parse(lightTokens["Color.Contents"]), BrushColor(header.Background)));
+            Assert.All(headers, header => Assert.Equal(Color.Parse(lightTokens["Color.TableHeader"]), BrushColor(header.Background)));
         }
         finally
         {

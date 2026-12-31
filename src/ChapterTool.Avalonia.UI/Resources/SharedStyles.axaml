@@ -5,7 +5,7 @@
   <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
   <StyleInclude Source="avares://ChapterTool.Avalonia.UI/Resources/Styles.axaml" />
   <Styles.Resources>
-    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="{DynamicResource Color.Border1}" />
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="{DynamicResource Color.Border2}" />
   </Styles.Resources>
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Brush.Window}" />
@@ -50,7 +50,7 @@
     <Setter Property="Foreground" Value="{DynamicResource Brush.FG2}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border2}" />
-    <Setter Property="SeparatorBrush" Value="Transparent" />
+    <Setter Property="SeparatorBrush" Value="{DynamicResource Brush.Hairline}" />
   </Style>
   <Style Selector="DataGridColumnHeader:pointerover">
     <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />

@@ -32,7 +32,7 @@ public sealed class BrowserStartupSettingsLoaderTests
         Assert.Same(first, second);
         Assert.Equal(1, interop.Calls.Count(call => call == "readSettings"));
         Assert.Equal(0, interop.SettingsWriteCount);
-        Assert.Equal("en-US", first.Application.Language);
+        Assert.Equal("ja-JP", first.Application.Language);
         Assert.Equal("Xml", first.Application.DefaultSaveFormat);
         Assert.Equal("full-precision", first.Application.FrameDisplayMode);
         Assert.Equal("ayu-dark", first.Theme.PresetId);
@@ -43,14 +43,14 @@ public sealed class BrowserStartupSettingsLoaderTests
     public async Task Denied_initial_read_keeps_browser_defaults_available_without_a_write()
     {
         var interop = new FakeBrowserInterop { FailSettingsRead = true };
-        await using var store = new BrowserSettingsStore(interop);
+        await using var store = new BrowserSettingsStore(interop, "ja");
         var errors = new List<Exception>();
-        var loader = new BrowserStartupSettingsLoader(store, errors.Add);
+        var loader = new BrowserStartupSettingsLoader(store, errors.Add, store.DefaultLanguage);
 
         var settings = await loader.LoadAsync();
 
         Assert.Single(errors);
-        Assert.Equal("en-US", settings.Application.Language);
+        Assert.Equal("ja-JP", settings.Application.Language);
         Assert.Equal(ChapterTool.Contracts.Configuration.ThemeSettings.Default, settings.Theme);
         Assert.Equal(ChapterTool.Contracts.Configuration.FontSettings.Default, settings.Font);
         Assert.Equal(1, interop.Calls.Count(call => call == "readSettings"));

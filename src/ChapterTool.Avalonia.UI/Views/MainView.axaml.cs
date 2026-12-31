@@ -1301,7 +1301,7 @@ public sealed partial class MainView : UserControl
             return;
         }
 
-        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*,1.15*,*");
+        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*,1.25*,*");
         AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
 
         SetGridPosition(FormatOptionsGroup, 0, 0);

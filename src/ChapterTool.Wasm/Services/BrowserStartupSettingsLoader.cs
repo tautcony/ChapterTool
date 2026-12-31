@@ -1,13 +1,15 @@
 using System.Runtime.Versioning;
 using ChapterTool.Contracts.Configuration;
 using ChapterTool.Contracts.PlatformPorts;
+using ChapterTool.Core.Localization;
 
 namespace ChapterTool.Wasm.Services;
 
 [SupportedOSPlatform("browser")]
 public sealed class BrowserStartupSettingsLoader(
     ISettingsStore<ChapterToolSettings> settingsStore,
-    Action<Exception>? reportReadFailure = null)
+    Action<Exception>? reportReadFailure = null,
+    string defaultLanguage = UiLanguageCode.English)
 {
     private readonly object gate = new();
     private Task<ChapterToolSettings>? initialRead;
@@ -33,13 +35,13 @@ public sealed class BrowserStartupSettingsLoader(
         catch (Exception exception) when (exception is IOException or InvalidDataException)
         {
             reportReadFailure?.Invoke(exception);
-            settings = ChapterToolSettings.Default;
+            settings = ChapterToolSettings.Default with { Application = new AppSettings(Language: defaultLanguage) };
         }
 
         var normalized = ChapterToolSettings.Normalize(settings);
         return normalized with
         {
-            Application = normalized.Application with { Language = "en-US" },
+            Application = normalized.Application with { Language = UiLanguageCode.Normalize(normalized.Application.Language) },
             Shortcuts = WasmShortcuts.Normalize(normalized.Shortcuts)
         };
     }

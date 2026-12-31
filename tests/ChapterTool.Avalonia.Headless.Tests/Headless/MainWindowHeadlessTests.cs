@@ -50,6 +50,15 @@ public sealed class MainWindowHeadlessTests
             Assert.False(row.HasPreviewFramesChange);
         });
         var originalBounds = new Dictionary<(double Width, double Height), (double GridHeight, double WorkspaceHeight)>();
+        host.Localizer.SetCulture("zh-CN");
+        var chineseBounds = new Dictionary<(double Width, double Height), (double GridHeight, double WorkspaceHeight)>();
+        foreach (var size in viewportSizes)
+        {
+            await host.LayoutAsync(size.Width, size.Height);
+            chineseBounds[size] = (grid.Bounds.Height, workspace.Bounds.Height);
+        }
+
+        host.Localizer.SetCulture("en-US");
         foreach (var size in viewportSizes)
         {
             await host.LayoutAsync(size.Width, size.Height);
@@ -133,7 +142,7 @@ public sealed class MainWindowHeadlessTests
         {
             await host.LayoutAsync(width, height);
             Assert.Single(host.RequiredControl<Grid>("ChapterWorkspaceGrid").RowDefinitions);
-            var baseline = originalBounds[(width, height)];
+            var baseline = chineseBounds[(width, height)];
             Assert.InRange(Math.Abs(grid.Bounds.Height - baseline.GridHeight), 0, 1);
             Assert.InRange(Math.Abs(workspace.Bounds.Height - baseline.WorkspaceHeight), 0, 1);
             Assert.Equal(selectedRows, host.ViewModel.SelectedRowCount);
@@ -157,7 +166,7 @@ public sealed class MainWindowHeadlessTests
         foreach (var (width, height) in viewportSizes)
         {
             await host.LayoutAsync(width, height);
-            var baseline = originalBounds[(width, height)];
+            var baseline = chineseBounds[(width, height)];
             Assert.InRange(Math.Abs(grid.Bounds.Height - baseline.GridHeight), 0, 1);
             Assert.InRange(Math.Abs(workspace.Bounds.Height - baseline.WorkspaceHeight), 0, 1);
         }
@@ -170,7 +179,7 @@ public sealed class MainWindowHeadlessTests
         foreach (var (width, height) in viewportSizes)
         {
             await host.LayoutAsync(width, height);
-            var baseline = originalBounds[(width, height)];
+            var baseline = chineseBounds[(width, height)];
             Assert.InRange(Math.Abs(grid.Bounds.Height - baseline.GridHeight), 0, 1);
             Assert.InRange(Math.Abs(workspace.Bounds.Height - baseline.WorkspaceHeight), 0, 1);
         }
@@ -1257,42 +1266,25 @@ public sealed class MainWindowHeadlessTests
     private static void AssertBottomInputAlignment(MainWindowHeadlessTestHost host)
     {
         var options = host.RequiredControl<Grid>("AdvancedOptionsGrid");
-        var expressionGroup = host.RequiredControl<Grid>("ExpressionOptionsGroup");
-        if (Grid.GetColumn(expressionGroup) == 1)
+        var offsets = new List<double>();
+        foreach (var (groupName, inputName) in new[]
         {
-            var chapterNameGroup = host.RequiredControl<Grid>("ChapterNameOptionsGroup");
-            var orderShiftGroup = host.RequiredControl<Grid>("OrderShiftOptionsGroup");
-            var chapterName = host.RequiredControl<Control>("ChapterNameModeBox");
-            var orderShift = host.RequiredControl<Control>("OrderShiftBox");
-            var expression = host.RequiredControl<Control>("ExpressionBox");
-            var nameInput = chapterName.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            var orderInput = orderShift.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            var expressionInput = expression.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            var nameGroup = chapterNameGroup.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            var orderGroup = orderShiftGroup.TranslatePoint(new Point(0, 0), options)!.Value.X;
-            var nameOffset = nameInput - nameGroup;
-            var orderOffset = orderInput - orderGroup;
-            var offsetDelta = Math.Abs(nameOffset - orderOffset);
-            var expressionDelta = Math.Abs(nameInput - expressionInput);
-            Assert.True(offsetDelta <= 2,
-                $"Chapter-name and numbering controls must share an input offset. Delta={offsetDelta:R}px; name input/group={nameInput:R}/{nameGroup:R} ({nameOffset:R}px); numbering input/group={orderInput:R}/{orderGroup:R} ({orderOffset:R}px); expression input={expressionInput:R}px.");
-            Assert.True(expressionDelta <= 2,
-                $"Chapter-name and expression controls must share an input column. Delta={expressionDelta:R}px; name input={nameInput:R}px; expression input={expressionInput:R}px; name offset={nameOffset:R}px; numbering offset={orderOffset:R}px.");
-            return;
+            ("FormatOptionsGroup", "FormatBox"),
+            ("XmlLanguageOptionsGroup", "XmlLanguageBox"),
+            ("ChapterNameOptionsGroup", "ChapterNameModeBox"),
+            ("OrderShiftOptionsGroup", "OrderShiftBox"),
+            ("ExpressionOptionsGroup", "ExpressionBox")
+        })
+        {
+            var group = host.RequiredControl<Grid>(groupName);
+            var input = host.RequiredControl<Control>(inputName);
+            var position = input.TranslatePoint(default, group)!.Value;
+            offsets.Add(position.X);
+            Assert.True(position.X + input.Bounds.Width <= group.Bounds.Width + 1,
+                $"{inputName} exceeds its cell at {options.Bounds.Width}px.");
         }
 
-        var controls = new[]
-        {
-            host.RequiredControl<Control>("FormatBox"),
-            host.RequiredControl<Control>("XmlLanguageBox"),
-            host.RequiredControl<Control>("ExpressionBox")
-        };
-        var positions = controls.Select(control => control.TranslatePoint(new Point(0, 0), options)).ToArray();
-        Assert.All(positions, position => Assert.NotNull(position));
-        var left = positions.Select(position => position!.Value.X).ToArray();
-        var alignmentDelta = left.Max() - left.Min();
-        Assert.True(alignmentDelta <= 2,
-            $"Format/XML-language/expression inputs must share an input column. Delta={alignmentDelta:R}px; format={left[0]:R}px; XML language={left[1]:R}px; expression={left[2]:R}px.");
+        Assert.InRange(offsets.Max() - offsets.Min(), 0, 2);
     }
 
     [AvaloniaFact]
@@ -1390,11 +1382,16 @@ public sealed class MainWindowHeadlessTests
         Assert.True(expressionEditor.Bounds.Right <= options.Bounds.Right);
         Assert.True(orderShiftBox.Bounds.Right <= options.Bounds.Right);
 
+        await host.LayoutAsync(width: 920, height: 576);
+        AssertBottomInputAlignment(host);
+        MainWindowHeadlessTestHost.CaptureRenderedFrame(
+            host.Window, $"artifacts/main-layout/options-{culture}-920.png");
+
         await host.LayoutAsync(width: 1100, height: 576);
         AssertBottomInputAlignment(host);
 
-        Assert.Equal(2, options.ColumnDefinitions.Count);
-        Assert.Equal(2, Grid.GetColumnSpan(expressionGroup));
+        Assert.Equal(4, options.ColumnDefinitions.Count);
+        Assert.Equal(4, Grid.GetColumnSpan(expressionGroup));
         Assert.True(expressionEditor.Bounds.Width >= 400);
         Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
         Assert.True(chapterNameMode.Bounds.Right <= options.Bounds.Right);
@@ -1403,8 +1400,8 @@ public sealed class MainWindowHeadlessTests
         await host.LayoutAsync(width: 1280, height: 576);
         AssertBottomInputAlignment(host);
 
-        Assert.Equal(3, options.ColumnDefinitions.Count);
-        Assert.Equal(2, Grid.GetColumnSpan(expressionGroup));
+        Assert.Equal(4, options.ColumnDefinitions.Count);
+        Assert.Equal(4, Grid.GetColumnSpan(expressionGroup));
         Assert.True(expressionEditor.Bounds.Width >= 500);
         Assert.True(HorizontalGap(expressionEditor, loadExpressionButton, host.Window) >= 0);
         Assert.True(chapterNameMode.Bounds.Right <= options.Bounds.Right);

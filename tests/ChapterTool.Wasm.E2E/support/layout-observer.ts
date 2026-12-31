@@ -259,3 +259,10 @@ export async function dragFileToCanvas(page: Page, files: Array<{ name: string; 
   await readCanvasLayout(page);
   await page.locator('#out').drop({ files });
 }
+
+export async function openOutputTab(page: Page) {
+  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await expect.poll(async () => (await readCanvasLayout(page)).controls.some(
+    control => control.id === 'Settings.EmitBom' && control.visible,
+  )).toBe(true);
+}

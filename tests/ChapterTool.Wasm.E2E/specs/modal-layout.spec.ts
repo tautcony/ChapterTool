@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../support/fixtures';
 import type { Page, TestInfo } from '@playwright/test';
-import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
+import { chooseCanvasControlOption, clickCanvasControl, clickCanvasControlByName, openOutputTab, findCanvasControlByName, readCanvasLayout, typeIntoCanvasControl } from '../support/layout-observer';
 
 const viewports = [
   { width: 1280, height: 800 }, { width: 1920, height: 1080 },
@@ -293,7 +293,7 @@ test('M04 output preferences stage bytes and chapter templates use separate cont
     item.id === 'SaveButton' && item.enabled && item.visible)).toBe(true);
   const baseline = await downloadText(page, testInfo);
   await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   const originalEncoding = (await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value;
   const originalBom = (await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked;
   await clickCanvasControl(page, 'Settings.OutputEncoding');
@@ -312,7 +312,7 @@ test('M04 output preferences stage bytes and chapter templates use separate cont
   const cancelled = await downloadText(page, testInfo);
   expect(cancelled.content.equals(baseline.content)).toBe(true);
   await clickCanvasControl(page, 'SettingsWindow');
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe(originalEncoding);
   expect((await controls(page)).find(item => item.id === 'Settings.EmitBom')?.checked).toBe(originalBom);
   await clickCanvasControl(page, 'Settings.OutputEncoding');
@@ -357,7 +357,7 @@ test('M06 tools share Escape, focus restoration and settings draft dismissal beh
   }
   await clickCanvasControl(page, 'SettingsWindow');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.Status' && item.name === 'Settings loaded')).toBe(true);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.OutputEncoding' && item.value !== undefined)).toBe(true);
   await clickCanvasControl(page, 'Settings.OutputEncoding');
   await page.keyboard.press('End');
@@ -368,7 +368,7 @@ test('M06 tools share Escape, focus restoration and settings draft dismissal beh
   await clickCanvasControl(page, 'Settings.CloseConfirmation.Discard');
   await clickCanvasControl(page, 'SettingsWindow');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.Status' && item.name === 'Settings loaded')).toBe(true);
-  await clickCanvasControl(page, 'Settings.Tab.Output');
+  await openOutputTab(page);
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'Settings.OutputEncoding' && item.value !== undefined)).toBe(true);
   expect((await controls(page)).find(item => item.id === 'Settings.OutputEncoding')?.value).toBe('UTF-8');
   await page.keyboard.press('Escape');

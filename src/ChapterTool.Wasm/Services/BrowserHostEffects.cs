@@ -15,10 +15,7 @@ public static class BrowserHostEffects
         CanWriteClipboard: true,
         CanConfigureExternalTools: false,
         CanRunExternalProcesses: false,
-        CanOpenLocalPaths: false)
-    {
-        CanChangeUiLanguage = false
-    };
+        CanOpenLocalPaths: false);
 
     [SupportedOSPlatform("browser")]
     public static IServiceCollection AddBrowserHostEffects(this IServiceCollection services)

@@ -237,8 +237,9 @@ public sealed class ExactFrameRateHeadlessTests
                 groupParentOrigin.Value.X + optionsGrid.Bounds.Width,
                 groupOrigin.Value.X + actionGroup.Bounds.Width,
                 precision: 0);
+            var toolbar = host.RequiredControl<Grid>("TopToolbarGrid");
             Assert.Equal(
-                groupOrigin.Value.X + actionGroup.Bounds.Width,
+                toolbar.TranslatePoint(default, host.Window)!.Value.X + toolbar.Bounds.Width,
                 conversionOrigin.Value.X + conversionButton.Bounds.Width,
                 precision: 0);
             var optionsOrigin = optionsButton.TranslatePoint(default, host.Window);
