@@ -1,3 +1,4 @@
+using ChapterTool.Core.Editing;
 using ChapterTool.Core.Exporting;
 using ChapterTool.Core.Models;
 using ChapterTool.Core.Session;
@@ -394,6 +395,75 @@ public sealed class ChapterWorkspaceTests
         Assert.True(workspace.OperationDrafts.SetUseTemplateNames(true));
         Assert.True(workspace.OperationDrafts.UseTemplateNames);
         Assert.False(workspace.OperationDrafts.AutoGenerateNames);
+    }
+
+    [Fact]
+    public void ExecuteTrackCandidate_CommitsValidCandidateWithoutTouchingOtherTracks()
+    {
+        var workspace = new ChapterWorkspace();
+        var revision = workspace.BeginLoadOperation();
+        var group = MultiMplsGroup();
+        Assert.True(CommitLoad(workspace, revision, new LocalPathChapterSource("movie.mpls"), group, ClipSessionTransitions.FromLoad(group)));
+        workspace.SelectClip(1);
+
+        var outcome = workspace.ExecuteTrackCandidate("Rename first", focused =>
+        {
+            var (updated, id) = ReplaceFirstChapter(focused, static c => c with { Name = "Updated C" });
+            return new ChapterCandidateBuildResult(true, updated, [id], []);
+        });
+
+        Assert.Equal(TransactionOutcomeKind.Committed, outcome.Kind);
+        Assert.Equal("Updated C", workspace.CurrentChapterSet?.Chapters[0].Name);
+        Assert.Equal("A", workspace.ContentSession!.Snapshot.Document.Tracks[0].Chapters[0].Name);
+    }
+
+    [Fact]
+    public void ExecuteTrackCandidate_ReturnsInvalidForExceptionAndInvalidCandidates()
+    {
+        var workspace = new ChapterWorkspace();
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.ExecuteTrackCandidate("No session", focused => new ChapterCandidateBuildResult(true, focused, [], [])));
+
+        var revision = workspace.BeginLoadOperation();
+        var group = MultiMplsGroup();
+        Assert.True(CommitLoad(workspace, revision, new LocalPathChapterSource("movie.mpls"), group, ClipSessionTransitions.FromLoad(group)));
+
+        var thrown = workspace.ExecuteTrackCandidate("Boom", _ => throw new InvalidOperationException("bad candidate"));
+        Assert.Equal(TransactionOutcomeKind.Invalid, thrown.Kind);
+        Assert.Equal(["bad candidate"], thrown.Errors);
+
+        var invalidBuild = workspace.ExecuteTrackCandidate("Rejected",
+            focused => new ChapterCandidateBuildResult(false, focused, [], ["nope"]));
+        Assert.Equal(TransactionOutcomeKind.Invalid, invalidBuild.Kind);
+        Assert.Equal(["nope"], invalidBuild.Errors);
+
+        var wrongTrackCount = workspace.ExecuteTrackCandidate("Empty tracks",
+            focused => new ChapterCandidateBuildResult(true,
+                new EditableChapterDocument(focused.Id, focused.Title, focused.SourceName, focused.ImportFormat, focused.Duration, []),
+                [], ["missing track"]));
+        Assert.Equal(TransactionOutcomeKind.Invalid, wrongTrackCount.Kind);
+
+        var invalidDoc = workspace.ExecuteTrackCandidate("Negative start", focused =>
+        {
+            var (updated, id) = ReplaceFirstChapter(focused, static c => c with { StartTicks = -1 });
+            return new ChapterCandidateBuildResult(true, updated, [id], []);
+        });
+        Assert.Equal(TransactionOutcomeKind.Invalid, invalidDoc.Kind);
+        Assert.NotEmpty(invalidDoc.Errors);
+        Assert.Equal("A", workspace.CurrentChapterSet?.Chapters[0].Name);
+    }
+
+    private static (EditableChapterDocument Document, ChapterId FirstId) ReplaceFirstChapter(
+        EditableChapterDocument focused,
+        Func<EditableChapter, EditableChapter> update)
+    {
+        var track = focused.Tracks[0];
+        var first = track.Chapters[0];
+        var updatedTrack = new EditableChapterTrack(track.Id, track.Name, track.Chapters.SetItem(0, update(first)),
+            track.Segments, track.FrameRate);
+        var updatedDoc = new EditableChapterDocument(focused.Id, focused.Title, focused.SourceName, focused.ImportFormat,
+            focused.Duration, [updatedTrack]);
+        return (updatedDoc, first.Id);
     }
 
     private static ChapterImportSource MultiMplsGroup() =>

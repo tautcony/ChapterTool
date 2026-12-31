@@ -143,4 +143,66 @@ public sealed class ApplicationLogSerializerTests
 
         Assert.Equal("[depth limit]", value.GetString());
     }
+
+    [Fact]
+    public void Formats_display_strings_and_reports_scalar_kinds()
+    {
+        Assert.Equal(string.Empty, LogValue.Null.ToDisplayString());
+        Assert.Equal("True", LogValue.True.ToString());
+        Assert.Equal("False", LogValue.False.ToDisplayString());
+        Assert.Equal("42", LogValue.From(42L).ToDisplayString());
+        Assert.Equal("1.5", LogValue.From(1.5d).ToDisplayString());
+        Assert.Equal("2.25", LogValue.From(2.25m).ToDisplayString());
+        Assert.Equal("text", LogValue.From("text").ToDisplayString());
+
+        var array = LogValue.FromArray([LogValue.From(1), LogValue.From(2)]);
+        var obj = LogValue.FromObject([new LogProperty("k", LogValue.From("v"))]);
+        Assert.False(array.IsScalar);
+        Assert.False(obj.IsScalar);
+        Assert.True(LogValue.From(1).IsScalar);
+        Assert.Equal("[2]", array.ToDisplayString());
+        Assert.Equal("{1}", obj.ToDisplayString());
+    }
+
+    [Fact]
+    public void Normalizes_primitive_and_collection_runtime_values()
+    {
+        var list = new List<object?> { (byte)1, (sbyte)-2, (short)3, (ushort)4, 5, 6u, 7L, 8ul, ulong.MaxValue, 'x', TimeSpan.FromSeconds(5) };
+        var hashtable = new System.Collections.Hashtable { ["key"] = DateTimeOffset.UnixEpoch };
+        var wrapped = LogValue.FromObject(new Dictionary<string, object?>
+        {
+            ["list"] = list,
+            ["table"] = hashtable,
+            ["date"] = DateTime.UnixEpoch,
+            ["existing"] = LogValue.True
+        });
+
+        Assert.Equal(LogValueKind.Object, wrapped.Kind);
+        var props = wrapped.ObjectValue.ToDictionary(static p => p.Name, static p => p.Value, StringComparer.Ordinal);
+        Assert.Equal(LogValueKind.Array, props["list"].Kind);
+        Assert.Equal(LogValueKind.Integer, props["list"].ArrayValue[7].Kind);
+        Assert.Equal(ulong.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture), props["list"].ArrayValue[8].StringValue);
+        Assert.Equal(LogValueKind.Object, props["table"].Kind);
+        Assert.Equal("1970-01-01T00:00:00.0000000+00:00", props["table"].ObjectValue[0].Value.StringValue);
+        Assert.Same(LogValue.True, props["existing"]);
+    }
+
+    [Fact]
+    public void Appends_search_terms_for_nested_values_and_stops_at_budget()
+    {
+        var terms = new List<string>();
+        var obj = LogValue.FromObject([
+            new LogProperty("empty", LogValue.Null),
+            new LogProperty("items", LogValue.FromArray([LogValue.From("alpha"), LogValue.From(2)]))
+        ]);
+
+        obj.AppendSearchTerms(terms);
+
+        Assert.Equal(["empty", "items", "alpha", "2"], terms);
+
+        var capped = new List<string>();
+        var largeArray = LogValue.FromArray(Enumerable.Range(0, 4200).Select(static i => LogValue.From(i)).ToArray());
+        largeArray.AppendSearchTerms(capped);
+        Assert.Equal(4096, capped.Count);
+    }
 }

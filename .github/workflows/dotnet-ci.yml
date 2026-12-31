@@ -108,6 +108,9 @@ jobs:
         run: python3 scripts/ci/run.py --stage test-dotnet --test-project ${{ matrix.project }} --step build-test-project
       - name: Run isolated test process
         run: python3 scripts/ci/run.py --stage test-dotnet --test-project ${{ matrix.project }} --step run-tests
+      - name: Publish coverage summary
+        if: always()
+        run: python3 scripts/ci/summarize-coverage.py --title "Coverage — ${{ matrix.label }}" --cobertura "tests/${{ matrix.project }}/TestResults"
       - name: Upload test diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -280,6 +283,17 @@ jobs:
         run: python3 scripts/ci/run.py --stage node --step type-check-node-js-package
       - name: Test built Node.js package
         run: python3 scripts/ci/run.py --stage node --step test-built-node-js-package
+      - name: Publish Node.js coverage summary
+        if: always()
+        run: python3 scripts/ci/summarize-coverage.py --title "Coverage — Node.js (@chaptertool/node)" --node-summary packages/chaptertool/coverage/coverage-summary.json
+      - name: Upload Node.js coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: node-coverage
+          path: packages/chaptertool/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Pack and verify npm tarball
         run: python3 scripts/ci/run.py --stage pack-node
@@ -300,6 +314,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Download .NET coverage artifacts
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dotnet-test-*
+          path: artifacts/ci-coverage/dotnet
+          merge-multiple: false
+      - name: Download Node.js coverage artifact
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          name: node-coverage
+          path: artifacts/ci-coverage/node
+        continue-on-error: true
+      - name: Publish combined coverage summary
+        if: always()
+        run: python3 scripts/ci/summarize-coverage.py --title "Combined Coverage Summary" --cobertura artifacts/ci-coverage/dotnet --node-summary artifacts/ci-coverage/node/coverage-summary.json
       - name: Verify required results
         env:
           CI_PLAN: ${{ needs.plan.outputs.plan }}

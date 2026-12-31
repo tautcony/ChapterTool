@@ -71,8 +71,13 @@ def test_dotnet_steps(root: Path, project: str | None) -> list[Step]:
     path = projects[project]
     return [
         Step("Restore test project", ["dotnet", "restore", path]),
-        Step("Build test project", ["dotnet", "build", path, "--configuration", "Release", "--no-restore", "-m:1"]),
-        Step("Run tests", ["dotnet", "test", path, "--configuration", "Release", "--no-build", "--no-restore", "--timeout", "10m"]),
+        Step("Build test project", [
+            "dotnet", "build", path, "--configuration", "Release", "--no-restore", "-m:1",
+            "-p:GenerateRuntimeConfigurationFiles=true",
+            "-p:ProduceReferenceAssembly=true",
+            "-p:GenerateReferenceAssembly=true",
+        ]),
+        Step("Run tests", [sys.executable, "scripts/ci/run-dotnet-coverage.py", path, "--results-dir", f"tests/{project}/TestResults"]),
     ]
 
 
@@ -97,7 +102,10 @@ def node_steps() -> list[Step]:
         Step("Install npm dependencies", ["npm", "ci", "--ignore-scripts"], NODE),
         Step("Build Node.js package", ["npm", "run", "build"], NODE),
         Step("Type check Node.js package", ["npm", "run", "typecheck"], NODE),
-        Step("Test built Node.js package", ["npm", "run", "test:built"], NODE),
+        Step("Test built Node.js package", [
+            "npm", "run", "test:built", "--",
+            "--coverage", "--coverage.reporter=text", "--coverage.reporter=json-summary", "--coverage.reporter=lcov",
+        ], NODE),
     ]
 
 

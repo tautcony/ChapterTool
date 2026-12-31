@@ -113,4 +113,67 @@ public sealed class ShortcutMappingTests
         Assert.Equal("Ctrl+Shift+S", normalized[ShortcutCatalog.SaveId]);
         Assert.Equal(ShortcutCatalog.Reload.DefaultGesture, normalized[ShortcutCatalog.ReloadId]);
     }
+
+    [Theory]
+    [InlineData("A", ShortcutGestureStatus.Reserved)]
+    [InlineData("5", ShortcutGestureStatus.Reserved)]
+    [InlineData("Enter", ShortcutGestureStatus.Reserved)]
+    [InlineData("Ctrl+Ctrl+S", ShortcutGestureStatus.Malformed)]
+    [InlineData("Hyper+S", ShortcutGestureStatus.Malformed)]
+    [InlineData("Ctrl+UnknownKey", ShortcutGestureStatus.Malformed)]
+    [InlineData("Ctrl+Alt+Meta+Shift+Extra+S", ShortcutGestureStatus.Malformed)]
+    [InlineData("   ", ShortcutGestureStatus.Malformed)]
+    public void GestureTextClassifiesReservedAndMalformedInputs(string input, ShortcutGestureStatus expected)
+    {
+        Assert.Equal(expected, ShortcutGestureText.Validate(input));
+        Assert.False(ShortcutGestureText.IsValid(input));
+        Assert.Null(ShortcutGestureText.Normalize(input));
+    }
+
+    [Fact]
+    public void GestureTextHandlesAliasesKeyInspectionAndDisplaySymbols()
+    {
+        Assert.Equal("Ctrl+Escape", ShortcutGestureText.Normalize("ctrl+esc"));
+        Assert.Equal("Ctrl+Delete", ShortcutGestureText.Normalize("ctrl+del"));
+        Assert.Equal("S", ShortcutGestureText.KeyOf("Ctrl+Shift+S"));
+        Assert.True(ShortcutGestureText.HasModifier("Ctrl+S"));
+        Assert.False(ShortcutGestureText.HasModifier("F5"));
+        Assert.Null(ShortcutGestureText.KeyOf("invalid"));
+        Assert.False(ShortcutGestureText.HasModifier("invalid"));
+
+        Assert.Equal("↓", ShortcutGestureText.FormatForDisplay("Down"));
+        Assert.Equal("←", ShortcutGestureText.FormatForDisplay("Left"));
+        Assert.Equal("→", ShortcutGestureText.FormatForDisplay("Right"));
+        Assert.Equal("⇟", ShortcutGestureText.FormatForDisplay("PageDown"));
+        Assert.Equal("⌃+⎋", ShortcutGestureText.FormatForDisplay("Ctrl+Escape"));
+        Assert.Equal("⌃+⌫", ShortcutGestureText.FormatForDisplay("Ctrl+Backspace"));
+        Assert.Equal("⌃+␠", ShortcutGestureText.FormatForDisplay("Ctrl+Space"));
+    }
+
+    [Fact]
+    public void ShortcutSettingsComparesByValueAndFallsBackForNullGesture()
+    {
+        var first = ShortcutSettings.Normalize(new ShortcutSettings
+        {
+            [ShortcutCatalog.SaveId] = null!,
+            [ShortcutCatalog.ReloadId] = string.Empty
+        });
+        var second = ShortcutSettings.Normalize(new ShortcutSettings
+        {
+            [ShortcutCatalog.ReloadId] = string.Empty
+        });
+
+        Assert.Equal(ShortcutCatalog.Save.DefaultGesture, first[ShortcutCatalog.SaveId]);
+        Assert.True(first.IsCleared(ShortcutCatalog.ReloadId));
+        Assert.False(first.IsCleared(ShortcutCatalog.SaveId));
+        Assert.True(first.Equals(first));
+        Assert.False(first.Equals(null));
+        Assert.False(first.Equals(ShortcutSettings.Empty));
+        Assert.Equal(first, second);
+        Assert.Equal(first.GetHashCode(), second.GetHashCode());
+        Assert.True(first.Equals((object)second));
+
+        var different = new ShortcutSettings(first) { [ShortcutCatalog.SaveId] = "Ctrl+Shift+S" };
+        Assert.NotEqual(first, different);
+    }
 }
