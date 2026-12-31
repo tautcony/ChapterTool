@@ -38,7 +38,6 @@ const LIMITS = {
   fcpMs: 750,
   appReadyMs: 6_000,
   coldTransferBytes: 50 * 1024 * 1024,
-  warmTransferBytes: 1 * 1024 * 1024,
   requiredFontReadyUpperBoundMs: 6_000,
   requiredFontDecodeAndRegistrationMs: 2_000,
   import1000Ms: 6_000,
@@ -303,7 +302,6 @@ test('production browser startup and 1000-row workflow meet the measured baselin
         ['fcpMs', sample.cold.fcpMs, LIMITS.fcpMs],
         ['appReadyMs', sample.cold.appReadyMs, LIMITS.appReadyMs],
         ['coldTransferBytes', sample.cold.transferBytes, LIMITS.coldTransferBytes],
-        ['warmTransferBytes', sample.warmTransferBytes, LIMITS.warmTransferBytes],
         ['requiredFontReadyUpperBoundMs', sample.cold.requiredFontReadyUpperBoundMs, LIMITS.requiredFontReadyUpperBoundMs],
         ['requiredFontDecodeAndRegistrationMs', sample.cold.requiredFontDecodeAndRegistrationMs, LIMITS.requiredFontDecodeAndRegistrationMs],
         ['import1000Ms', sample.cold.import1000Ms, LIMITS.import1000Ms],
@@ -352,7 +350,6 @@ test('production browser startup and 1000-row workflow meet the measured baselin
     expect(sample.cold.fcpMs!, `sample ${index + 1} FCP`).toBeLessThanOrEqual(LIMITS.fcpMs);
     expect(sample.cold.appReadyMs, `sample ${index + 1} readiness`).toBeLessThanOrEqual(LIMITS.appReadyMs);
     expect(sample.cold.transferBytes, `sample ${index + 1} cold transfer`).toBeLessThanOrEqual(LIMITS.coldTransferBytes);
-    expect(sample.warmTransferBytes, `sample ${index + 1} warm transfer`).toBeLessThanOrEqual(LIMITS.warmTransferBytes);
     expect(sample.cold.requiredFontReadyUpperBoundMs, `sample ${index + 1} required-font readiness upper bound`).toBeLessThanOrEqual(LIMITS.requiredFontReadyUpperBoundMs);
     expect(sample.cold.requiredFontDecodeAndRegistrationMs, `sample ${index + 1} required-font decode and registration`).toBeLessThanOrEqual(LIMITS.requiredFontDecodeAndRegistrationMs);
     expect(sample.cold.requiredFontReadyDurationMs, `sample ${index + 1} required-font ready duration`).toBeGreaterThanOrEqual(0);

@@ -1,5 +1,28 @@
 # Release Notes
 
+## [Unreleased]
+
+### Features
+
+- Added close protection for unexported edits and pending expression candidates on desktop, with export-and-close, discard, and cancel actions.
+- Separated frame display from chapter frame-rate conversion and added a pre-apply review showing source rate, target rate, and effect.
+- Redesigned the Avalonia UI theme, layout, and confirmation dialogs across desktop and browser.
+- Enabled Chinese, English, and Japanese switching in the browser interface using shared desktop localization resources.
+- Kept shortcut hints synchronized with active mappings and added macOS open and save aliases.
+
+### Bug Fixes
+
+- Improved chapter table, toolbar, expression, and footer layouts across narrow and desktop widths with centered headers, preserved column widths, and clearer action labels.
+- Preserved expression drafts on initial document load, search focus in the log inspector, and grid state and exact preview frames in the browser.
+- Improved browser startup reliability and font loading performance, and stabilized log inspection and export formatting.
+- Improved cross-platform build, WASM hosting, and ARM64 macOS packaging reliability.
+
+### Internals
+
+- Unified UI logging on structured source-generated events and reflection-free serialization.
+- Upgraded to .NET SDK 11.0.100 along with Avalonia, logging, Sentry, analyzer, and npm dependencies; improved TypeScript type safety.
+- Sharded browser regression suites, reorganized test files, and archived workflow UX specs.
+
 ## [23.31.0] - 2026.10.14
 
 ### Features

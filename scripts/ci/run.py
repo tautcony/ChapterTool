@@ -107,8 +107,8 @@ def build_steps(root: Path) -> list[Step]:
 
 def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None = None) -> list[Step]:
     project = "src/ChapterTool.Wasm/ChapterTool.Wasm.csproj"
-    # Only full/release builds run Emscripten's -O2 wasm-opt pass and max Brotli compression; PR checks skip them for speed.
-    pr_publish_flags = [] if suite == "full" else ["-p:EmccLinkOptimizationFlag=-O0", "-p:_BlazorBrotliCompressionLevel=Fastest"]
+    # Only full/release builds run Emscripten's -O2 wasm-opt pass and max Brotli compression; PR checks use -O0 and Optimal for speed while staying under Chromium's HTTP cache entry limit.
+    pr_publish_flags = [] if suite == "full" else ["-p:EmccLinkOptimizationFlag=-O0", "-p:_BlazorBrotliCompressionLevel=Optimal"]
     steps = [
         Step("Restore WASM", ["dotnet", "restore", project]),
         Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", *pr_publish_flags, "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),

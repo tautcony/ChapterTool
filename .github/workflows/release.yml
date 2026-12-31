@@ -31,6 +31,8 @@ jobs:
       }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      ci-run-id: ${{ steps.ci-run.outputs.run-id }}
     env:
       TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
 
@@ -197,3 +199,15 @@ jobs:
             --title "ChapterTool ${TAG#v}" \
             --notes-file release-notes.md \
             release-assets/publish/*
+
+  deploy-pages:
+    name: Deploy tested site
+    needs: publish
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/github-pages.yml
+    with:
+      run-id: ${{ needs.publish.outputs.ci-run-id }}

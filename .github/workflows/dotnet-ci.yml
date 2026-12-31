@@ -305,17 +305,3 @@ jobs:
           CI_PLAN: ${{ needs.plan.outputs.plan }}
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 scripts/ci/plan.py --verify
-
-  deploy-pages:
-    name: Deploy verified WASM
-    needs: [plan, ci-ready]
-    if: >-
-      !cancelled() && needs.ci-ready.result == 'success' &&
-      github.ref == 'refs/heads/master' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.plan.outputs.wasm-browser-e2e == 'true'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/github-pages.yml

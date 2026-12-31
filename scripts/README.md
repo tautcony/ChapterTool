@@ -121,7 +121,7 @@ The NuGet job builds and packs both packages with the same tag version. It insta
 
 The NuGet and npm publishers resolve a successful tag push for the exact checked-out SHA. They download its artifacts. They do not rebuild packages. GitHub Release downloads only the six named distribution artifacts. Browser reports and test diagnostics are not release attachments.
 
-Pages deployment runs after `CI ready` on `master` pushes and manual CI runs. The browser job builds the Core API site, adds it under `/docs/` beside the WASM app, and uploads the same `wasm-prepared-site` tested by the browser jobs. To deploy manually, dispatch `.NET 11 CI` on `master`.
+Pages deployment runs inside `Publish GitHub Release` after the `publish` job succeeds. It downloads `wasm-prepared-site` from the resolved tag CI run and does not rebuild the site. The browser job builds the Core API site, adds it under `/docs/` beside the WASM app, and uploads that artifact. To deploy a release site manually, dispatch `Publish GitHub Release` with the release tag.
 
 ### Layout verification and platform limits
 

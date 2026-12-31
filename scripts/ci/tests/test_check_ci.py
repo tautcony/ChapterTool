@@ -102,12 +102,12 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(2, len(pr_publishes))
         for step in pr_publishes:
             self.assertIn("-p:EmccLinkOptimizationFlag=-O0", step.args)
-            self.assertIn("-p:_BlazorBrotliCompressionLevel=Fastest", step.args)
+            self.assertIn("-p:_BlazorBrotliCompressionLevel=Optimal", step.args)
         full_publishes = [step for step in ci.browser_steps(ci.ROOT, "full", False)
                           if step.key in ("publish-release-wasm", "publish-updated-wasm-app-module")]
         for step in full_publishes:
             self.assertNotIn("-p:EmccLinkOptimizationFlag=-O0", step.args)
-            self.assertNotIn("-p:_BlazorBrotliCompressionLevel=Fastest", step.args)
+            self.assertNotIn("-p:_BlazorBrotliCompressionLevel=Optimal", step.args)
 
     def test_timeout_returns_failure(self):
         step = ci.Step("typecheck", ["npm", "run", "typecheck"])
