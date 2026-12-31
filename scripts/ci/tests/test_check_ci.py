@@ -184,13 +184,17 @@ class RunnerTests(unittest.TestCase):
         self.assertLess(keys.index("publish-release-wasm"), keys.index("prepare-content-addressed-browser-fonts"))
         self.assertLess(keys.index("prepare-content-addressed-browser-fonts"), keys.index("test-browser-font-delivery"))
         font_test = steps[keys.index("test-browser-font-delivery")]
+        wasm_js_tests = sorted(
+            path.relative_to(ci.ROOT).as_posix()
+            for path in (ci.ROOT / "tests/ChapterTool.Wasm.Tests").glob("*.test.mjs")
+        )
+        self.assertGreaterEqual(len(wasm_js_tests), 10)
         self.assertEqual([
             "node", "--test",
             "scripts/ci/prepare-browser-fonts.test.mjs",
             "scripts/ci/prepare-font-cache-update-artifact.test.mjs",
             "scripts/ci/stage-browser-publish.test.mjs",
-            "tests/ChapterTool.Wasm.Tests/browser-font-cache.test.mjs",
-            "tests/ChapterTool.Wasm.Tests/browser-interop-async-contract.test.mjs",
+            *wasm_js_tests,
         ], font_test.args)
 
     def test_solution_membership_drives_separate_test_processes(self):

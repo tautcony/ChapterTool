@@ -160,6 +160,11 @@ class PlanTests(unittest.TestCase):
         _, plan = self.labels(changed)
         self.assertEqual(list(planner.JOBS), plan["required"])
 
+    def test_wasm_js_test_change_runs_browser_job(self):
+        labels, plan = self.labels(["tests/ChapterTool.Wasm.Tests/browser-clipboard.test.mjs"])
+        self.assertIn("Wasm", labels)
+        self.assertTrue(plan["jobs"]["wasm-browser-e2e"])
+
 
 if __name__ == "__main__":
     unittest.main()

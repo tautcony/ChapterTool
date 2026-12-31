@@ -75,7 +75,7 @@ public sealed class BrowserFileAccessAdapter : IBrowserFilePicker, IAsyncDisposa
                     throw new IOException("The selected file exceeds the browser input limit.");
                 }
 
-                output.Write(buffer, 0, read);
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
             }
 
             if (output.Length == 0)

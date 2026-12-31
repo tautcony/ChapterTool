@@ -1,4 +1,4 @@
-import { requireFileName, toBytes, MAX_INPUT_BYTES } from "./utils/input.js";
+import { requireFileName, toBytes, getMaxInputBytes } from "./utils/input.js";
 import { encodeJson } from "./utils/json.js";
 import { requireString } from "./utils/validation.js";
 import type { ChapterConversionResult, ChapterExportResult, ChapterInput, ChapterFormat, ChapterImportFormat,
@@ -18,7 +18,7 @@ export class ExactChapterTool {
 
   async maxInputBytes(): Promise<number> {
     await this.load();
-    return MAX_INPUT_BYTES;
+    return getMaxInputBytes();
   }
 
   formats(): Promise<ChapterFormat[]> {

@@ -129,7 +129,7 @@ await writeFile(safeAssetPath(publishRoot, `fonts/${manifestName}`), manifestByt
 
 const indexPath = resolve(publishRoot, 'index.html');
 const indexHtml = await readFile(indexPath, 'utf8');
-const manifestMeta = /<meta\s+name="chaptertool-font-manifest"\s+content="[^"]*"\s*\/?\s*>/i;
+const manifestMeta = /<meta\s+name="chaptertool-font-manifest"\s+content="[^"]*"\s*(?:\/\s*)?>/i;
 if (!manifestMeta.test(indexHtml)) {
   throw new Error(`The published index does not contain the release font manifest slot: ${indexPath}`);
 }

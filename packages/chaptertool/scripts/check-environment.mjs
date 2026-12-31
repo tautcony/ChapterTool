@@ -142,7 +142,7 @@ export function inspectRepositoryLayout(paths) {
 
 function runDotnet(arguments_) {
   try {
-    return execFileSync("dotnet", arguments_, {
+    return execFileSync("dotnet", arguments_, { // NOSONAR: cross-platform SDK resolved from PATH
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();

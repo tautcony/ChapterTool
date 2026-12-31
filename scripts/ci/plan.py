@@ -67,7 +67,9 @@ def select_jobs(root: Path, changed: list[str], full: bool = False, master: bool
     tests = [project for project in graph if project.startswith("tests/") and project.endswith(".Tests.csproj") and consumes(project)]
     only_locale_changes = bool(substantive) and all(path.startswith(LOCALES) for path in substantive)
     browser = (consumes("src/ChapterTool.Wasm/ChapterTool.Wasm.csproj") and not only_locale_changes) or any(
-        path.startswith("tests/ChapterTool.Wasm.E2E/") for path in substantive
+        path.startswith("tests/ChapterTool.Wasm.E2E/")
+        or (path.startswith("tests/ChapterTool.Wasm.Tests/") and path.endswith(".mjs"))
+        for path in substantive
     ) or (only_locale_changes and any(path == LOCALES + "en-US.axaml" for path in substantive))
     node = consumes("src/ChapterTool.Node/ChapterTool.Node.csproj") or any(path.startswith("packages/chaptertool/") for path in substantive)
     nuget = any(consumes(f"src/{name}/{name}.csproj") for name in ("ChapterTool.Core", "ChapterTool.CommandLine"))

@@ -17,7 +17,7 @@ const approvedFonts = new Map([
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const indexHtml = await readFile(resolve(wwwroot, 'index.html'), 'utf8');
 const baseMatch = /<base\s+href="([^"]+)"/i.exec(indexHtml);
-const manifestMatch = /<meta\s+name="chaptertool-font-manifest"\s+content="([^"]+)"\s*\/?\s*>/i.exec(indexHtml);
+const manifestMatch = /<meta\s+name="chaptertool-font-manifest"\s+content="([^"]+)"\s*(?:\/\s*)?>/i.exec(indexHtml);
 if (!baseMatch || !manifestMatch) throw new Error('The prepared index must bind a base path and font manifest.');
 const baseUrl = new URL(baseMatch[1], origin);
 const manifestUrl = new URL(manifestMatch[1], baseUrl);

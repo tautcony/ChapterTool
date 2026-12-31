@@ -46,7 +46,7 @@ for (const { Route, AssetFile, Selectors } of endpointsManifest.Endpoints) {
 }
 const stagedIndex = resolve(destination, "index.html");
 const html = await readFile(stagedIndex, "utf8");
-const loaderMeta = /(<meta\s+name="chaptertool-dotnet-loader"\s+content=")[^"]*("\s*\/?\s*>)/i;
+const loaderMeta = /(<meta\s+name="chaptertool-dotnet-loader"\s+content=")[^"]*("\s*(?:\/\s*)?>)/i;
 if (!loaderMeta.test(html)) {
   throw new Error(`The published entry point has no .NET loader slot: ${stagedIndex}`);
 }

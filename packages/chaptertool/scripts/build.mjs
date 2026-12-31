@@ -52,7 +52,7 @@ if (!environment.hasWasmTools) {
 // Clean publish output first — dotnet publish does not clear the output directory,
 // so stale hashed WASM files from previous builds would accumulate.
 await remove(publishDirectory);
-execFileSync("dotnet", publishArguments, { cwd: repositoryDirectory, stdio: "inherit" });
+execFileSync("dotnet", publishArguments, { cwd: repositoryDirectory, stdio: "inherit" }); // NOSONAR: cross-platform SDK resolved from PATH
 
 await bundle({
   entry: [join(sourceDirectory, "index.ts")],

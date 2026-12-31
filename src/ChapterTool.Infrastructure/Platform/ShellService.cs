@@ -148,7 +148,7 @@ public sealed class ShellService : IShellService
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = "cmd.exe",
+            FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
             WorkingDirectory = directoryPath,
             UseShellExecute = false,
             CreateNoWindow = false

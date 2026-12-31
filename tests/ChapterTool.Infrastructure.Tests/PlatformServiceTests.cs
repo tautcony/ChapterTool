@@ -46,7 +46,8 @@ public sealed class PlatformServiceTests
 
         var startInfo = ShellService.CreateWindowsCommandPromptStartInfo(directory);
 
-        Assert.Equal("cmd.exe", startInfo.FileName);
+        var expectedFileName = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        Assert.Equal(expectedFileName, startInfo.FileName);
         Assert.Equal(directory, startInfo.WorkingDirectory);
         Assert.Equal(["/k"], startInfo.ArgumentList);
     }
@@ -63,8 +64,7 @@ public sealed class PlatformServiceTests
 
         if (!OperatingSystem.IsWindows())
         {
-            await service.RevealInFolderAsync(@"C:\My File.mkv", TestContext.Current.CancellationToken);
-            return;
+            Assert.Skip("Windows-specific shell reveal argument test.");
         }
 
         await service.RevealInFolderAsync(@"C:\My File.mkv", TestContext.Current.CancellationToken);
@@ -175,7 +175,7 @@ public sealed class PlatformServiceTests
     {
         if (!OperatingSystem.IsWindows())
         {
-            return;
+            Assert.Skip("Windows-specific terminal fallback test.");
         }
 
         var calls = 0;
@@ -191,7 +191,7 @@ public sealed class PlatformServiceTests
     {
         if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
         {
-            return;
+            Assert.Skip("Linux-specific terminal failure logging test.");
         }
 
         var logger = new RecordingLogger<ShellService>();

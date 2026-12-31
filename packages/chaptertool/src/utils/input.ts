@@ -5,11 +5,19 @@
 const DEFAULT_MAX_INPUT_BYTES = 64 * 1024 * 1024;
 
 /**
- * Maximum portable input size shared with the .NET Core boundary.
- * The Node host overwrites this value from {@code NodeApi.GetMaxInputBytes}
- * after the WebAssembly runtime starts.
+ * Default maximum portable input size (64 MiB) used before the .NET runtime
+ * reports the live Core byte limit.
  */
-export let MAX_INPUT_BYTES = DEFAULT_MAX_INPUT_BYTES;
+export const MAX_INPUT_BYTES = DEFAULT_MAX_INPUT_BYTES;
+
+let maxInputBytes = DEFAULT_MAX_INPUT_BYTES;
+
+/**
+ * Returns the active portable input byte limit.
+ */
+export function getMaxInputBytes(): number {
+  return maxInputBytes;
+}
 
 /**
  * Replaces the JavaScript-side byte limit with the live Core value.
@@ -18,7 +26,7 @@ export let MAX_INPUT_BYTES = DEFAULT_MAX_INPUT_BYTES;
  */
 export function applyMaxInputBytes(value: number): void {
   if (Number.isFinite(value) && value > 0) {
-    MAX_INPUT_BYTES = value;
+    maxInputBytes = value;
   }
 }
 
@@ -61,14 +69,14 @@ export function toBytes(content: string | Buffer | Uint8Array): Buffer {
  *   {@code maxBytes}/{@code actualBytes} properties when the limit is exceeded.
  */
 function ensureInputSize(byteCount: number): void {
-  if (byteCount > MAX_INPUT_BYTES) {
-    const error = new RangeError(`Chapter input exceeds the ${MAX_INPUT_BYTES} byte limit.`) as RangeError & {
+  if (byteCount > maxInputBytes) {
+    const error = new RangeError(`Chapter input exceeds the ${maxInputBytes} byte limit.`) as RangeError & {
       code?: string;
       maxBytes?: number;
       actualBytes?: number;
     };
     error.code = "INPUT_TOO_LARGE";
-    error.maxBytes = MAX_INPUT_BYTES;
+    error.maxBytes = maxInputBytes;
     error.actualBytes = byteCount;
     throw error;
   }

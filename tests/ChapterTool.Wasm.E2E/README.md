@@ -61,6 +61,6 @@ Each test uses a fresh BrowserContext unless it checks multiple pages or storage
 
 The CI workflow runs Chromium for the main behavior suite and targeted WebKit regressions for pull requests. Release, weekly, and manual acceptance runs use Chromium, Firefox, and WebKit. Pages deployment uploads the same prepared site that passed browser acceptance.
 
-Push and pull request runs split Chromium tests across six jobs. Full runs use three jobs per engine. Each job uses one worker. Playwright splits individual tests when `E2E_SHARD` is set. The performance suite uses a separate worker so other tests do not affect its browser memory measurements. The suite samples process memory asynchronously during each workflow.
+Push and pull request runs split Chromium workflows across six jobs. They run the Chromium performance suite in a separate job. Two jobs run the WebKit regressions. Full runs use three jobs per engine. Each job uses one worker. Playwright splits individual tests when `E2E_SHARD` is set. The performance suite uses a separate worker so other tests do not affect its browser memory measurements. The suite samples process memory asynchronously during each workflow.
 
 The baseline performance gates and the required browser matrix are recorded in the change acceptance map and verification record. Physical mobile browser chrome and keyboard behavior require device acceptance.

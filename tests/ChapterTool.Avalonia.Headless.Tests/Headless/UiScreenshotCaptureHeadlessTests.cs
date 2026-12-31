@@ -20,7 +20,7 @@ public sealed class UiScreenshotCaptureHeadlessTests
         var set = Environment.GetEnvironmentVariable("CHAPTERTOOL_UI_SCREENSHOT_SET");
         if (string.IsNullOrWhiteSpace(set))
         {
-            return;
+            Assert.Skip("Set CHAPTERTOOL_UI_SCREENSHOT_SET to capture UI screenshots.");
         }
 
         var capturedFrames = 0;

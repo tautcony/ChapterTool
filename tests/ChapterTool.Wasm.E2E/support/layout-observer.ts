@@ -56,8 +56,8 @@ function finiteNumber(value: unknown, label: string): number {
 }
 
 function requireKeys(value: Record<string, unknown>, keys: string[], label: string): void {
-  const actual = Object.keys(value).sort();
-  const expected = [...keys].sort();
+  const actual = Object.keys(value).sort((a, b) => a.localeCompare(b));
+  const expected = [...keys].sort((a, b) => a.localeCompare(b));
   if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
     throw new Error(`The Canvas layout observer returned unexpected fields for ${label}.`);
   }
