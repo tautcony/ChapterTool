@@ -6,12 +6,18 @@ The browser interface is English-only. Browser storage, source files, fonts, and
 
 ## Build and run
 
-Use .NET 10 and Node.js 22 or later.
+Use the .NET 11 SDK with the .NET 10 WebAssembly workload. Use Node.js 22 for browser tests.
 
-Build the browser host:
+Install the workload once for the SDK that runs the project.
 
 ```bash
-dotnet build src/ChapterTool.Wasm/ChapterTool.Wasm.csproj
+dotnet workload install wasm-tools-net10
+```
+
+Run the Debug host. The build links SkiaSharp and generates the font manifest in the intermediate output directory. Open the HTTP application URL that WasmAppHost prints.
+
+```bash
+dotnet run --project src/ChapterTool.Wasm/ChapterTool.Wasm.csproj
 ```
 
 Run the prepared Release browser acceptance suite:

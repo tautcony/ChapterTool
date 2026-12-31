@@ -6,6 +6,7 @@
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <WasmBuildNative Condition="'$(Configuration)' == 'Debug'">true</WasmBuildNative>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <!-- Browser app is intentionally not published as a NuGet package. -->
     <IsPackable>false</IsPackable>
@@ -27,4 +28,32 @@
     <ProjectReference Include="..\..\src\ChapterTool.Avalonia.UI\ChapterTool.Avalonia.UI.csproj" AdditionalProperties="WasmBuildNative=false" />
   </ItemGroup>
 
+  <Target Name="PrepareBrowserAssets" BeforeTargets="ResolveProjectStaticWebAssets" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <BrowserNode Condition="Exists('$(EmscriptenNodeBinPath)node')">$(EmscriptenNodeBinPath)node</BrowserNode>
+      <BrowserNode Condition="Exists('$(EmscriptenNodeBinPath)node.exe')">$(EmscriptenNodeBinPath)node.exe</BrowserNode>
+      <BrowserNode Condition="'$(BrowserNode)' == ''">node</BrowserNode>
+      <BrowserAssetsRoot>$(IntermediateOutputPath)browser-assets/</BrowserAssetsRoot>
+    </PropertyGroup>
+    <Copy SourceFiles="../ChapterTool.Avalonia/Assets/Icons/app-icon.ico" DestinationFiles="$(BrowserAssetsRoot)favicon.ico" />
+    <Copy Condition="'$(Configuration)' == 'Debug'" SourceFiles="wwwroot/index.html" DestinationFolder="$(BrowserAssetsRoot)" />
+    <Exec Condition="'$(Configuration)' == 'Debug'" Command="&quot;$(BrowserNode)&quot; &quot;../../scripts/ci/prepare-browser-fonts.mjs&quot;"
+          EnvironmentVariables="CHAPTERTOOL_FONT_PUBLISH_ROOT=$(BrowserAssetsRoot)" />
+    <ItemGroup>
+      <Content Remove="wwwroot/index.html" Condition="'$(Configuration)' == 'Debug'" />
+      <_BrowserAsset Include="$(BrowserAssetsRoot)**/*" />
+    </ItemGroup>
+    <DefineStaticWebAssets CandidateAssets="@(_BrowserAsset)" SourceId="$(PackageId)" SourceType="Computed"
+                           AssetKind="All" AssetRole="Primary" CopyToOutputDirectory="PreserveNewest"
+                           CopyToPublishDirectory="PreserveNewest" ContentRoot="$(BrowserAssetsRoot)"
+                           BasePath="$(StaticWebAssetBasePath)" FingerprintCandidates="false">
+      <Output TaskParameter="Assets" ItemName="_BrowserStaticAsset" />
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints CandidateAssets="@(_BrowserStaticAsset)" ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
+    <ItemGroup>
+      <StaticWebAsset Include="@(_BrowserStaticAsset)" />
+    </ItemGroup>
+  </Target>
 </Project>
