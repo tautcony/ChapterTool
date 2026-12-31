@@ -1,3 +1,7 @@
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /**
  * Asserts that a value is a non-array, non-null object and returns it as a
  * typed record.  Used to validate API inputs before they cross the WASM
@@ -10,11 +14,11 @@
  *   object.
  */
 export function requireObject(value: unknown, name: string): Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new TypeError(`${name} must be an object.`);
   }
 
-  return value as Record<string, unknown>;
+  return value;
 }
 
 /**
@@ -59,11 +63,11 @@ export function requireBoolean(value: unknown, name: string): boolean {
  * @throws {TypeError} When the value is not a safe integer.
  */
 export function requireInteger(value: unknown, name: string): number {
-  if (!Number.isSafeInteger(value)) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
     throw new TypeError(`${name} must be a safe integer.`);
   }
 
-  return value as number;
+  return value;
 }
 
 /**
@@ -111,9 +115,11 @@ export function requireNumber(value: unknown, name: string): number {
  *   non-negative safe integer.
  */
 export function requireIndexes(indexes: unknown): number[] {
-  if (!Array.isArray(indexes) || indexes.some((index) => !Number.isSafeInteger(index) || index < 0)) {
+  if (!Array.isArray(indexes) || !indexes.every(
+    (index: unknown): index is number => typeof index === "number" && Number.isSafeInteger(index) && index >= 0,
+  )) {
     throw new TypeError("indexes must be an array of non-negative chapter indexes.");
   }
 
-  return indexes as number[];
+  return indexes;
 }

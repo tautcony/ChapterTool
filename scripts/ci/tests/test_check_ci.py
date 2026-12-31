@@ -98,10 +98,16 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(any(argument.startswith("-p:WasmAppDir=") for argument in step.args))
             self.assertFalse(any(argument == "-p:ILLinkTreatWarningsAsErrors=false"
                                  or argument.startswith("-p:NoWarn=") for argument in step.args))
-        pr_publish = next(step for step in steps if step.key == "publish-release-wasm")
-        self.assertIn("-p:EmccLinkOptimizationFlag=-O0", pr_publish.args)
-        full_publish = next(step for step in ci.browser_steps(ci.ROOT, "full", False) if step.key == "publish-release-wasm")
-        self.assertNotIn("-p:EmccLinkOptimizationFlag=-O0", full_publish.args)
+        pr_publishes = [step for step in steps if step.key in ("publish-release-wasm", "publish-updated-wasm-app-module")]
+        self.assertEqual(2, len(pr_publishes))
+        for step in pr_publishes:
+            self.assertIn("-p:EmccLinkOptimizationFlag=-O0", step.args)
+            self.assertIn("-p:_BlazorBrotliCompressionLevel=Fastest", step.args)
+        full_publishes = [step for step in ci.browser_steps(ci.ROOT, "full", False)
+                          if step.key in ("publish-release-wasm", "publish-updated-wasm-app-module")]
+        for step in full_publishes:
+            self.assertNotIn("-p:EmccLinkOptimizationFlag=-O0", step.args)
+            self.assertNotIn("-p:_BlazorBrotliCompressionLevel=Fastest", step.args)
 
     def test_timeout_returns_failure(self):
         step = ci.Step("typecheck", ["npm", "run", "typecheck"])

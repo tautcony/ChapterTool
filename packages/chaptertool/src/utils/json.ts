@@ -36,12 +36,22 @@ export function encodeJson(value: unknown, name: string): string {
  * @returns The parsed value cast to {@link T}.
  * @throws {Error} When {@link JSON.parse} fails on the input.
  */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The caller supplies the expected .NET response type.
 export function decodeJson<T>(value: string, operation: string): T {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- The .NET export defines the JSON schema.
     return JSON.parse(value) as T;
   } catch (error) {
     throw new Error(`ChapterTool ${operation} returned invalid JSON.`, { cause: error });
   }
+}
+
+export function invokeExport(api: JsonExportApi, operation: string, ...arguments_: unknown[]): unknown {
+  const method = api[operation];
+  if (typeof method !== "function") {
+    throw new TypeError(`Missing ChapterTool export: ${operation}.`);
+  }
+  return method.call(api, ...arguments_);
 }
 
 /**
@@ -58,6 +68,11 @@ export function decodeJson<T>(value: string, operation: string): T {
  * @returns The deserialised return value.
  * @throws {Error} When the .NET method returns text that is not valid JSON.
  */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The caller supplies the expected .NET response type.
 export function invokeJson<T>(api: JsonExportApi, operation: string, ...arguments_: unknown[]): T {
-  return decodeJson<T>(api[operation](...arguments_) as string, operation);
+  const result = invokeExport(api, operation, ...arguments_);
+  if (typeof result !== "string") {
+    throw new TypeError(`ChapterTool ${operation} did not return JSON text.`);
+  }
+  return decodeJson<T>(result, operation);
 }

@@ -70,7 +70,7 @@ export function toBytes(content: string | Buffer | Uint8Array): Buffer {
  */
 function ensureInputSize(byteCount: number): void {
   if (byteCount > maxInputBytes) {
-    const error = new RangeError(`Chapter input exceeds the ${maxInputBytes} byte limit.`) as RangeError & {
+    const error = new RangeError(`Chapter input exceeds the ${String(maxInputBytes)} byte limit.`) as RangeError & {
       code?: string;
       maxBytes?: number;
       actualBytes?: number;

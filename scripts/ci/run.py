@@ -107,16 +107,16 @@ def build_steps(root: Path) -> list[Step]:
 
 def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None = None) -> list[Step]:
     project = "src/ChapterTool.Wasm/ChapterTool.Wasm.csproj"
-    # Only full/release builds run Emscripten's -O2 wasm-opt pass; PR checks skip it for speed.
-    link_opt = [] if suite == "full" else ["-p:EmccLinkOptimizationFlag=-O0"]
+    # Only full/release builds run Emscripten's -O2 wasm-opt pass and max Brotli compression; PR checks skip them for speed.
+    pr_publish_flags = [] if suite == "full" else ["-p:EmccLinkOptimizationFlag=-O0", "-p:_BlazorBrotliCompressionLevel=Fastest"]
     steps = [
         Step("Restore WASM", ["dotnet", "restore", project]),
-        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", *link_opt, "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
+        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", *pr_publish_flags, "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
         Step("Stage published browser site", ["node", "scripts/ci/stage-browser-publish.mjs"]),
         Step("Prepare content-addressed browser fonts", ["node", "scripts/ci/prepare-browser-fonts.mjs"]),
         Step("Publish updated WASM app module", [
             "dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm",
-            "-m:1", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", "-p:Version=23.31.0-cache-probe",
+            "-m:1", "-p:WasmRunWasmOpt=false", *pr_publish_flags, "-p:WarningsNotAsErrors=IL2104", "-p:Version=23.31.0-cache-probe",
             f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish-update'}",
         ]),
         Step("Stage updated browser app module", ["node", "scripts/ci/stage-browser-publish.mjs"], env={

@@ -29,13 +29,12 @@ export function createRetryableLoader<T>(load: () => T | PromiseLike<T>): () => 
   let promise: Promise<Awaited<T>> | undefined;
 
   return () => {
-    if (promise) {
+    if (promise !== undefined) {
       return promise;
     }
 
     const pending: Promise<Awaited<T>> = Promise.resolve()
-      .then(load)
-      .then((value) => value as Awaited<T>)
+      .then(() => Promise.resolve(load()))
       .catch((error: unknown) => {
         promise = undefined;
         throw error;
