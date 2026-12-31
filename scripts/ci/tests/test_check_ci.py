@@ -98,6 +98,10 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(any(argument.startswith("-p:WasmAppDir=") for argument in step.args))
             self.assertFalse(any(argument == "-p:ILLinkTreatWarningsAsErrors=false"
                                  or argument.startswith("-p:NoWarn=") for argument in step.args))
+        pr_publish = next(step for step in steps if step.key == "publish-release-wasm")
+        self.assertIn("-p:EmccLinkOptimizationFlag=-O0", pr_publish.args)
+        full_publish = next(step for step in ci.browser_steps(ci.ROOT, "full", False) if step.key == "publish-release-wasm")
+        self.assertNotIn("-p:EmccLinkOptimizationFlag=-O0", full_publish.args)
 
     def test_timeout_returns_failure(self):
         step = ci.Step("typecheck", ["npm", "run", "typecheck"])
@@ -125,7 +129,7 @@ class RunnerTests(unittest.TestCase):
                                 {"CHAPTERTOOL_E2E_PUBLISH": "artifacts/wasm-e2e/publish/wwwroot"}), ci.ROOT)
         self.assertEqual(ci.ROOT / ci.E2E, run.call_args.kwargs["cwd"])
         self.assertEqual("true", run.call_args.kwargs["env"]["CI"])
-        self.assertEqual("1", run.call_args.kwargs["env"]["BINARYEN_CORES"])
+        self.assertEqual(str(os.cpu_count() or 1), run.call_args.kwargs["env"]["BINARYEN_CORES"])
         self.assertEqual("artifacts/wasm-e2e/publish/wwwroot", run.call_args.kwargs["env"]["CHAPTERTOOL_E2E_PUBLISH"])
         self.assertEqual(before, dict(os.environ))
 
@@ -238,23 +242,18 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("--shard=2/6", args)
             self.assertRegex("performance-acceptance.spec.ts", args[args.index("--grep-invert") + 1])
             self.assertNotIn("--shard=2/6", steps["run-persistent-font-cache-chromium"].args)
-        with patch.dict(os.environ, E2E_SHARD="1/2"):
-            steps = {step.key: step for step in ci.browser_steps(ci.ROOT, "pr", False, "webkit")}
-            self.assertIn("--shard=1/2", steps["run-webkit-regressions"].args)
-            self.assertNotIn("--shard=1/2", steps["run-persistent-font-cache-webkit"].args)
         with patch.dict(os.environ, E2E_SHARD="", E2E_PERFORMANCE="only"):
             steps = {step.key: step for step in ci.browser_steps(ci.ROOT, "pr", False, "chromium")}
             self.assertEqual("performance-acceptance.spec.ts", steps["run-chromium-e2e"].args[-1])
 
-    def test_pr_webkit_selection_does_not_run_chromium(self):
-        steps = ci.browser_steps(ci.ROOT, "pr", False, "webkit")
+    def test_pr_suite_only_runs_chromium(self):
+        steps = ci.browser_steps(ci.ROOT, "pr", False)
+        install = next(step for step in steps if step.key == "install-browser-engines")
+        self.assertEqual(["chromium"], install.args[-1:])
         tests = [step for step in steps if "test:e2e" in step.args]
-        self.assertEqual(2, len(tests))
-        self.assertEqual("run-webkit-regressions", tests[0].key)
-        self.assertEqual(["modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], tests[0].args[-3:])
-        self.assertEqual("webkit", tests[0].env["E2E_RUN_NAME"])
-        self.assertEqual("run-persistent-font-cache-webkit", tests[1].key)
-        self.assertEqual(["npm", "run", "test:e2e", "--", "--project=webkit", "persistent-font-cache.spec.ts"], tests[1].args)
+        self.assertEqual(["run-chromium-e2e", "run-persistent-font-cache-chromium"], [step.key for step in tests])
+        with self.assertRaisesRegex(ValueError, "not part of"):
+            ci.browser_steps(ci.ROOT, "pr", False, "webkit")
 
     def test_isolated_project_build_needs_no_native_workload(self):
         options = ci.parser().parse_args(["--stage", "test-dotnet", "--test-project", "ChapterTool.Core.Tests"])

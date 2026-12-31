@@ -107,9 +107,11 @@ def build_steps(root: Path) -> list[Step]:
 
 def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None = None) -> list[Step]:
     project = "src/ChapterTool.Wasm/ChapterTool.Wasm.csproj"
+    # Only full/release builds run Emscripten's -O2 wasm-opt pass; PR checks skip it for speed.
+    link_opt = [] if suite == "full" else ["-p:EmccLinkOptimizationFlag=-O0"]
     steps = [
         Step("Restore WASM", ["dotnet", "restore", project]),
-        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
+        Step("Publish Release WASM", ["dotnet", "publish", project, "--configuration", "Release", "--no-restore", "-r", "browser-wasm", "-m:1", "-p:WasmRunWasmOpt=false", *link_opt, "-p:WarningsNotAsErrors=IL2104", f"-p:PublishDir={root / 'artifacts/wasm-e2e/publish'}"]),
         Step("Stage published browser site", ["node", "scripts/ci/stage-browser-publish.mjs"]),
         Step("Prepare content-addressed browser fonts", ["node", "scripts/ci/prepare-browser-fonts.mjs"]),
         Step("Publish updated WASM app module", [
@@ -136,7 +138,7 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
         Step("Prepare Pages-shaped site", ["npm", "run", "prepare:site"], E2E, {"CHAPTERTOOL_E2E_PUBLISH": "artifacts/wasm-e2e/publish/wwwroot"}),
         Step("Type check browser tests", ["npm", "run", "typecheck"], E2E),
     ]
-    engines = ["chromium", "webkit"] if suite == "pr" else ["chromium"]
+    engines = ["chromium"]
     if suite == "full":
         engines = ["chromium", "firefox", "webkit"]
     if engine:
@@ -159,8 +161,6 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
         if performance not in selection or (performance == "only" and shard):
             raise ValueError("Choose all, exclude, or an unsharded only run for E2E_PERFORMANCE.")
         steps.append(Step("Run Chromium E2E", [*args, "--project=chromium", *shard_args, *selection[performance]], E2E))
-    if suite == "pr" and "webkit" in engines:
-        steps.append(Step("Run WebKit regressions", [*args, "--project=webkit", *shard_args, "modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], E2E, {"E2E_RUN_NAME": "webkit"}))
     for cache_engine in (name for name in engines if name in ("chromium", "webkit")):
         steps.append(Step(
             f"Run persistent font-cache ({cache_engine})",
@@ -261,7 +261,7 @@ def run_step(step: Step, root: Path, dry_run: bool = False) -> None:
                 package.unlink()
     args = step.args.copy()
     args[0] = shutil.which(args[0]) or args[0]
-    environment = {**tool_environment(), "CI": "true", "BINARYEN_CORES": "1", **step.env}
+    environment = {**tool_environment(), "CI": "true", "BINARYEN_CORES": str(os.cpu_count() or 1), **step.env}
     subprocess.run(args, cwd=root / step.cwd, env=environment, check=True, timeout=900)
 
 

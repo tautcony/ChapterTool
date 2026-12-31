@@ -18,7 +18,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="12.2.2" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
-    <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
     <PackageReference Include="Microsoft.NET.Sdk.WebAssembly.Pack" Version="11.0.1" />
   </ItemGroup>
 

@@ -90,7 +90,7 @@ jobs:
       matrix:
         engine: ${{ fromJSON(inputs.suite == 'full' && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         shard: ${{ fromJSON(inputs.suite == 'full' && '[1,2,3]' || '[1,2,3,4,5,6]') }}
-        include: ${{ fromJSON(inputs.suite == 'full' && '[]' || '[{"engine":"webkit","shard":1},{"engine":"webkit","shard":2},{"engine":"chromium","shard":"performance"}]') }}
+        include: ${{ fromJSON(inputs.suite == 'full' && '[]' || '[{"engine":"chromium","shard":"performance"},{"engine":"chromium","shard":"font-cache"}]') }}
     env:
       BROWSER_SUITE: ${{ (inputs.suite == 'full') && 'full' || 'pr' }}
     steps:
@@ -108,17 +108,28 @@ jobs:
           name: wasm-prepared-site
           path: artifacts/wasm-e2e/site/
       - name: Download app-update font-cache fixture
-        if: matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit')
+        if: matrix.shard == 'font-cache' || (inputs.suite == 'full' && matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit'))
         uses: actions/download-artifact@v8
         with:
           name: wasm-font-cache-update
           path: artifacts/wasm-e2e/publish-update-stage/wwwroot/
       - name: Install browser test dependencies
         run: python3 scripts/ci/run.py --stage browser --step install-browser-test-dependencies
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.engine }}-${{ hashFiles('tests/ChapterTool.Wasm.E2E/package-lock.json') }}
       - name: Install ${{ matrix.engine }}
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --install-browser-deps --step install-browser-engines
+      - name: Install ${{ matrix.engine }} system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: tests/ChapterTool.Wasm.E2E
+        run: npm exec -- playwright install-deps ${{ matrix.engine }}
       - name: Run Chromium workflows
-        if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'chromium' && matrix.shard != 'performance'
+        if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'chromium' && matrix.shard != 'performance' && matrix.shard != 'font-cache'
         env:
           E2E_PERFORMANCE: exclude
           E2E_SHARD: ${{ matrix.shard }}/6
@@ -128,18 +139,13 @@ jobs:
         env:
           E2E_PERFORMANCE: only
         run: python3 scripts/ci/run.py --stage browser --browser-engine chromium --step run-chromium-e2e
-      - name: Run WebKit modal and editing regressions
-        if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'webkit'
-        env:
-          E2E_SHARD: ${{ matrix.shard }}/2
-        run: python3 scripts/ci/run.py --stage browser --browser-engine webkit --step run-webkit-regressions
       - name: Run full ${{ matrix.engine }} acceptance without retries
         if: inputs.suite == 'full'
         env:
           E2E_SHARD: ${{ matrix.shard }}/3
         run: python3 scripts/ci/run.py --stage browser --browser-suite full --browser-engine ${{ matrix.engine }} --step run-full-browser-acceptance
       - name: Run persistent font-cache suite
-        if: matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit')
+        if: (env.BROWSER_SUITE == 'pr' && matrix.shard == 'font-cache') || (inputs.suite == 'full' && matrix.shard == 1 && (matrix.engine == 'chromium' || matrix.engine == 'webkit'))
         run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --step run-persistent-font-cache-${{ matrix.engine }}
 
       - name: Upload browser diagnostics
