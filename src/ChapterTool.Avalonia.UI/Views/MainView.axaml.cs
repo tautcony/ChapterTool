@@ -44,6 +44,7 @@ public sealed partial class MainView : UserControl
     private SettingsCloseConfirmationRequestedEventArgs? settingsCloseConfirmationRequest;
     private bool? topToolbarNarrow;
     private bool topToolbarStacked;
+    private bool? topToolbarClipVisible;
     private (int Columns, bool StackedActions)? advancedOptionsLayout;
 
     private readonly record struct CellEditKey(ChapterRowViewModel Row, string? Column);
@@ -183,24 +184,25 @@ public sealed partial class MainView : UserControl
     {
         var clipVisible = ClipBox.IsVisible;
         var stacked = width <= 560;
-        var isNarrow = width <= 900 || ShouldUseNarrowTopToolbar(width, clipVisible);
-        if (topToolbarNarrow == isNarrow && topToolbarStacked == stacked)
+        var isNarrow = stacked || ShouldUseNarrowTopToolbar(width, clipVisible);
+        if (topToolbarNarrow == isNarrow && topToolbarStacked == stacked && topToolbarClipVisible == clipVisible)
         {
             return;
         }
 
         topToolbarNarrow = isNarrow;
         topToolbarStacked = stacked;
+        topToolbarClipVisible = clipVisible;
         TopToolbarActionsGroup.ColumnSpacing = stacked ? 0 : 6;
-        TopToolbarGrid.Margin = stacked ? default : new Thickness(13, 0);
+        TopToolbarGrid.Margin = default;
         if (isNarrow)
         {
-            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            TopToolbarGrid.ColumnDefinitions = new ColumnDefinitions(stacked ? "Auto,*" : "Auto,*,Auto");
             TopToolbarGrid.RowDefinitions = new RowDefinitions(stacked ? "Auto,Auto,Auto" : "Auto,Auto");
             SetGridPosition(LoadSaveGroup, 0, 0);
             SetGridPosition(ClipBox, 0, 1);
-            SetGridPosition(TopToolbarFrameRateGroup, stacked ? 2 : 1, stacked ? 0 : 1, stacked ? 2 : 1);
-            SetGridPosition(TopToolbarActionsGroup, 1, 0, stacked ? 2 : 1);
+            SetGridPosition(TopToolbarFrameRateGroup, stacked ? 2 : 0, stacked ? 0 : 2, stacked ? 2 : 1);
+            SetGridPosition(TopToolbarActionsGroup, 1, 0, stacked ? 2 : 3);
             TopToolbarActionsGroup.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
             TopToolbarActionsGroup.HorizontalAlignment = HorizontalAlignment.Stretch;
             ActionsDivider.IsVisible = false;
@@ -229,6 +231,11 @@ public sealed partial class MainView : UserControl
 
     private bool ShouldUseNarrowTopToolbar(double width, bool clipVisible)
     {
+        if (width <= 0)
+        {
+            return false;
+        }
+
         var loadSaveWidth = LoadSaveGroup.DesiredSize.Width;
         var roundFramesWidth = RoundFramesBox.DesiredSize.Width;
         var actionButtonsWidth = TopToolbarActionButtons.DesiredSize.Width;
@@ -1244,7 +1251,7 @@ public sealed partial class MainView : UserControl
         AdvancedOptionsScroll.MaxHeight = layoutHeight > 0
             ? Math.Max(128, layoutHeight * 0.45)
             : double.PositiveInfinity;
-        var columns = layoutWidth <= 560 ? 1 : UseTwoColumnAdvancedOptions(layoutWidth) ? 2 : 3;
+        var columns = layoutWidth <= 560 ? 1 : layoutWidth < 900 ? 2 : 4;
         var stackedActions = layoutWidth <= 640;
         viewModel.SetNarrowPreviewLayout(IsNarrowAdvancedOptions(layoutWidth));
 
@@ -1254,6 +1261,9 @@ public sealed partial class MainView : UserControl
         }
 
         advancedOptionsLayout = (columns, stackedActions);
+        SetOptionLabelSharedGroup(XmlLanguageOptionsGroup, "LeftOptionLabel");
+        SetOptionLabelSharedGroup(ChapterNameOptionsGroup, "LeftOptionLabel");
+        SetOptionLabelSharedGroup(OrderShiftOptionsGroup, "LeftOptionLabel");
         if (stackedActions)
         {
             ExpressionOptionsGroup.RowDefinitions = new RowDefinitions("Auto,Auto");
@@ -1291,14 +1301,22 @@ public sealed partial class MainView : UserControl
             return;
         }
 
-        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,3*,*");
+        AdvancedOptionsGrid.ColumnDefinitions = new ColumnDefinitions("*,*,1.15*,*");
         AdvancedOptionsGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
 
         SetGridPosition(FormatOptionsGroup, 0, 0);
-        SetGridPosition(ChapterNameOptionsGroup, 0, 1);
-        SetGridPosition(OrderShiftOptionsGroup, 0, 2);
-        SetGridPosition(XmlLanguageOptionsGroup, 1, 0);
-        SetGridPosition(ExpressionOptionsGroup, 1, 1, 2);
+        SetGridPosition(XmlLanguageOptionsGroup, 0, 1);
+        SetGridPosition(ChapterNameOptionsGroup, 0, 2);
+        SetGridPosition(OrderShiftOptionsGroup, 0, 3);
+        SetGridPosition(ExpressionOptionsGroup, 1, 0, 4);
+    }
+
+    private static void SetOptionLabelSharedGroup(Grid group, string? sharedSizeGroup)
+    {
+        if (group.ColumnDefinitions.Count > 0)
+        {
+            group.ColumnDefinitions[0].SharedSizeGroup = sharedSizeGroup;
+        }
     }
 
     private static void SetGridPosition(Control control, int row, int column, int columnSpan = 1)

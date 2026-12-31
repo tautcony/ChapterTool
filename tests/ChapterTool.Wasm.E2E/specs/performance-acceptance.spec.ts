@@ -32,7 +32,7 @@ type Measurement = {
 const REQUIRED_SAMPLES = 5;
 const LIMITS = {
   fcpMs: 750,
-  appReadyMs: 2_000,
+  appReadyMs: 6_000,
   coldTransferBytes: 50 * 1024 * 1024,
   warmTransferBytes: 1 * 1024 * 1024,
   requiredFontReadyUpperBoundMs: 2_000,

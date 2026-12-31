@@ -75,18 +75,30 @@ public sealed class MainViewTopToolbarHeadlessTests
                 $"Save must remain visible in the {(loadDocument ? "loaded" : "empty")} state.");
             Assert.InRange(loadOrigin.Value.X, 0, window.Bounds.Width - load.Bounds.Width + 1);
             Assert.InRange(saveOrigin.Value.X, 0, window.Bounds.Width - save.Bounds.Width + 1);
-            Assert.Equal(2, host.RequiredControl<Grid>("TopToolbarGrid").RowDefinitions.Count);
-            Assert.Equal(1, Grid.GetRow(actionsGroup));
-            Assert.Equal(1, Grid.GetColumn(frameRateGroup));
-            Assert.Equal(1, Grid.GetRow(frameRateGroup));
-            Assert.True(loadOrigin.Value.Y < actionsGroupOrigin.Value.Y);
-            Assert.InRange(Math.Abs(frameRateOrigin.Value.Y - actionsOrigin.Value.Y), 0, 12);
-            Assert.True(actionsGroupOrigin.Value.Y < workspaceOrigin.Value.Y);
+            var toolbar = host.RequiredControl<Grid>("TopToolbarGrid");
+            if (loadDocument && toolbar.RowDefinitions.Count == 2)
+            {
+                Assert.Equal(0, Grid.GetRow(frameRateGroup));
+                Assert.Equal(2, Grid.GetColumn(frameRateGroup));
+                Assert.Equal(1, Grid.GetRow(actionsGroup));
+                Assert.True(loadOrigin.Value.Y < actionsGroupOrigin.Value.Y);
+                Assert.InRange(Math.Abs(frameRateOrigin.Value.Y - loadOrigin.Value.Y), 0, 12);
+                Assert.True(actionsGroupOrigin.Value.Y < workspaceOrigin.Value.Y);
+                Assert.InRange(
+                    actionsOrigin.Value.Y - (loadOrigin.Value.Y + load.Bounds.Height),
+                    0,
+                    16);
+            }
+            else
+            {
+                Assert.Single(toolbar.RowDefinitions);
+                Assert.Equal(0, Grid.GetRow(actionsGroup));
+                Assert.Equal(0, Grid.GetRow(frameRateGroup));
+                Assert.InRange(Math.Abs(frameRateOrigin.Value.Y - loadOrigin.Value.Y), 0, 12);
+                Assert.InRange(Math.Abs(actionsOrigin.Value.Y - loadOrigin.Value.Y), 0, 12);
+                Assert.True(loadOrigin.Value.Y < workspaceOrigin.Value.Y);
+            }
             Assert.True(workspaceOrigin.Value.Y < optionsOrigin.Value.Y);
-            Assert.InRange(
-                actionsOrigin.Value.Y - (loadOrigin.Value.Y + load.Bounds.Height),
-                0,
-                16);
             Assert.True(workspace.Bounds.Height > 128,
                 $"The grid workspace must take the available middle track; actual height={workspace.Bounds.Height}.");
 

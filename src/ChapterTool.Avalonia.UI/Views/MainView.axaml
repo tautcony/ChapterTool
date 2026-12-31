@@ -90,7 +90,7 @@
 
     <Grid Margin="12,10,12,8">
       <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-      <Grid x:Name="TopToolbarGrid"
+      <Grid x:Name="TopToolbarGrid" Margin="0"
             Grid.Row="0"
             ColumnDefinitions="Auto,*,Auto,Auto"
             RowDefinitions="Auto"
@@ -216,7 +216,7 @@
               <i:Icon Value="fa-solid fa-clock-rotate-left" FontSize="13" />
             </Button>
             <Button x:Name="PreviewButton"
-                    Classes="icon_button"
+                    Classes="ghost"
                     Width="30"
                     Height="30"
                     Padding="0"
@@ -624,7 +624,7 @@
                      AutomationProperties.Name="{DynamicResource Main.SaveFormat}" />
           <ComboBox x:Name="FormatBox"
                     Grid.Column="1"
-                    MinWidth="104"
+                    MinWidth="76"
                     HorizontalAlignment="Stretch"
                     ItemsSource="{Binding SaveFormatOptions}"
                     SelectedIndex="{Binding SaveFormatIndex}"
@@ -639,7 +639,7 @@
               IsEnabled="{Binding IsXmlLanguageEnabled}"
               HorizontalAlignment="Stretch">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="LeftOptionLabel" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock x:Name="XmlLanguageOptionsLabel" Grid.Column="0" Classes="optionLabel" HorizontalAlignment="Left" Text="{DynamicResource Main.XmlLanguage}"
@@ -671,7 +671,7 @@
               Grid.Column="2"
               ColumnSpacing="8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="LeftOptionLabel" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
@@ -713,7 +713,7 @@
               Grid.Column="3"
               ColumnSpacing="8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="LeftOptionLabel" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock x:Name="OrderShiftLabel"
@@ -723,7 +723,7 @@
                      Text="{DynamicResource Main.OrderShift}" />
           <NumericUpDown x:Name="OrderShiftBox"
                          Grid.Column="1"
-                         MinWidth="104"
+                         MinWidth="76"
                          HorizontalAlignment="Stretch"
                          FontFamily="{DynamicResource ChapterTool.MonospaceFontFamily}"
                          Minimum="0"
