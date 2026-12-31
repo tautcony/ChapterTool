@@ -38,14 +38,14 @@ public sealed class AvaloniaLocalizationResourceAdapter : IDisposable
             application.Resources.Remove(key);
         }
 
-        foreach (var (key, value) in AppLocalizationResources.Fallback)
+        // Each resource write can invalidate the entire visual tree.
+        foreach (var key in activeKeys)
         {
-            application.Resources[key] = value;
-        }
-
-        foreach (var (key, value) in current)
-        {
-            application.Resources[key] = value;
+            var value = current.TryGetValue(key, out var translation) ? translation : AppLocalizationResources.Fallback[key];
+            if (!application.Resources.TryGetValue(key, out var existing) || !Equals(existing, value))
+            {
+                application.Resources[key] = value;
+            }
         }
 
         appliedKeys.Clear();

@@ -98,8 +98,9 @@ test('history inspection shows localized root and field details without moving t
     modifiedOption!.bounds!.y + modifiedOption!.bounds!.height / 2,
   );
   await expect.poll(async () => (await controls(page)).find(item => item.id === 'History.ChangeFilter')?.value).toContain('Modified');
-  await clickCanvasControl(page, 'History.ChangeFilter');
-  await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
+  await expect.poll(async () => (await visibleOptions()).length).toBe(0);
+
+  // Check modal isolation separately from keyboard selection in the popup.
   await page.mouse.click(
     backgroundGrid.bounds!.x + backgroundGrid.bounds!.width / 2,
     backgroundGrid.bounds!.y + backgroundGrid.bounds!.height / 2,
@@ -107,17 +108,16 @@ test('history inspection shows localized root and field details without moving t
   current = await controls(page);
   expect(current.some(item => item.id === 'HistoryEntries')).toBe(true);
   expect(current.some(item => item.id === 'SecondarySurface.Close')).toBe(true);
-  if (!(await visibleOptions()).some(item => item.name === 'Modified')) {
-    await clickCanvasControl(page, 'History.ChangeFilter');
-    await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
-  }
+  await expect.poll(async () => (await visibleOptions()).length).toBe(0);
+  await clickCanvasControl(page, 'History.ChangeFilter');
+  await expect.poll(async () => (await visibleOptions()).some(item => item.name === 'Modified')).toBe(true);
   await page.keyboard.press('Enter');
+  await expect.poll(async () => (await visibleOptions()).length).toBe(0);
   current = await controls(page);
   expect(current.some(item => item.id === 'HistoryEntries')).toBe(true);
   expect(current.find(item => item.id === 'History.ChangeFilter')?.value).toContain('Modified');
   expect(current.some(item => item.id === 'History.HistoryChanges')).toBe(true);
 
-  await expect.poll(async () => (await visibleOptions()).length).toBe(0);
   await clickCanvasControl(page, 'History.Undo');
   await expect.poll(async () => (await controls(page)).some(item => item.id === 'History.RedoChoices' && item.enabled)).toBe(true);
   expect((await controls(page)).some(item => item.name === 'Initial document')).toBe(true);

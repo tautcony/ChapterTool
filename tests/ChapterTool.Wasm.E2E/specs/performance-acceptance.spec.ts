@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { arch, platform, release } from 'node:os';
@@ -29,6 +30,9 @@ type Measurement = {
   peakBrowserTreeRssBytes: number;
 };
 
+// Scope the worker to this file so RSS does not include browser state from earlier workflows.
+test.use({ launchOptions: {} });
+
 const REQUIRED_SAMPLES = 5;
 const LIMITS = {
   fcpMs: 750,
@@ -45,9 +49,11 @@ const LIMITS = {
   peakBrowserTreeRssBytes: 1_280 * 1024 * 1024,
 } as const;
 
-function browserTreeRssBytes(): number {
-  const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' })
-    .trim().split('\n').map(line => line.trim().split(/\s+/).map(Number));
+const runProcess = promisify(execFile);
+
+async function browserTreeRssBytes(): Promise<number> {
+  const { stdout } = await runProcess('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' });
+  const rows = stdout.trim().split('\n').map(line => line.trim().split(/\s+/).map(Number));
   const children = new Map<number, number[]>();
   for (const [pid, ppid] of rows) {
     if (!Number.isFinite(pid) || !Number.isFinite(ppid)) continue;
@@ -184,8 +190,16 @@ async function navigateAndReadStartup(page: Page, baseUrl: string): Promise<Star
 }
 
 async function measureWorkflow(page: Page): Promise<Omit<Measurement, 'fcpMs' | 'appReadyMs' | 'requiredFontReadyUpperBoundMs' | 'requiredFontReadyDurationMs' | 'requiredFontByteLoadMs' | 'requiredFontTypefaceDecodeMs' | 'requiredFontRegistrationMs' | 'requiredFontDecodeAndRegistrationMs' | 'requiredFontBytes' | 'requiredFontFaces' | 'transferBytes' | 'encodedBodyBytes' | 'decodedBodyBytes' | 'preparedArtifactResponseBodyBytes'>> {
-  let peakRss = browserTreeRssBytes();
-  const rssTimer = setInterval(() => { peakRss = Math.max(peakRss, browserTreeRssBytes()); }, 100);
+  let peakRss = await browserTreeRssBytes();
+  let sampling: Promise<void> | undefined;
+  let samplingError: unknown;
+  const rssTimer = setInterval(() => {
+    if (sampling || samplingError) return;
+    sampling = browserTreeRssBytes()
+      .then(bytes => { peakRss = Math.max(peakRss, bytes); })
+      .catch(error => { samplingError = error; })
+      .finally(() => { sampling = undefined; });
+  }, 100);
   try {
     const importStart = performance.now();
     const chooserPromise = page.waitForEvent('filechooser');
@@ -242,7 +256,9 @@ async function measureWorkflow(page: Page): Promise<Omit<Measurement, 'fcpMs' | 
     const exportPath = await download.path();
     if (!exportPath) throw new Error('Browser export did not produce a readable file.');
     expect(await readFile(exportPath, 'utf8')).toContain('00:41:37.750');
-    void lastNumber;
+    clearInterval(rssTimer);
+    await sampling;
+    if (samplingError) throw samplingError;
     return { import1000Ms, lastRowEditMs, candidateApply1000Ms, historyOpenMs, exportHandoffMs, peakBrowserTreeRssBytes: peakRss };
   } finally {
     clearInterval(rssTimer);

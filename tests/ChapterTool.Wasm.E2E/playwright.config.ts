@@ -11,7 +11,7 @@ const runSuffix = process.env.E2E_RUN_NAME ? `-${process.env.E2E_RUN_NAME}` : ''
 export default defineConfig({
   testDir: './specs',
   outputDir: `../../artifacts/wasm-e2e/results${runSuffix}`,
-  fullyParallel: false,
+  fullyParallel: Boolean(process.env.E2E_SHARD),
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

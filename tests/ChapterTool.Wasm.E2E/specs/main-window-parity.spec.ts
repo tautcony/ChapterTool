@@ -48,6 +48,8 @@ async function editNamedCell(page: Page, currentName: string, value: string) {
   await page.keyboard.press('Shift+End');
   await page.keyboard.type(value);
   await page.keyboard.press('Enter');
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.id === cell.id && item.type !== 'TextBox' && item.name === value)).toBe(true);
 }
 
 function textFor(controlsNow: Awaited<ReturnType<typeof controls>>, predicate: (name: string) => boolean) {
