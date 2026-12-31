@@ -34,7 +34,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      exclude: ["src/runtime/**"],
+      exclude: ["src/runtime/**", "src/types.ts", "src/exact-types.ts"],
     },
   },
 });

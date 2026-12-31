@@ -1,4 +1,4 @@
-/** Signature of the .NET export object used by {@link invokeJson}. */
+/** Signature of the .NET export object used by {@link invokeExport}. */
 type JsonExportApi = Record<string, (...arguments_: unknown[]) => unknown>;
 
 /**
@@ -52,27 +52,4 @@ export function invokeExport(api: JsonExportApi, operation: string, ...arguments
     throw new TypeError(`Missing ChapterTool export: ${operation}.`);
   }
   return method.call(api, ...arguments_);
-}
-
-/**
- * Calls a named method on a .NET JSON-export API, then parses the returned
- * JSON string into the expected type.
- *
- * This is the primary bridge between JavaScript and the .NET Core for any
- * operation that returns complex data.
- *
- * @typeParam T - Expected shape of the deserialised return value.
- * @param api - The .NET export object (a map of operation name to function).
- * @param operation - Method name on the {@code api} object.
- * @param arguments_ - Positional arguments forwarded to the .NET method.
- * @returns The deserialised return value.
- * @throws {Error} When the .NET method returns text that is not valid JSON.
- */
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The caller supplies the expected .NET response type.
-export function invokeJson<T>(api: JsonExportApi, operation: string, ...arguments_: unknown[]): T {
-  const result = invokeExport(api, operation, ...arguments_);
-  if (typeof result !== "string") {
-    throw new TypeError(`ChapterTool ${operation} did not return JSON text.`);
-  }
-  return decodeJson<T>(result, operation);
 }

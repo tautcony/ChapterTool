@@ -139,4 +139,30 @@ describe("packaged exact facade", () => {
     expect(appended.success).toBe(false);
     expect(appended.diagnostics[0].code).toBe("Structure.Invalid");
   });
+
+  it("supports time, ticks, insert, delete, order shift, and template edits", async () => {
+    const editedTime = await tool.editTime(sample(rational), 0, "00:00:02.000");
+    expect(editedTime.success).toBe(true);
+    expect(editedTime.chapterSet!.chapters[0].startTicks).toBe("20000000");
+
+    const editedTicks = await tool.editStartTicks(editedTime.chapterSet!, 0, "30000000");
+    expect(editedTicks.success).toBe(true);
+    expect(editedTicks.chapterSet!.chapters[0].startTicks).toBe("30000000");
+
+    const inserted = await tool.insertBefore(editedTicks.chapterSet!, 0);
+    expect(inserted.success).toBe(true);
+    expect(inserted.chapterSet!.chapters).toHaveLength(2);
+
+    const shifted = await tool.applyOrderShift(inserted.chapterSet!, 1);
+    expect(shifted.success).toBe(true);
+    expect(shifted.chapterSet!.chapters[0].displayNumber).toBe(2);
+
+    const templated = await tool.applyTemplate(shifted.chapterSet!, "Part A\nPart B");
+    expect(templated.success).toBe(true);
+    expect(templated.chapterSet!.chapters[0].name).toBe("Part A");
+
+    const deleted = await tool.delete(templated.chapterSet!, [0]);
+    expect(deleted.success).toBe(true);
+    expect(deleted.chapterSet!.chapters).toHaveLength(1);
+  });
 });

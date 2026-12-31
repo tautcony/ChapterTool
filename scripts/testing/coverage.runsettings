@@ -5,7 +5,7 @@
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <ExcludeByFile>**/*.g.cs</ExcludeByFile>
+          <ExcludeByFile>**/*.g.cs,**/*.axaml</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

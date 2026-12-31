@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ChapterTool, MAX_INPUT_BYTES } from "../src/index.ts";
+import { requireFileName } from "../src/utils/input.ts";
+import { decodeJson, encodeJson, invokeExport } from "../src/utils/json.ts";
+import { requireString } from "../src/utils/validation.ts";
 import type { ExactChapterSet, ExactFrameRate } from "../src/exact-types.ts";
 
 const chapterText = `CHAPTER01=00:00:00.000
@@ -115,5 +118,18 @@ describe("ChapterTool package entry point", () => {
     expect(framed.chapterSet!.frameRate).toEqual(rate);
     expect(framed.chapterSet!.chapters[1].framesInfo).toBe("1440");
     expect(framed.chapterSet!.chapters[1].startTicks).toBe("600000000");
+  });
+
+  it("validates JS bridge helper errors", () => {
+    expect(() => requireFileName("   ")).toThrow(TypeError);
+    expect(() => requireString(123, "extension")).toThrow("extension must be a string.");
+
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(() => encodeJson(circular, "input")).toThrow("input must be serializable as JSON.");
+    expect(() => encodeJson(undefined, "input")).toThrow("input must be serializable as JSON.");
+
+    expect(() => decodeJson("{invalid", "ExactEdit")).toThrow("ChapterTool ExactEdit returned invalid JSON.");
+    expect(() => invokeExport({}, "MissingOp")).toThrow("Missing ChapterTool export: MissingOp.");
   });
 });

@@ -343,7 +343,7 @@ Pre-push CI entry point:
 
 Coverage entry point:
 
-- `scripts/testing/collect-coverage.py` builds the five test projects and runs their assemblies through VSTest in sequence. This keeps Coverlet collection compatible with the Microsoft.Testing.Platform SDK setting. `scripts/testing/coverage.runsettings` configures Coverlet collection. The script excludes generated `*.g.cs` files. It writes XML and HTML output under `artifacts/coverage`.
+- Run `uv run --project scripts python scripts/testing/collect-coverage.py` to use the Python dependencies declared in `scripts/pyproject.toml`. The script builds the six test projects and runs their assemblies through VSTest in sequence. This keeps Coverlet collection compatible with the Microsoft.Testing.Platform SDK setting. `scripts/testing/coverage.runsettings` configures Coverlet collection. It excludes generated `*.g.cs` files and compiled `*.axaml` files. The script writes XML and HTML output under `artifacts/coverage`.
 
 - Maintained publish entry points:
   - `scripts/packaging/publish-desktop.sh`
