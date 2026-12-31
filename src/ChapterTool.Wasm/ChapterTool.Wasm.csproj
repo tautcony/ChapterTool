@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <WasmBuildNative Condition="'$(Configuration)' == 'Debug'">true</WasmBuildNative>
+    <WasmBuildNative Condition="'$(Configuration)' == 'Debug' and '$(WasmNativeWorkload10)' == 'true'">true</WasmBuildNative>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <!-- Browser app is intentionally not published as a NuGet package. -->
     <IsPackable>false</IsPackable>
@@ -27,6 +27,11 @@
     <ProjectReference Include="..\..\src\ChapterTool.Core\ChapterTool.Core.csproj" />
     <ProjectReference Include="..\..\src\ChapterTool.Avalonia.UI\ChapterTool.Avalonia.UI.csproj" AdditionalProperties="WasmBuildNative=false" />
   </ItemGroup>
+
+  <Target Name="CheckBrowserDebugRuntime" BeforeTargets="Run"
+          Condition="'$(Configuration)' == 'Debug' and '$(WasmNativeWorkloadAvailable)' != 'true'">
+    <Error Text="ChapterTool Browser requires native SkiaSharp. Run dotnet workload install wasm-tools-net10 and rebuild." />
+  </Target>
 
   <Target Name="PrepareBrowserAssets" BeforeTargets="ResolveProjectStaticWebAssets" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
