@@ -90,7 +90,7 @@ jobs:
       matrix:
         engine: ${{ fromJSON(inputs.suite == 'full' && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         shard: ${{ fromJSON(inputs.suite == 'full' && '[1,2,3]' || '[1,2,3,4,5,6]') }}
-        include: ${{ fromJSON(inputs.suite == 'full' && '[]' || '[{"engine":"webkit","shard":1}]') }}
+        include: ${{ fromJSON(inputs.suite == 'full' && '[]' || '[{"engine":"webkit","shard":1},{"engine":"webkit","shard":2},{"engine":"chromium","shard":"performance"}]') }}
     env:
       BROWSER_SUITE: ${{ (inputs.suite == 'full') && 'full' || 'pr' }}
     steps:
@@ -118,12 +118,20 @@ jobs:
       - name: Install ${{ matrix.engine }}
         run: python3 scripts/ci/run.py --stage browser --browser-suite "$BROWSER_SUITE" --browser-engine ${{ matrix.engine }} --install-browser-deps --step install-browser-engines
       - name: Run Chromium workflows
-        if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'chromium'
+        if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'chromium' && matrix.shard != 'performance'
         env:
+          E2E_PERFORMANCE: exclude
           E2E_SHARD: ${{ matrix.shard }}/6
+        run: python3 scripts/ci/run.py --stage browser --browser-engine chromium --step run-chromium-e2e
+      - name: Run isolated Chromium performance measurements
+        if: env.BROWSER_SUITE == 'pr' && matrix.shard == 'performance'
+        env:
+          E2E_PERFORMANCE: only
         run: python3 scripts/ci/run.py --stage browser --browser-engine chromium --step run-chromium-e2e
       - name: Run WebKit modal and editing regressions
         if: env.BROWSER_SUITE == 'pr' && matrix.engine == 'webkit'
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/2
         run: python3 scripts/ci/run.py --stage browser --browser-engine webkit --step run-webkit-regressions
       - name: Run full ${{ matrix.engine }} acceptance without retries
         if: inputs.suite == 'full'

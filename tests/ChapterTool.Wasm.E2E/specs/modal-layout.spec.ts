@@ -101,11 +101,22 @@ async function waitForStableCanvas(page: Page, width: number, height: number) {
 }
 
 async function commitName(page: Page, oldName: string, value: string) {
-  const cell = (await controls(page)).find(control => control.id.startsWith('ChapterCell.Name.') && control.name === oldName);
-  expect(cell, `visible chapter name cell ${oldName}`).toBeDefined();
-  await typeIntoCanvasControl(page, cell!.id, value);
+  const findName = async () => (await controls(page)).find(item =>
+    item.id.startsWith('ChapterCell.Name.') && item.name === oldName && item.type !== 'TextBox');
+  let cellId = '';
+  await expect.poll(async () => {
+    cellId = (await findName())?.id ?? '';
+    return cellId;
+  }, { message: `Waiting for chapter name ${oldName}` }).not.toBe('');
+  await clickCanvasControl(page, cellId, { clickCount: 2 });
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.id === cellId && item.type === 'TextBox' && item.focused)).toBe(true);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await page.keyboard.type(value);
   await page.keyboard.press('Enter');
-  await expect.poll(async () => (await controls(page)).some(control => control.name === value)).toBe(true);
+  await expect.poll(async () => (await controls(page)).some(item =>
+    item.id === cellId && item.type !== 'TextBox' && item.name === value)).toBe(true);
 }
 
 test('M01 history is an independent tool on a short screen', async ({ readyPage: page }) => {
@@ -173,14 +184,7 @@ test('M07 history inspection keeps the document unchanged until explicit restora
   await page.setViewportSize({ width: 390, height: 640 });
   await loadFixture(page, 'minimal-ogm.txt');
   for (let index = 1; index <= 24; index++) {
-    const cell = (await controls(page)).find(item => item.id.startsWith('ChapterCell.Name.') && item.name === (index === 1 ? 'Opening' : `Edit ${index - 1}`))!;
-    await clickCanvasControl(page, cell.id, { clickCount: 2 });
-    await expect.poll(async () => (await controls(page)).some(item => item.id === cell.id && item.type === 'TextBox' && item.focused)).toBe(true);
-    await page.keyboard.press('Home');
-    await page.keyboard.press('Shift+End');
-    await page.keyboard.type(`Edit ${index}`);
-    await page.keyboard.press('Enter');
-    await expect.poll(async () => (await controls(page)).some(item => item.id === cell.id && item.name === `Edit ${index}`)).toBe(true);
+    await commitName(page, index === 1 ? 'Opening' : `Edit ${index - 1}`, `Edit ${index}`);
   }
   await clickCanvasControl(page, 'HistoryButton');
   const tree = (await controls(page)).find(item => item.id === 'NarrowHistoryEntries')!;

@@ -151,9 +151,17 @@ def browser_steps(root: Path, suite: str, install_deps: bool, engine: str | None
     if suite == "full":
         steps.append(Step("Run full browser acceptance", [*args, *shard_args, *([f"--project={engine}"] if engine else [])], E2E, {"E2E_RUN_NAME": engine} if engine else {}))
     elif "chromium" in engines:
-        steps.append(Step("Run Chromium E2E", [*args, "--project=chromium", *shard_args], E2E))
+        performance = os.environ.get("E2E_PERFORMANCE", "all")
+        selection = {
+            "all": [],
+            "only": ["performance-acceptance.spec.ts"],
+            "exclude": ["--grep-invert", r"performance-acceptance\.spec\.ts"],
+        }
+        if performance not in selection or (performance == "only" and shard):
+            raise ValueError("Choose all, exclude, or an unsharded only run for E2E_PERFORMANCE.")
+        steps.append(Step("Run Chromium E2E", [*args, "--project=chromium", *shard_args, *selection[performance]], E2E))
     if suite == "pr" and "webkit" in engines:
-        steps.append(Step("Run WebKit regressions", [*args, "--project=webkit", "modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], E2E, {"E2E_RUN_NAME": "webkit"}))
+        steps.append(Step("Run WebKit regressions", [*args, "--project=webkit", *shard_args, "modal-layout.spec.ts", "unified-editing.spec.ts", "layout-behavior.spec.ts"], E2E, {"E2E_RUN_NAME": "webkit"}))
     for cache_engine in (name for name in engines if name in ("chromium", "webkit")):
         steps.append(Step(
             f"Run persistent font-cache ({cache_engine})",

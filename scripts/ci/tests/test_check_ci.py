@@ -227,6 +227,21 @@ class RunnerTests(unittest.TestCase):
                 if cache:
                     self.assertEqual(f"run-persistent-font-cache-{engine}", cache[0].key)
 
+    def test_browser_shards_keep_performance_and_cache_runs_separate(self):
+        with patch.dict(os.environ, E2E_SHARD="2/6", E2E_PERFORMANCE="exclude"):
+            steps = {step.key: step for step in ci.browser_steps(ci.ROOT, "pr", False, "chromium")}
+            args = steps["run-chromium-e2e"].args
+            self.assertIn("--shard=2/6", args)
+            self.assertRegex("performance-acceptance.spec.ts", args[args.index("--grep-invert") + 1])
+            self.assertNotIn("--shard=2/6", steps["run-persistent-font-cache-chromium"].args)
+        with patch.dict(os.environ, E2E_SHARD="1/2"):
+            steps = {step.key: step for step in ci.browser_steps(ci.ROOT, "pr", False, "webkit")}
+            self.assertIn("--shard=1/2", steps["run-webkit-regressions"].args)
+            self.assertNotIn("--shard=1/2", steps["run-persistent-font-cache-webkit"].args)
+        with patch.dict(os.environ, E2E_SHARD="", E2E_PERFORMANCE="only"):
+            steps = {step.key: step for step in ci.browser_steps(ci.ROOT, "pr", False, "chromium")}
+            self.assertEqual("performance-acceptance.spec.ts", steps["run-chromium-e2e"].args[-1])
+
     def test_pr_webkit_selection_does_not_run_chromium(self):
         steps = ci.browser_steps(ci.ROOT, "pr", False, "webkit")
         tests = [step for step in steps if "test:e2e" in step.args]
